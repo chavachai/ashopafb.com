@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitfolio-multidevice-v2";
+const CACHE_NAME = "fitfolio-multidevice-v4";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
