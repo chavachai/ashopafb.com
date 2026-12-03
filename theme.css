@@ -644,3 +644,100 @@ html.intake-mode main.page-wrap:not(:has(.intake-portal))::before {
 .delete-acct-list { margin: 0 0 4px 18px; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; line-height: 1.45; }
 .btn-couture.btn-danger { background: linear-gradient(135deg, #c0392b 0%, #962d22 100%); border-color: #962d22; }
 .btn-couture.btn-danger:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.3); }
+
+/* Home stat cards are buttons now (open Client records) */
+button.stat-card {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+button.stat-card:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 3px; }
+button.stat-card .stat-num::after { content: " →"; font-size: 0.5em; opacity: 0; transition: opacity 0.15s ease; vertical-align: middle; }
+button.stat-card:hover .stat-num::after,
+button.stat-card:focus-visible .stat-num::after { opacity: 0.6; }
+
+/* Client records filter chips */
+.archive-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
+.archive-filter-chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #e3dfd9);
+  background: rgba(252, 250, 248, 0.9);
+  color: var(--muted);
+  font: inherit; font-size: 0.85rem; font-weight: 600;
+  cursor: pointer;
+}
+.archive-filter-chip:hover { border-color: rgba(124, 35, 61, 0.35); color: var(--ink); }
+.archive-filter-chip[aria-pressed="true"] { background: var(--burgundy, #7c233d); border-color: var(--burgundy, #7c233d); color: #fff; }
+
+/* Client header: one column — details, then a full-width action row, then stats.
+   (A side column for buttons got squeezed on iPad widths and centred them awkwardly.) */
+.detail-hero { grid-template-columns: minmax(0, 1fr); }
+.detail-hero .detail-hero-main { order: 1; }
+.detail-hero .detail-actions-row { order: 2; justify-content: flex-start; align-items: center; gap: 10px; }
+.detail-hero .detail-hero-stats { order: 3; }
+.detail-hero .detail-delete-btn { margin-left: auto; }
+.detail-contact li span { overflow-wrap: anywhere; }
+
+/* Email breaks only after the @; Delete sits at the right end of the footer line */
+.detail-contact .detail-email { overflow-wrap: normal; word-break: normal; }
+.detail-hero .detail-hero-stats { align-items: center; }
+.detail-hero .detail-hero-stats .detail-delete-btn { margin-left: auto; padding: 4px 2px; font-size: 0.8rem; }
+
+
+/* ---------- Tap the client header / a garment card to open it in a pop-up ---------- */
+.is-clickable { cursor: pointer; }
+.garment-card.is-clickable:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 3px; }
+.detail-view-hint { display: inline-block; margin-top: 8px; font-size: 0.8rem; font-weight: 700; color: var(--burgundy, #7c233d); opacity: 0.75; }
+.garment-card.is-clickable { transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+.garment-card.is-clickable:hover { border-color: rgba(124, 35, 61, 0.3); box-shadow: 0 10px 24px -14px rgba(124, 35, 61, 0.45); }
+
+/* Client profile pop-up */
+.profile-view-head { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
+.profile-view-avatar {
+  width: 112px; height: 112px; flex: 0 0 112px;
+  border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #a65864, var(--burgundy, #7c233d));
+  color: #fff; font-size: 2rem; font-weight: 800;
+  box-shadow: 0 0 0 4px #fff, 0 10px 24px -10px rgba(124, 35, 61, 0.55);
+}
+.profile-view-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-view-section { margin-top: 18px; }
+.profile-view-section h4 { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--burgundy, #7c233d); margin-bottom: 8px; }
+.profile-view-garments { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.profile-view-garment {
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--border, #e3dfd9); background: #fffdfb;
+  font: inherit; color: inherit; cursor: pointer;
+}
+.profile-view-garment:hover { border-color: rgba(124, 35, 61, 0.35); background: #fbf4f5; }
+.profile-view-garment strong { color: var(--ink); }
+.profile-view-garment span { font-size: 0.8rem; color: var(--muted); }
+.profile-view-family { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.92rem; }
+.profile-view-empty { color: var(--muted); font-size: 0.9rem; }
+.profile-view-meta { margin-top: 18px; font-size: 0.8rem; color: var(--muted); }
+
+/* Garment pop-up: bigger text, easy to read across a cutting table */
+.measure-list.is-large { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.measure-list.is-large .measure-row { padding: 12px 0; }
+.measure-list.is-large dt { font-size: 0.98rem; }
+.measure-list.is-large dd { font-size: 1.15rem; }
+
+
+/* Profile pop-up: Delete sits alone on the left, away from Close / Edit */
+.profile-view-actions { align-items: center; flex-wrap: wrap; }
+.profile-view-actions .detail-delete-btn { margin-right: auto; margin-left: 0; padding-left: 0; }
+
+/* The whole client card opens the profile */
+.detail-hero.is-clickable { transition: box-shadow 0.18s ease, border-color 0.18s ease; }
+.detail-hero.is-clickable:hover { border-color: rgba(124, 35, 61, 0.3); box-shadow: 0 12px 28px -16px rgba(124, 35, 61, 0.5); }
+button.detail-view-hint { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.detail-hero.is-clickable:hover .detail-view-hint { opacity: 1; text-decoration: underline; }
+button.detail-view-hint:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; border-radius: 4px; }

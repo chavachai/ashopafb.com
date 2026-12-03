@@ -101,6 +101,9 @@ const I18N = {
     hubSubtitle: "",
     statClients: "Clients",
     statFittings: "Measurement sheets",
+    filterAll: "All",
+    filterMeasured: "Measured",
+    filterUnmeasured: "Not measured yet",
     createEyebrow: "New entry",
     newFittingCardTitle: "Add client",
     newFittingCardDesc: "Add a client and record their measurements.",
@@ -260,6 +263,14 @@ const I18N = {
     measuredCount: "{n} of {total} measured",
     measuredCountCustom: "{n} measurements",
     statGarmentsLabel: "garment records",
+    noGarmentsYet: "No garments yet",
+    clientProfileBadge: "Client profile",
+    viewFullProfile: "View full profile",
+    viewProfileAria: "View full profile of {name}",
+    viewingGarmentTitle: "Viewing {garment} measurements for {name}",
+    clientSinceLabel: "Client since",
+    btnClose: "Close",
+    btnBackToProfile: "Back to profile",
     statLastFitting: "Last measured",
     garmentsHeading: "Garments",
     garmentsHint: "✓ saved · + add new",
@@ -401,7 +412,10 @@ const I18N = {
     hubTitle: "క్లయింట్ ఫిట్టింగ్ & కొలతల ఫోలియో",
     hubSubtitle: "",
     statClients: "క్లయింట్లు",
-    statFittings: "ఫిట్టింగ్‌లు",
+    statFittings: "కొలతల షీట్లు",
+    filterAll: "అందరూ",
+    filterMeasured: "కొలతలు ఉన్నవారు",
+    filterUnmeasured: "ఇంకా కొలవనివారు",
     createEyebrow: "కొత్త / సవరణ నమోదు",
     newFittingCardTitle: "కస్టమర్‌ను చేర్చండి",
     newFittingCardDesc: "కస్టమర్ వివరాలు, ప్రత్యేక పేరు, మరియు కొలతల రికార్డ్‌లను నమోదు చేయండి.",
@@ -561,6 +575,14 @@ const I18N = {
     measuredCount: "{total}లో {n} కొలతలు",
     measuredCountCustom: "{n} కొలతలు",
     statGarmentsLabel: "దుస్తుల రికార్డులు",
+    noGarmentsYet: "ఇంకా దుస్తుల కొలతలు లేవు",
+    clientProfileBadge: "కస్టమర్ ప్రొఫైల్",
+    viewFullProfile: "పూర్తి ప్రొఫైల్ చూడండి",
+    viewProfileAria: "{name} పూర్తి ప్రొఫైల్ చూడండి",
+    viewingGarmentTitle: "{name} యొక్క {garment} కొలతలు",
+    clientSinceLabel: "కస్టమర్ అయినప్పటి నుండి",
+    btnClose: "మూసివేయండి",
+    btnBackToProfile: "ప్రొఫైల్‌కు తిరిగి",
     statLastFitting: "చివరి కొలత",
     garmentsHeading: "దుస్తులు",
     garmentsHint: "✓ సేవ్ అయ్యింది · + కొత్తది చేర్చండి",
@@ -952,7 +974,7 @@ function setupProfileMenuListeners() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeProfileMenu();
-      closeEditEntityModal();
+      if (isEditModalOpen()) dismissEditModal();
     }
   });
 }
@@ -1435,7 +1457,7 @@ async function deleteCurrentAccount() {
         </div>
         <div class="field-hint is-error" id="deleteAcctError" hidden></div>
         <div class="modal-actions">
-          <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnNoCancel"))}</button>
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
           <button type="submit" class="btn-couture btn-danger" id="deleteAcctSubmit" disabled>${escapeHtml(t("deleteAcctConfirmBtn"))}</button>
         </div>
       </form>`
@@ -3456,7 +3478,7 @@ async function selectGarment(garment, presetData = {}, checkExistingDuplicate = 
           ${garmentNotesFieldHtml("popupGarmentNotes", stagedExisting?.notes ?? (presetData && !Array.isArray(presetData) && presetData.notes) ?? "")}
 
           <div class="modal-actions">
-            <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnCancel"))}</button>
+            <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnCancel"))}</button>
             <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnSavePopupRecord"))}</button>
           </div>
         </form>
@@ -3544,7 +3566,7 @@ async function selectGarment(garment, presetData = {}, checkExistingDuplicate = 
         ${garmentNotesFieldHtml("popupGarmentNotes", stagedExisting?.notes ?? (presetData && presetData.__notes) ?? "")}
 
         <div class="modal-actions">
-          <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnCancel"))}</button>
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnCancel"))}</button>
           <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnSavePopupRecord"))}</button>
         </div>
       </form>
@@ -4271,12 +4293,35 @@ async function handleSaveFitting(e) {
 }
 
 // ================= ARCHIVE & FLOATING EDIT MODAL =================
+// Client records filter: "all" | "measured" (has at least one garment) | "unmeasured"
+let archiveFilter = "all";
+
 async function openArchive(selectCustomerId = null) {
   if (selectCustomerId) {
     activeCustomerId = selectCustomerId;
     window.currentSelectedCustomerId = selectCustomerId;
+    archiveFilter = "all"; // make sure the client being opened is in the list
   }
+  syncArchiveFilterChips();
   await switchView("archiveView");
+}
+
+// Used by the Home stat cards and navigation: open Client records with a filter.
+async function openArchiveFiltered(filter = "all") {
+  archiveFilter = ["all", "measured", "unmeasured"].includes(filter) ? filter : "all";
+  await openArchive();
+}
+
+function syncArchiveFilterChips() {
+  document.querySelectorAll(".archive-filter-chip").forEach(chip => {
+    chip.setAttribute("aria-pressed", String(chip.dataset.filter === archiveFilter));
+  });
+}
+
+async function setArchiveFilter(filter) {
+  archiveFilter = filter;
+  syncArchiveFilterChips();
+  await renderArchiveDirectory();
 }
 
 function handleSearchInput() {
@@ -4294,8 +4339,15 @@ async function clearArchiveSearch() {
 async function renderArchiveDirectory() {
   const query = (document.getElementById("liveSearchInput")?.value || "").trim().toLowerCase();
   const allActive = await getActiveCustomers();
+  let measuredIds = null;
+  if (archiveFilter !== "all") {
+    const [std, custom] = await Promise.all([db.measurements.toArray(), db.customMeasurements.toArray()]);
+    measuredIds = new Set([...std, ...custom].filter(r => !r.deletedAt).map(r => r.customerId));
+  }
 
   const filtered = allActive.filter(c => {
+    if (archiveFilter === "measured" && !measuredIds.has(c.id)) return false;
+    if (archiveFilter === "unmeasured" && measuredIds.has(c.id)) return false;
     if (!query) return true;
     const full = `${c.firstName || ""} ${c.lastName || ""}`.toLowerCase();
     const pref = (c.preferredName || "").toLowerCase();
@@ -4357,6 +4409,180 @@ async function renderArchiveDirectory() {
 async function selectClientInArchive(customerId) {
   activeCustomerId = customerId;
   await renderArchiveDirectory();
+}
+
+// Measurements in the standard tailoring order for the garment (custom records keep theirs).
+function orderedMeasurementEntries(m) {
+  const vals = parseMeasurementMap(m.values);
+  const template = GARMENT_TEMPLATES[m.garmentType] || [];
+  const seen = new Set();
+  const out = [];
+  template.forEach(f => {
+    const v = resolveMeasurementValue(vals, f);
+    if (v !== undefined && v !== "" && v !== null) {
+      out.push([f, v]);
+      Object.keys(vals).forEach(k => { if (normalizeCustomFieldKey(k) === normalizeCustomFieldKey(f)) seen.add(k); });
+      seen.add(f);
+    }
+  });
+  Object.entries(vals).forEach(([k, v]) => { if (!seen.has(k) && v !== "" && v !== null) out.push([k, v]); });
+  return out;
+}
+
+const CLIENT_ICON = {
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm8 7.2L4.9 7.5v.1L12 12.6l7.1-5V7.5z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>'
+};
+
+const clientContactListHtml = (cust) => {
+  const addressText = [cust.address, cust.zipCode].filter(Boolean).join(" — ");
+  return `<ul class="detail-contact">
+    ${cust.phone ? `<li>${CLIENT_ICON.phone}<span class="tabular-nums">${escapeHtml(cust.phone)}</span></li>` : ""}
+    ${cust.email ? `<li>${CLIENT_ICON.mail}<span class="detail-email">${escapeHtml(cust.email).replace("@", "@<wbr>")}</span></li>` : ""}
+    ${addressText ? `<li>${CLIENT_ICON.pin}<span>${escapeHtml(addressText)}</span></li>` : ""}
+  </ul>`;
+};
+
+// Tapping anywhere on the client card opens the full profile — except on its own buttons
+// (Share measurement link, Edit details, Delete client), which keep their actions.
+function handleClientHeroClick(e, customerId) {
+  if (e.target.closest("button, a, input, select, textarea")) return;
+  if (window.getSelection && String(window.getSelection()).length > 0) return; // selecting text, e.g. to copy a phone number
+  openClientProfileView(customerId);
+}
+
+// Keyboard support for the clickable header / garment cards (Enter or Space on the card itself).
+function activateOnKey(e, fn) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); }
+}
+
+// Pop-up: one client's full profile (read-only, with Edit).
+async function openClientProfileView(customerId) {
+  const cust = await db.customers.get(customerId);
+  if (!cust || cust.deletedAt) return;
+  const records = await getAllRecordsForCustomer(customerId);
+  records.sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+  const relatives = await getLinkedRelativesForCustomer(customerId);
+  const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+  const age = ageFromBirthYear(cust.birthYear);
+  const demographics = [genderLabel(cust.gender), age !== "" ? t("ageYears", { n: age }) : ""].filter(Boolean).join(" · ");
+  const avatar = cust.photoUrl
+    ? `<img src="${cust.photoUrl}" alt="" />`
+    : escapeHtml(getClientInitials(cust));
+
+  openEditEntityModal({
+    badgeText: t("clientProfileBadge"),
+    title: name,
+    subtitle: cust.preferredName ? `${t("preferredLabel")}: ${cust.preferredName}` : "",
+    bodyHtml: `
+      <div class="profile-view">
+        <div class="profile-view-head">
+          <div class="profile-view-avatar">${avatar}</div>
+          <div>
+            ${demographics ? `<div class="detail-demographics">${escapeHtml(demographics)}</div>` : ""}
+            ${clientContactListHtml(cust)}
+          </div>
+        </div>
+
+        <section class="profile-view-section">
+          <h4>${escapeHtml(t("garmentsHeading"))}</h4>
+          ${records.length === 0
+            ? `<p class="profile-view-empty">${escapeHtml(t("noGarmentsYet"))}</p>`
+            : `<div class="profile-view-garments">
+                ${records.map(m => {
+                  const isCustom = Boolean(m.isCustomRecord || m.garmentType === "Custom");
+                  const title = isCustom ? `${garmentName("Custom")}${m.customTitle ? ` — ${m.customTitle}` : ""}` : garmentName(m.garmentType);
+                  const n = orderedMeasurementEntries(m).length;
+                  return `<button type="button" class="profile-view-garment" onclick="openGarmentView('${m.id}', ${isCustom}, '${cust.id}')">
+                    <strong>${escapeHtml(title)}</strong>
+                    <span>${escapeHtml(isCustom ? t("measuredCountCustom", { n }) : t("measuredCount", { n, total: (GARMENT_TEMPLATES[m.garmentType] || []).length }))}</span>
+                    <span>${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</span>
+                  </button>`;
+                }).join("")}
+              </div>`}
+        </section>
+
+        ${relatives.length ? `
+        <section class="profile-view-section">
+          <h4>${escapeHtml(t("linkedMembersTitle"))}</h4>
+          <ul class="profile-view-family">
+            ${relatives.map(r => `<li><span class="linked-rel-pill">${escapeHtml(r.relation)}</span> ${escapeHtml(`${r.customer.firstName} ${r.customer.lastName}`)}</li>`).join("")}
+          </ul>
+        </section>` : ""}
+
+        <p class="profile-view-meta tabular-nums">
+          ${escapeHtml(t("clientSinceLabel"))}: ${escapeHtml(formatDateTime(cust.createdAt))} ·
+          ${escapeHtml(t("profileLastEditedLabel"))}: ${escapeHtml(formatDateTime(cust.updatedAt))}
+        </p>
+
+        <div class="modal-actions profile-view-actions">
+          <button type="button" class="detail-delete-btn" onclick="deleteClientFromProfileView('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+          <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;" onclick="editClientFromProfileView('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
+        </div>
+      </div>`
+  });
+}
+
+async function editClientFromProfileView(customerId) {
+  await startEditClientProfile(customerId);
+  setEditModalBack(() => openClientProfileView(customerId));
+}
+
+// Delete from the profile pop-up: same confirmation as everywhere; close the pop-up if deleted.
+async function deleteClientFromProfileView(customerId) {
+  await deleteCustomer(customerId);
+  const after = await db.customers.get(customerId);
+  if (!after || after.deletedAt) closeEditEntityModal();
+}
+
+// Pop-up: one garment's measurements, large and easy to read (read-only, with Edit).
+async function openGarmentView(measurementId, isCustom = false, fromProfileId = null) {
+  let rec = isCustom ? await db.customMeasurements.get(measurementId) : await db.measurements.get(measurementId);
+  if (!rec && !isCustom) { rec = await db.customMeasurements.get(measurementId); isCustom = Boolean(rec); }
+  if (!rec) return;
+  const cust = await db.customers.get(rec.customerId);
+  const name = cust ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim() : "";
+  const m = isCustom
+    ? { garmentType: "Custom", values: parseMeasurementMap(rec.fields || rec.values), unit: rec.unit, notes: rec.notes, customTitle: rec.title }
+    : { ...rec, values: parseMeasurementMap(rec.values) };
+  const garmentLabel = isCustom ? (rec.title || garmentName("Custom")) : garmentName(rec.garmentType);
+  const entries = orderedMeasurementEntries(m);
+  const unit = rec.unit || "in";
+  const total = isCustom ? entries.length : (GARMENT_TEMPLATES[rec.garmentType] || []).length;
+
+  openEditEntityModal({
+    badgeText: garmentLabel,
+    title: t("viewingGarmentTitle", { garment: garmentLabel, name }),
+    subtitle: `${t("lastEditedLabel")}: ${formatDateTime(rec.updatedAt || rec.createdAt)}`,
+    bodyHtml: `
+      <div class="garment-view">
+        <div class="garment-card-meta tabular-nums" style="margin-bottom:12px;">
+          <span class="garment-pill">${escapeHtml(isCustom ? t("measuredCountCustom", { n: entries.length }) : t("measuredCount", { n: entries.length, total }))}</span>
+          <span class="garment-pill">${escapeHtml(unit)}</span>
+        </div>
+        ${entries.length === 0
+          ? `<p class="profile-view-empty">${escapeHtml(t("noMeasurementValues"))}</p>`
+          : `<dl class="measure-list is-large">
+              ${entries.map(([k, v]) => `<div class="measure-row"><dt>${escapeHtml(fieldLabel(k))}</dt><dd class="tabular-nums">${escapeHtml(typeof v === "number" ? `${v} ${unit}` : String(v))}</dd></div>`).join("")}
+            </dl>`}
+        ${rec.notes ? `<div class="record-notes"><span>${escapeHtml(t("recordNotesLabel"))}</span>${escapeHtml(rec.notes)}</div>` : ""}
+        <div class="modal-actions" style="margin-top:18px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
+          <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
+                  onclick="editGarmentFromView('${rec.id}', ${isCustom}, ${fromProfileId ? `'${fromProfileId}'` : "null"})">${escapeHtml(t("editRecord"))}</button>
+        </div>
+      </div>`
+  });
+  if (fromProfileId) setEditModalBack(() => openClientProfileView(fromProfileId));
+}
+
+// Edit from the garment pop-up: Cancel comes back to the garment view (and from there to the profile).
+async function editGarmentFromView(measurementId, isCustom, fromProfileId) {
+  await startEditMeasurement(measurementId, isCustom);
+  setEditModalBack(() => openGarmentView(measurementId, isCustom, fromProfileId));
 }
 
 async function renderClientDetail(customerId) {
@@ -4423,23 +4649,6 @@ async function renderClientDetail(customerId) {
     </div>
   `;
 
-  // Measurements in the standard tailoring order for the garment (custom records keep theirs).
-  const orderedEntries = (m) => {
-    const vals = parseMeasurementMap(m.values);
-    const template = GARMENT_TEMPLATES[m.garmentType] || [];
-    const seen = new Set();
-    const out = [];
-    template.forEach(f => {
-      const v = resolveMeasurementValue(vals, f);
-      if (v !== undefined && v !== "" && v !== null) {
-        out.push([f, v]);
-        Object.keys(vals).forEach(k => { if (normalizeCustomFieldKey(k) === normalizeCustomFieldKey(f)) seen.add(k); });
-        seen.add(f);
-      }
-    });
-    Object.entries(vals).forEach(([k, v]) => { if (!seen.has(k) && v !== "" && v !== null) out.push([k, v]); });
-    return out;
-  };
 
   const savedGarments = new Set(measurements.filter(m => !m.isCustomRecord && m.garmentType !== "Custom").map(m => m.garmentType));
   const lastUpdated = measurements.length ? measurements[0].updatedAt || measurements[0].createdAt : null;
@@ -4447,7 +4656,7 @@ async function renderClientDetail(customerId) {
   const measurementsHtml = measurements.length === 0
     ? `<div class="detail-empty">${escapeHtml(t("noFittingsForClient"))}</div>`
     : measurements.map(m => {
-        const entries = orderedEntries(m);
+        const entries = orderedMeasurementEntries(m);
         const unitLabel = m.unit || "in";
         const isCustom = Boolean(m.isCustomRecord || m.garmentType === "Custom");
         const headingText = isCustom
@@ -4459,7 +4668,10 @@ async function renderClientDetail(customerId) {
           : t("measuredCount", { n: entries.length, total });
 
         return `
-          <article class="record-card garment-card">
+          <article class="record-card garment-card is-clickable" role="button" tabindex="0"
+                   aria-label="${escapeHtml(t("viewingGarmentTitle", { garment: headingText, name: clientFullName }))}"
+                   onclick="openGarmentView('${m.id}', ${isCustom})"
+                   onkeydown="activateOnKey(event, () => openGarmentView('${m.id}', ${isCustom}))">
             <div class="garment-card-head">
               <div>
                 <h4>${escapeHtml(headingText)}</h4>
@@ -4469,7 +4681,7 @@ async function renderClientDetail(customerId) {
                   <span>${escapeHtml(t("lastEditedLabel"))}: ${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</span>
                 </div>
               </div>
-              <button type="button" class="icon-btn garment-edit-btn" onclick="startEditMeasurement('${m.id}', ${isCustom})">
+              <button type="button" class="icon-btn garment-edit-btn" onclick="event.stopPropagation(); startEditMeasurement('${m.id}', ${isCustom})">
                 ${escapeHtml(t("editRecord"))}
               </button>
             </div>
@@ -4486,12 +4698,6 @@ async function renderClientDetail(customerId) {
         `;
       }).join("");
 
-  const ICON = {
-    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
-    mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm8 7.2L4.9 7.5v.1L12 12.6l7.1-5V7.5z"/></svg>',
-    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>'
-  };
-  const addressText = [cust.address, cust.zipCode].filter(Boolean).join(" — ");
   const garmentChip = (g) => {
     const has = savedGarments.has(g);
     return `<button type="button" class="garment-chip${has ? " has-record" : ""}" onclick="startQuickAddGarment('${cust.id}', '${g}')"
@@ -4501,7 +4707,7 @@ async function renderClientDetail(customerId) {
   };
 
   pane.innerHTML = `
-    <div class="detail-top-bar detail-hero">
+    <div class="detail-top-bar detail-hero is-clickable" onclick="handleClientHeroClick(event, '${cust.id}')">
       <div class="detail-hero-main">
         <div class="client-avatar-thumb lg">${detailLgThumb}</div>
         <div class="detail-hero-text">
@@ -4512,21 +4718,21 @@ async function renderClientDetail(customerId) {
             return bits.length ? `<div class="detail-demographics">${escapeHtml(bits.join(" · "))}</div>` : "";
           })()}
           <div class="detail-meta-line tabular-nums">${escapeHtml(cust.phone || "")}</div>
-          <ul class="detail-contact">
-            ${cust.phone ? `<li>${ICON.phone}<span class="tabular-nums">${escapeHtml(cust.phone)}</span></li>` : ""}
-            ${cust.email ? `<li>${ICON.mail}<span>${escapeHtml(cust.email)}</span></li>` : ""}
-            ${addressText ? `<li>${ICON.pin}<span>${escapeHtml(addressText)}</span></li>` : ""}
-          </ul>
+          ${clientContactListHtml(cust)}
+          <button type="button" class="detail-view-hint" onclick="openClientProfileView('${cust.id}')"
+                  aria-label="${escapeHtml(t("viewProfileAria", { name: clientFullName }))}">${escapeHtml(t("viewFullProfile"))} ›</button>
         </div>
       </div>
       <div class="detail-hero-stats tabular-nums">
-        <span><strong>${measurements.length}</strong> ${escapeHtml(t("statGarmentsLabel", { n: measurements.length }))}</span>
+        ${measurements.length
+          ? `<span><strong>${measurements.length}</strong> ${escapeHtml(t("statGarmentsLabel", { n: measurements.length }))}</span>`
+          : `<span>${escapeHtml(t("noGarmentsYet"))}</span>`}
         ${lastUpdated ? `<span>${escapeHtml(t("statLastFitting"))}: ${escapeHtml(formatDateTime(lastUpdated))}</span>` : ""}
         <span>${escapeHtml(t("profileLastEditedLabel"))}: ${escapeHtml(formatDateTime(cust.updatedAt))}</span>
+        <button type="button" class="detail-delete-btn" onclick="event.stopPropagation(); deleteCustomer('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
       </div>
       <div class="detail-actions-row">
         <button type="button" class="icon-btn" onclick="startEditClientProfile('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
-        <button type="button" class="detail-delete-btn" onclick="deleteCustomer('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
       </div>
     </div>
 
@@ -4547,7 +4753,22 @@ async function renderClientDetail(customerId) {
 }
 
 // ================= FLOATING MODAL EDITING FOR CLIENT PROFILE & MEASUREMENTS =================
+// When a pop-up is opened from another pop-up (profile → garment → edit), closing it goes
+// back one step instead of closing everything. Set right after opening the inner pop-up.
+let editModalBack = null;
+function setEditModalBack(fn) { editModalBack = typeof fn === "function" ? fn : null; }
+function dismissEditModal() {
+  if (editModalBack) {
+    const back = editModalBack;
+    editModalBack = null;
+    back();
+  } else {
+    closeEditEntityModal();
+  }
+}
+
 function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bodyHtml = "" }) {
+  editModalBack = null;
   if (modalCloseTimer) {
     clearTimeout(modalCloseTimer);
     modalCloseTimer = null;
@@ -4561,6 +4782,7 @@ function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bo
 }
 
 function closeEditEntityModal() {
+  editModalBack = null;
   const backdrop = document.getElementById("editEntityModalBackdrop");
   backdrop.classList.remove("open");
   modalClientPhotoDataUrl = "";
@@ -4697,7 +4919,7 @@ async function startEditClientProfile(customerId) {
         </div>
 
         <div class="modal-actions">
-          <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnNoCancel"))}</button>
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
           <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnYesSaveChanges"))}</button>
         </div>
       </form>
@@ -4841,7 +5063,7 @@ async function startEditMeasurement(measurementId, isCustom = false) {
           <div class="custom-rows-list" id="modalCustomRowsList" style="margin-bottom:20px;"></div>
           ${garmentNotesFieldHtml("modalGarmentNotes", rec.notes)}
           <div class="modal-actions">
-            <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnNoCancel"))}</button>
+            <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
             <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnYesSaveChanges"))}</button>
           </div>
         </form>
@@ -4896,7 +5118,7 @@ async function startEditMeasurement(measurementId, isCustom = false) {
         </div>
         ${garmentNotesFieldHtml("modalGarmentNotes", rec.notes)}
         <div class="modal-actions">
-          <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnNoCancel"))}</button>
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
           <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnYesSaveChanges"))}</button>
         </div>
       </form>
