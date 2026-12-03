@@ -3,6 +3,8 @@ const RAW_SUPABASE_URL = "https://qwdnssjnvgyctuvmgwzs.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_E0s6i84THVhpYnyggTLvtg_a5aY2Tst";
 const LAST_SYNC_STORAGE_KEY = "fitfolio_last_pulled_at";
 const REMEMBERED_DEVICE_KEY = "fitfolio_remembered_user_v1";
+const REMEMBER_MAX_AUTOFILLS = 5;
+const REMEMBER_MAX_DAYS = 14;
 const LANG_STORAGE_KEY = "fitfolio_lang_v1";
 
 function normalizeSupabaseUrl(rawUrl) {
@@ -61,6 +63,13 @@ db.version(6).stores({
   users: "id, email, displayName, updatedAt, syncStatus",
   customerLinks: "id, customerAId, customerBId, updatedAt, deletedAt, syncStatus"
 });
+db.version(7).stores({
+  customers: "id, firstName, lastName, preferredName, phone, updatedAt, deletedAt, syncStatus",
+  measurements: "id, customerId, garmentType, recordKey, updatedAt, createdAt, syncStatus",
+  customMeasurements: "id, customerId, title, updatedAt, createdAt, syncStatus",
+  users: "id, email, displayName, updatedAt, syncStatus",
+  customerLinks: "id, customerAId, customerBId, updatedAt, deletedAt, syncStatus"
+});
 
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persist();
@@ -75,7 +84,6 @@ const I18N = {
     navNew: "New Fitting",
     navArchive: "Client Archive",
     syncNow: "Sync Now",
-    lock: "Lock",
     online: "Online",
     offline: "Offline",
     synced: "DB Synced",
@@ -86,16 +94,6 @@ const I18N = {
     kickerTailoring: "Bespoke Tailoring",
     quote: "“Every silhouette begins with an exact measure.”",
     loginSub: "Sign in with your email/username and password",
-    modeSignIn: "Sign In",
-    modeRegister: "Create / Update Account",
-    lblIdentifier: "Email or Username",
-    lblPassword: "Password",
-    lblRememberDevice: "Remember on this device",
-    btnForgetDevice: "Forget device",
-    btnSignIn: "Sign In to Atelier",
-    lblDisplayName: "Display Name",
-    lblNewPassword: "Password (min 6 characters)",
-    btnSaveAccount: "Save Account & Enter",
     hubTitle: "Tailoring & Measurement Book",
     hubSubtitle: "Offline-first across devices with automatic sync and measurement checks.",
     statClients: "Clients",
@@ -254,7 +252,6 @@ const I18N = {
     navNew: "కొత్త ఫిట్టింగ్",
     navArchive: "క్లయింట్ ఆర్కైవ్",
     syncNow: "ఇప్పుడే సింక్ చేయండి",
-    lock: "లాక్",
     online: "ఆన్‌లైన్",
     offline: "ఆఫ్‌లైన్",
     synced: "సింక్ పూర్తయింది",
@@ -265,16 +262,6 @@ const I18N = {
     kickerTailoring: "ప్రత్యేక టైలరింగ్",
     quote: "“ప్రతి ఆకృతి కచ్చితమైన కొలతతో మొదలవుతుంది.”",
     loginSub: "మీ ఈమెయిల్/యూజర్‌నేమ్ మరియు పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి",
-    modeSignIn: "సైన్ ఇన్",
-    modeRegister: "ఖాతా సృష్టించండి / మార్చండి",
-    lblIdentifier: "ఈమెయిల్ లేదా యూజర్‌నేమ్",
-    lblPassword: "పాస్‌వర్డ్",
-    lblRememberDevice: "ఈ పరికరంలో గుర్తుంచుకోండి",
-    btnForgetDevice: "పరికరం మర్చిపోండి",
-    btnSignIn: "అటెలియర్‌లోకి ప్రవేశించండి",
-    lblDisplayName: "ప్రదర్శన పేరు",
-    lblNewPassword: "పాస్‌వర్డ్ (కనీసం 6 అక్షరాలు)",
-    btnSaveAccount: "ఖాతా సేవ్ చేసి ప్రవేశించండి",
     hubTitle: "టైలరింగ్ & కొలతల పుస్తకం",
     hubSubtitle: "ఆఫ్‌లైన్ మరియు క్లౌడ్ సింక్, కచ్చితమైన కొలతల తనిఖీతో.",
     statClients: "క్లయింట్లు",
@@ -510,6 +497,11 @@ const RECIPROCAL_RELATIONS = {
   grandson: "Grandparent"
 };
 
+const WEAK_PASSWORDS = new Set([
+  "password", "password1", "password123", "12345678", "123456789",
+  "qwerty123", "aaswani123", "fitfolio123", "admin123"
+]);
+
 function inferReciprocalRelation(relation) {
   const clean = String(relation || "").trim();
   if (!clean) return "Relative";
@@ -618,8 +610,6 @@ function applyLanguage() {
 
   const syncBtn = document.getElementById("syncNowBtn");
   if (syncBtn) syncBtn.textContent = t("syncNow");
-  const lockBtn = document.getElementById("lockBtn");
-  if (lockBtn) lockBtn.textContent = t("lock");
 
   const activeGarment = document.getElementById("selectedGarment")?.value;
   if (activeGarment) {
@@ -670,6 +660,231 @@ function getMinThresholdForField(fieldName, unit = currentUnit) {
     return parseFloat((baseIn * 2.54).toFixed(1));
   }
   return baseIn;
+}
+
+// ================= COMPLEXITY VALIDATION & PROFILE AVATAR =================
+function validateIdentifier(raw) {
+  const val = String(raw || "").trim().toLowerCase();
+  if (!val) return { ok: false, reason: "Enter an email address or username." };
+  if (val.length > 120) return { ok: false, reason: "Email or username must be 120 characters or fewer." };
+
+  if (val.includes("@")) {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
+    return emailOk
+      ? { ok: true, normalized: val }
+      : { ok: false, reason: "Enter a valid email address (for example, stylist@aaswani.com)." };
+  }
+
+  const userOk = /^[a-z0-9][a-z0-9._-]{2,31}$/.test(val);
+  return userOk
+    ? { ok: true, normalized: val }
+    : { ok: false, reason: "Username must be 3–32 characters (letters, numbers, ., _, -) and start with a letter or number." };
+}
+
+function checkPasswordComplexity(password, identifier = "") {
+  const pw = String(password || "");
+  const normId = String(identifier || "").trim().toLowerCase();
+  const checks = {
+    length: pw.length >= 8,
+    upper: /[A-Z]/.test(pw),
+    lower: /[a-z]/.test(pw),
+    number: /[0-9]/.test(pw),
+    special: /[^A-Za-z0-9]/.test(pw),
+    notCommon: pw.length > 0 && pw.toLowerCase() !== normId && !WEAK_PASSWORDS.has(pw.toLowerCase())
+  };
+  return { valid: Object.values(checks).every(Boolean), checks };
+}
+
+function renderPasswordChecklist(containerId, password, identifier = "") {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const { checks } = checkPasswordComplexity(password, identifier);
+  const items = [
+    [checks.length, "At least 8 characters"],
+    [checks.upper, "One uppercase letter (A–Z)"],
+    [checks.lower, "One lowercase letter (a–z)"],
+    [checks.number, "One number (0–9)"],
+    [checks.special, "One special character (!@#$%^&*)"],
+    [checks.notCommon, "Not a common password or your username/email"]
+  ];
+  el.innerHTML = items.map(([ok, label]) =>
+    `<li class="${ok ? "met" : ""}">${ok ? "✓" : "•"} ${escapeHtml(label)}</li>`
+  ).join("");
+}
+
+function getUserInitials(user) {
+  const source = (user?.displayName || user?.email || "U").trim();
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
+function renderHeaderProfile() {
+  const container = document.getElementById("profileMenuRoot");
+  const avatarContent = document.getElementById("profileAvatarContent");
+  const nameEl = document.getElementById("profileTriggerName");
+  const emailEl = document.getElementById("profileMenuEmail");
+
+  if (!container || !avatarContent || !nameEl) return;
+
+  if (!activeUser) {
+    container.style.display = "none";
+    return;
+  }
+
+  container.style.display = "inline-block";
+  nameEl.textContent = activeUser.displayName || activeUser.email;
+  if (emailEl) emailEl.textContent = activeUser.email;
+
+  if (activeUser.avatarUrl) {
+    avatarContent.innerHTML = `<img src="${activeUser.avatarUrl}" alt="Profile photo" />`;
+  } else {
+    avatarContent.textContent = getUserInitials(activeUser);
+  }
+}
+
+function compressAvatarFile(file, maxSize = 240, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image format."));
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        canvas.width = maxSize;
+        canvas.height = maxSize;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleAvatarUpload(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file || !activeUser) return;
+
+  if (!file.type.startsWith("image/")) {
+    await showDialog({
+      title: "Invalid Photo",
+      bodyHtml: "<p>Please choose a PNG, JPG, or WEBP image file.</p>",
+      badgeType: "err"
+    });
+    return;
+  }
+
+  try {
+    const dataUrl = await compressAvatarFile(file);
+    const now = new Date().toISOString();
+    const existing = await db.users.get(activeUser.id);
+    const updatedUser = {
+      ...(existing || {}),
+      id: activeUser.id,
+      email: activeUser.email,
+      displayName: activeUser.displayName,
+      avatarUrl: dataUrl,
+      updatedAt: now,
+      syncStatus: "pending"
+    };
+    await db.users.put(updatedUser);
+    activeUser = { ...activeUser, avatarUrl: dataUrl };
+    renderHeaderProfile();
+    await updateQueueStatus();
+    if (navigator.onLine && supabaseClient) await syncNow(false);
+  } catch (err) {
+    await showDialog({
+      title: "Photo Upload Failed",
+      bodyHtml: `<p>${escapeHtml(err.message)}</p>`,
+      badgeType: "err"
+    });
+  }
+}
+
+async function removeProfilePhoto() {
+  if (!activeUser) return;
+  const now = new Date().toISOString();
+  const existing = await db.users.get(activeUser.id);
+  if (existing) {
+    await db.users.put({
+      ...existing,
+      avatarUrl: "",
+      updatedAt: now,
+      syncStatus: "pending"
+    });
+  }
+  activeUser = { ...activeUser, avatarUrl: "" };
+  renderHeaderProfile();
+  await updateQueueStatus();
+  if (navigator.onLine && supabaseClient) await syncNow(false);
+}
+
+function openAccountSettingsFromMenu() {
+  setAuthMode("register");
+  const regName = document.getElementById("regName");
+  const regEmail = document.getElementById("regEmail");
+  if (regName && activeUser) regName.value = activeUser.displayName || "";
+  if (regEmail && activeUser) regEmail.value = activeUser.email || "";
+  renderPasswordChecklist("regPasswordRules", document.getElementById("regPassword")?.value || "", regEmail?.value || "");
+  switchView("loginView");
+}
+
+async function deleteCurrentAccount() {
+  if (!activeUser) return;
+  const targetUser = { ...activeUser };
+  const labelText = targetUser.displayName
+    ? `${targetUser.displayName} (${targetUser.email})`
+    : targetUser.email;
+
+  const confirmed = await showDialog({
+    title: "Delete Account",
+    bodyHtml: `<p>Are you sure you want to permanently delete the account <strong>${escapeHtml(labelText)}</strong>? This removes your sign-in credentials and clears any remembered device sign-in.</p>`,
+    badgeType: "err",
+    buttons: [
+      { label: "Delete Account", value: true, primary: true },
+      { label: "Cancel", value: false, primary: false }
+    ]
+  });
+  if (!confirmed) return;
+
+  await db.users.delete(targetUser.id);
+
+  const rawRem = localStorage.getItem(REMEMBERED_DEVICE_KEY);
+  if (rawRem) {
+    try {
+      const rem = JSON.parse(rawRem);
+      if (rem.userId === targetUser.id || normalizeIdentifier(rem.email) === normalizeIdentifier(targetUser.email)) {
+        localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+        const rememberBox = document.getElementById("rememberDeviceCheck");
+        if (rememberBox) rememberBox.checked = false;
+      }
+    } catch (_) {
+      localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+    }
+  }
+
+  if (navigator.onLine && supabaseClient) {
+    const { error } = await supabaseClient
+      .from("boutique_users")
+      .delete()
+      .eq("id", targetUser.id);
+    if (error) {
+      console.warn("Could not delete remote boutique_users row:", error.message);
+    }
+  }
+
+  activeUser = null;
+  renderHeaderProfile();
+  await updateQueueStatus();
+  setAuthMode("signin");
+  await switchView("loginView", { replaceHistory: true });
 }
 
 // ================= PASSWORD HASHING (WEB CRYPTO PBKDF2) =================
@@ -727,16 +942,72 @@ function normalizeIdentifier(raw) {
   return String(raw || "").trim().toLowerCase();
 }
 
+function saveRememberedCredentials(userId, email, plainPassword) {
+  const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+  const encodedPw = btoa(unescape(encodeURIComponent(plainPassword)));
+  localStorage.setItem(
+    REMEMBERED_DEVICE_KEY,
+    JSON.stringify({
+      userId,
+      email,
+      secret: encodedPw,
+      deviceToken: bytesToHex(tokenBytes),
+      rememberedAt: new Date().toISOString(),
+      autofillCount: 0
+    })
+  );
+}
+
+function decodeRememberedPassword(encoded) {
+  if (!encoded) return "";
+  try {
+    return decodeURIComponent(escape(atob(encoded)));
+  } catch (_) {
+    return "";
+  }
+}
+
+function applyRememberedAutofillOnLoad() {
+  const raw = localStorage.getItem(REMEMBERED_DEVICE_KEY);
+  const emailInput = document.getElementById("loginEmail");
+  const pwInput = document.getElementById("loginPassword");
+  const rememberBox = document.getElementById("rememberDeviceCheck");
+  if (!raw) return;
+
+  try {
+    const parsed = JSON.parse(raw);
+    const createdMs = Date.parse(parsed.rememberedAt || "");
+    const ageDays = Number.isFinite(createdMs) ? (Date.now() - createdMs) / 86400000 : Infinity;
+    const count = Number(parsed.autofillCount || 0);
+    const plainPw = decodeRememberedPassword(parsed.secret);
+
+    if (!parsed.email || !plainPw || count >= REMEMBER_MAX_AUTOFILLS || ageDays >= REMEMBER_MAX_DAYS) {
+      localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+      if (rememberBox) rememberBox.checked = false;
+      return;
+    }
+
+    if (emailInput) emailInput.value = parsed.email;
+    if (pwInput) pwInput.value = plainPw;
+    if (rememberBox) rememberBox.checked = true;
+
+    parsed.autofillCount = count + 1;
+    localStorage.setItem(REMEMBERED_DEVICE_KEY, JSON.stringify(parsed));
+  } catch (_) {
+    localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+  }
+}
+
 async function handleLoginSubmit(e) {
   e.preventDefault();
-  const identifier = normalizeIdentifier(document.getElementById("loginEmail").value);
+  const idCheck = validateIdentifier(document.getElementById("loginEmail").value);
   const password = document.getElementById("loginPassword").value;
   const rememberDevice = Boolean(document.getElementById("rememberDeviceCheck")?.checked);
 
-  if (!identifier || !password) {
+  if (!idCheck.ok || !password) {
     await showDialog({
       title: t("dialogErrorBadge"),
-      bodyHtml: "Enter your email/username and password.",
+      bodyHtml: `<p>${escapeHtml(idCheck.ok ? "Enter your password." : idCheck.reason)}</p>`,
       badgeType: "err"
     });
     return;
@@ -746,11 +1017,11 @@ async function handleLoginSubmit(e) {
     await pullUsersFromCloud();
   }
 
-  const localUser = await db.users.where("email").equals(identifier).first();
+  const localUser = await db.users.where("email").equals(idCheck.normalized).first();
   if (!localUser) {
     await showDialog({
       title: t("dialogErrorBadge"),
-      bodyHtml: "No account found for that email/username.",
+      bodyHtml: "<p>No account found for that email or username.</p>",
       badgeType: "err"
     });
     return;
@@ -760,26 +1031,37 @@ async function handleLoginSubmit(e) {
   if (!constantTimeEqual(computed.hashHex, localUser.passwordHash)) {
     await showDialog({
       title: t("dialogErrorBadge"),
-      bodyHtml: "Incorrect password.",
+      bodyHtml: "<p>Incorrect password.</p>",
       badgeType: "err"
     });
     return;
   }
 
-  await completeSignIn(localUser, rememberDevice);
+  await completeSignIn(localUser, rememberDevice, password);
 }
 
 async function handleRegisterOrUpdateUser(e) {
   e.preventDefault();
-  const email = normalizeIdentifier(document.getElementById("regEmail").value);
+  const idCheck = validateIdentifier(document.getElementById("regEmail").value);
   const displayName = (document.getElementById("regName")?.value || "").trim();
   const password = document.getElementById("regPassword").value;
   const rememberDevice = Boolean(document.getElementById("rememberDeviceCheck")?.checked);
 
-  if (!email || password.length < 6) {
+  if (!idCheck.ok) {
     await showDialog({
       title: t("dialogErrorBadge"),
-      bodyHtml: "Provide a valid email/username and a password (min 6 chars).",
+      bodyHtml: `<p>${escapeHtml(idCheck.reason)}</p>`,
+      badgeType: "err"
+    });
+    return;
+  }
+
+  const pwCheck = checkPasswordComplexity(password, idCheck.normalized);
+  if (!pwCheck.valid) {
+    renderPasswordChecklist("regPasswordRules", password, idCheck.normalized);
+    await showDialog({
+      title: "Weak Password",
+      bodyHtml: "<p>Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character (and not match your email/username or a common password).</p>",
       badgeType: "err"
     });
     return;
@@ -789,14 +1071,15 @@ async function handleRegisterOrUpdateUser(e) {
     await pullUsersFromCloud();
   }
 
-  const existing = await db.users.where("email").equals(email).first();
+  const existing = await db.users.where("email").equals(idCheck.normalized).first();
   const hashed = await hashPassword(password);
   const now = new Date().toISOString();
 
   const userRecord = {
     id: existing ? existing.id : crypto.randomUUID(),
-    email,
-    displayName: displayName || (existing ? existing.displayName : email.split("@")[0]),
+    email: idCheck.normalized,
+    displayName: displayName || (existing ? existing.displayName : idCheck.normalized.split("@")[0]),
+    avatarUrl: existing ? (existing.avatarUrl || "") : "",
     passwordHash: hashed.hashHex,
     passwordSalt: hashed.saltHex,
     updatedAt: now,
@@ -804,67 +1087,99 @@ async function handleRegisterOrUpdateUser(e) {
   };
 
   await db.users.put(userRecord);
-  await completeSignIn(userRecord, rememberDevice);
+  await completeSignIn(userRecord, rememberDevice, password);
 }
 
-async function completeSignIn(userRecord, rememberDevice) {
+async function handleForgotPasswordSubmit(e) {
+  e.preventDefault();
+  const idCheck = validateIdentifier(document.getElementById("forgotEmail").value);
+  const newPw = document.getElementById("forgotNewPassword").value;
+  const confirmPw = document.getElementById("forgotConfirmPassword").value;
+  const rememberDevice = Boolean(document.getElementById("rememberDeviceCheck")?.checked);
+
+  if (!idCheck.ok) {
+    await showDialog({
+      title: t("dialogErrorBadge"),
+      bodyHtml: `<p>${escapeHtml(idCheck.reason)}</p>`,
+      badgeType: "err"
+    });
+    return;
+  }
+
+  const pwCheck = checkPasswordComplexity(newPw, idCheck.normalized);
+  if (!pwCheck.valid) {
+    renderPasswordChecklist("forgotPasswordRules", newPw, idCheck.normalized);
+    await showDialog({
+      title: "Weak Password",
+      bodyHtml: "<p>New password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.</p>",
+      badgeType: "err"
+    });
+    return;
+  }
+
+  if (newPw !== confirmPw) {
+    await showDialog({
+      title: t("dialogErrorBadge"),
+      bodyHtml: "<p>New password and confirmation do not match.</p>",
+      badgeType: "err"
+    });
+    return;
+  }
+
+  if (navigator.onLine && supabaseClient) {
+    await pullUsersFromCloud();
+  }
+
+  const existing = await db.users.where("email").equals(idCheck.normalized).first();
+  if (!existing) {
+    await showDialog({
+      title: "Account Not Found",
+      bodyHtml: "<p>No account matches that email or username. Switch to <strong>Create / Update</strong> to register.</p>",
+      badgeType: "err"
+    });
+    return;
+  }
+
+  const hashed = await hashPassword(newPw);
+  const now = new Date().toISOString();
+  const updated = {
+    ...existing,
+    passwordHash: hashed.hashHex,
+    passwordSalt: hashed.saltHex,
+    updatedAt: now,
+    syncStatus: "pending"
+  };
+
+  await db.users.put(updated);
+  await completeSignIn(updated, rememberDevice, newPw);
+}
+
+async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
   activeUser = {
     id: userRecord.id,
     email: userRecord.email,
-    displayName: userRecord.displayName
+    displayName: userRecord.displayName,
+    avatarUrl: userRecord.avatarUrl || ""
   };
 
-  if (rememberDevice) {
-    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
-    localStorage.setItem(
-      REMEMBERED_DEVICE_KEY,
-      JSON.stringify({
-        userId: userRecord.id,
-        email: userRecord.email,
-        deviceToken: bytesToHex(tokenBytes),
-        rememberedAt: new Date().toISOString()
-      })
-    );
-  } else {
+  if (rememberDevice && plainPassword) {
+    saveRememberedCredentials(userRecord.id, userRecord.email, plainPassword);
+  } else if (!rememberDevice) {
     localStorage.removeItem(REMEMBERED_DEVICE_KEY);
   }
 
-  const userBadge = document.getElementById("activeUserLabel");
-  if (userBadge) userBadge.textContent = activeUser.displayName || activeUser.email;
-
+  renderHeaderProfile();
   await switchView("hubView", { replaceHistory: true });
   if (navigator.onLine) await syncNow(false);
 }
 
-async function tryRememberedDeviceLogin() {
-  const raw = localStorage.getItem(REMEMBERED_DEVICE_KEY);
-  if (!raw) return false;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed.email) return false;
-    const emailInput = document.getElementById("loginEmail");
-    const rememberBox = document.getElementById("rememberDeviceCheck");
-    if (emailInput) emailInput.value = parsed.email;
-    if (rememberBox) rememberBox.checked = true;
-
-    if (navigator.onLine && supabaseClient) {
-      await pullUsersFromCloud();
-    }
-    const localUser = await db.users.where("email").equals(normalizeIdentifier(parsed.email)).first();
-    if (localUser) {
-      await completeSignIn(localUser, true);
-      return true;
-    }
-  } catch (_) {
-    localStorage.removeItem(REMEMBERED_DEVICE_KEY);
-  }
-  return false;
-}
-
 function lockPortal() {
   activeUser = null;
+  renderHeaderProfile();
   const pwInput = document.getElementById("loginPassword");
   if (pwInput) pwInput.value = "";
+  setAuthMode("signin");
+  applyRememberedAutofillOnLoad();
   switchView("loginView", { replaceHistory: true });
 }
 
@@ -917,10 +1232,9 @@ async function switchView(viewId, options = {}) {
   const unlocked = Boolean(activeUser) && viewId !== "loginView";
   const navTabs = document.getElementById("navTabs");
   const bottomNav = document.getElementById("mobileBottomNav");
-  const lockBtn = document.getElementById("lockBtn");
   if (navTabs) navTabs.classList.toggle("visible", unlocked);
   if (bottomNav) bottomNav.classList.toggle("active-user", unlocked);
-  if (lockBtn) lockBtn.style.display = unlocked ? "inline-block" : "none";
+  renderHeaderProfile();
 
   document.querySelectorAll(".nav-tab, .mobile-nav-btn").forEach(tab => {
     tab.classList.toggle("active", tab.dataset.view === viewId);
@@ -982,7 +1296,11 @@ async function refreshHubStats() {
 
   const recentWrap = document.getElementById("recentClientsList");
   if (customers.length === 0) {
-    recentWrap.innerHTML = customers.slice(0, 6).map(c => `
+    recentWrap.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">${escapeHtml(t("noClientsYet"))}</p>`;
+    return;
+  }
+
+  recentWrap.innerHTML = customers.slice(0, 6).map(c => `
     <div class="client-mini-card" onclick="jumpToCustomer('${c.id}')">
       <div>
         <div class="client-mini-top">
@@ -991,23 +1309,6 @@ async function refreshHubStats() {
           </span>
           ${c.preferredName ? `<span class="client-mini-pref">${escapeHtml(c.preferredName)}</span>` : ""}
         </div>
-        <div class="client-mini-meta tabular-nums">
-          ${escapeHtml(c.phone)} • ${escapeHtml(formatDateTime(c.updatedAt))}
-        </div>
-      </div>
-      <span style="color:var(--gold); font-weight:700; font-size:1.1rem;">→</span>
-    </div>
-  `).join("");
-    return;
-  }
-
-  recentWrap.innerHTML = customers.slice(0, 6).map(c => `
-    <div class="client-mini-card" onclick="jumpToCustomer('${c.id}')">
-      <div>
-        <div class="client-mini-name">
-          ${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}
-        </div>
-        ${c.preferredName ? `<span class="client-mini-pref">${escapeHtml(c.preferredName)}</span>` : ""}
         <div class="client-mini-meta tabular-nums">
           ${escapeHtml(c.phone)} • ${escapeHtml(formatDateTime(c.updatedAt))}
         </div>
@@ -1738,7 +2039,7 @@ async function showDuplicateCustomerDialog(dupInfo) {
     title: t("duplicateTitle", { reasons: reasons.join(" & ") }),
     bodyHtml: `
       <p>${escapeHtml(t("duplicateBody"))}</p>
-      <div style="margin-top:12px; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:12px;">
+      <div style="margin-top:12px; padding:14px; background:var(--bg-blush); border:1px solid var(--border); border-radius:12px;">
         <div><strong>${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}</strong> ${c.preferredName ? `(${escapeHtml(c.preferredName)})` : ""}</div>
         <div>${escapeHtml(c.phone)}</div>
         <div class="timestamp-tag">${escapeHtml(t("lastEditedLabel"))}: ${escapeHtml(formatDateTime(c.updatedAt))}</div>
@@ -2237,7 +2538,7 @@ async function renderClientDetail(customerId) {
                       ${escapeHtml(other.phone)}
                     </div>
                   </div>
-                  <button type="button" class="icon-btn" style="padding:5px 10px; font-size:0.76rem; color:#B91C1C; border-color:#FECACA;"
+                  <button type="button" class="icon-btn" style="padding:5px 10px; font-size:0.76rem; color:#b91c1c; border-color:#fecaca;"
                           onclick='removeCustomerLink("${rel.linkId}", "${cust.id}", ${JSON.stringify(fullName)})'>
                     ${escapeHtml(t("btnUnlink"))}
                   </button>
@@ -2290,7 +2591,7 @@ async function renderClientDetail(customerId) {
   pane.innerHTML = `
     <div class="detail-top-bar">
       <div>
-        <h3 style="font-family:var(--font-display); font-size:1.85rem; color:var(--burgundy); line-height:1.1;">
+        <h3 style="font-family:var(--font-sans); font-size:1.55rem; font-weight:800; color:var(--ink); line-height:1.15;">
           ${escapeHtml(cust.firstName)} ${escapeHtml(cust.lastName)}
         </h3>
         ${cust.preferredName
@@ -2306,7 +2607,7 @@ async function renderClientDetail(customerId) {
       <div class="detail-actions-row">
         <button type="button" class="btn-couture" style="padding:10px 18px; font-size:0.84rem;"
                 onclick='startEditClientProfile("${cust.id}")'>${escapeHtml(t("editProfile"))}</button>
-        <button type="button" class="icon-btn" style="padding:10px 16px; font-size:0.84rem; border-color:#FCA5A5; color:#B91C1C;"
+        <button type="button" class="icon-btn" style="padding:10px 16px; font-size:0.84rem; border-color:#fca5a5; color:#b91c1c;"
                 onclick='deleteCustomerRecord("${cust.id}")'>${escapeHtml(t("deleteCustomer"))}</button>
       </div>
     </div>
@@ -2451,15 +2752,22 @@ async function pullUsersFromCloud() {
 
   if (error || !data || data.length === 0) return;
 
-  const mapped = data.map(r => ({
-    id: r.id,
-    email: normalizeIdentifier(r.email),
-    displayName: r.display_name || "",
-    passwordHash: r.password_hash,
-    passwordSalt: r.password_salt,
-    updatedAt: r.updated_at,
-    syncStatus: "synced"
-  }));
+  const localUsers = await db.users.toArray();
+  const localById = new Map(localUsers.map(u => [u.id, u]));
+
+  const mapped = data.map(r => {
+    const existing = localById.get(r.id);
+    return {
+      id: r.id,
+      email: normalizeIdentifier(r.email),
+      displayName: r.display_name || "",
+      avatarUrl: existing?.avatarUrl || "",
+      passwordHash: r.password_hash,
+      passwordSalt: r.password_salt,
+      updatedAt: r.updated_at,
+      syncStatus: existing?.syncStatus === "pending" ? "pending" : "synced"
+    };
+  });
 
   await db.users.bulkPut(mapped);
 }
@@ -2815,9 +3123,10 @@ window.addEventListener("offline", () => {
 });
 
 applyLanguage();
+renderHeaderProfile();
 updateNetIndicator();
 updateQueueStatus();
-tryRememberedDeviceLogin();
+applyRememberedAutofillOnLoad();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js");

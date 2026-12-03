@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FitFolio — Aaswani Fashion Boutique</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#2f3339" />
+  <meta name="theme-color" content="#4E2C38" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -13,23 +13,25 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
   <style>
     :root {
-      --bg: #f0f2f5;
-      --bg-subtle: #e4e8ee;
-      --bg-blush: #e9ecf1;
-      --surface: #ffffff;
-      --burgundy: #2f3339;
-      --burgundy-hover: #555b63;
-      --burgundy-soft: rgba(47, 51, 57, 0.07);
-      --gold: #7d674b;
-      --gold-light: #e0c9aa;
-      --gold-tint: rgba(224, 201, 170, 0.34);
-      --ink: #2f3339;
-      --muted: #555b63;
-      --border: rgba(47, 51, 57, 0.12);
-      --border-strong: rgba(85, 91, 99, 0.25);
-      --shadow-xs: 0 2px 10px rgba(47, 51, 57, 0.04);
-      --shadow-sm: 0 10px 28px -12px rgba(47, 51, 57, 0.10);
-      --shadow-md: 0 24px 52px -18px rgba(47, 51, 57, 0.20);
+      --bg: #F4E2E7;
+      --bg-subtle: #ebd0d9;
+      --bg-blush: #f9edf1;
+      --surface: #fffafd;
+      --burgundy: #4E2C38;
+      --burgundy-hover: #381e27;
+      --burgundy-soft: rgba(78, 44, 56, 0.09);
+      --gold: #A45B8D;
+      --gold-light: #D19DB6;
+      --gold-tint: rgba(209, 157, 182, 0.30);
+      --sage: #D19DB6;
+      --sage-tint: rgba(164, 91, 141, 0.14);
+      --ink: #4E2C38;
+      --muted: #764c5c;
+      --border: rgba(78, 44, 56, 0.15);
+      --border-strong: rgba(164, 91, 141, 0.35);
+      --shadow-xs: 0 2px 10px rgba(78, 44, 56, 0.05);
+      --shadow-sm: 0 10px 28px -12px rgba(78, 44, 56, 0.14);
+      --shadow-md: 0 24px 52px -18px rgba(78, 44, 56, 0.25);
       --radius-sm: 12px;
       --radius-md: 18px;
       --radius-lg: 24px;
@@ -49,8 +51,8 @@
       font-size: 1rem;
       line-height: 1.6;
       background:
-        radial-gradient(circle at 6% 0%, rgba(199, 204, 211, 0.45), transparent 42%),
-        radial-gradient(circle at 96% 8%, rgba(224, 201, 170, 0.24), transparent 44%),
+        radial-gradient(circle at 6% 0%, rgba(209, 157, 182, 0.45), transparent 44%),
+        radial-gradient(circle at 96% 8%, rgba(164, 91, 141, 0.18), transparent 44%),
         var(--bg);
       color: var(--ink);
       min-height: 100vh;
@@ -65,7 +67,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(240, 242, 245, 0.88);
+      background: rgba(244, 226, 231, 0.90);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
@@ -145,8 +147,8 @@
     }
     .nav-tab.active {
       background: var(--burgundy);
-      color: #f0f2f5;
-      box-shadow: 0 4px 12px rgba(47, 51, 57, 0.18);
+      color: #fffafd;
+      box-shadow: 0 4px 12px rgba(78, 44, 56, 0.24);
     }
 
     .header-actions {
@@ -156,19 +158,109 @@
       flex-wrap: wrap;
     }
 
-    .user-chip {
+    /* Profile Hover Menu (Rightmost in Header) */
+    .profile-menu { position: relative; }
+    .profile-trigger {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 7px 14px;
+      gap: 9px;
+      padding: 5px 12px 5px 6px;
       border-radius: 999px;
-      background: var(--gold-tint);
-      border: 1px solid rgba(224, 201, 170, 0.8);
-      font-size: 0.82rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
       font-weight: 700;
-      color: var(--burgundy);
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+      transition: all 0.16s ease;
     }
-    .user-chip:empty { display: none; }
+    .profile-trigger:hover {
+      background: var(--gold-tint);
+      border-color: var(--gold);
+    }
+    .profile-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #fffafd;
+      font-size: 0.74rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .profile-caret {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .profile-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      min-width: 230px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      padding: 8px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-4px);
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+      z-index: 60;
+    }
+    .profile-menu:hover .profile-dropdown,
+    .profile-menu:focus-within .profile-dropdown {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .profile-dropdown-header {
+      padding: 8px 12px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .profile-dropdown-email {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .profile-menu-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .profile-menu-item:hover {
+      background: var(--bg);
+      color: var(--gold);
+    }
+    .profile-menu-item.danger { color: #b91c1c; }
+    .profile-menu-item.danger:hover { background: #fef2f2; }
+    .profile-menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
 
     .lang-pill {
       display: inline-flex;
@@ -193,7 +285,7 @@
     }
     .lang-opt-btn.active {
       background: var(--burgundy);
-      color: #f0f2f5;
+      color: #fffafd;
     }
 
     .sync-pill {
@@ -236,9 +328,9 @@
       box-shadow: var(--shadow-xs);
     }
     .icon-btn:hover {
-      border-color: var(--burgundy);
-      color: var(--burgundy);
-      background: var(--bg-subtle);
+      border-color: var(--gold);
+      color: var(--gold);
+      background: var(--bg-blush);
       transform: translateY(-1px);
     }
 
@@ -250,13 +342,13 @@
       left: 0;
       right: 0;
       z-index: 45;
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 250, 253, 0.96);
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
       padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      box-shadow: 0 -8px 24px rgba(47, 51, 57, 0.08);
+      box-shadow: 0 -8px 24px rgba(78, 44, 56, 0.08);
     }
     .mobile-bottom-nav.visible { display: none; }
     .mobile-nav-btn {
@@ -302,9 +394,9 @@
     }
     .atelier-login {
       width: 100%;
-      max-width: 980px;
+      max-width: 1000px;
       display: grid;
-      grid-template-columns: 0.92fr 1.08fr;
+      grid-template-columns: 0.9fr 1.1fr;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 26px;
@@ -313,7 +405,7 @@
     }
     .atelier-showcase {
       padding: 44px 38px;
-      background: linear-gradient(165deg, var(--bg) 0%, #c7ccd3 100%);
+      background: linear-gradient(165deg, var(--bg-subtle) 0%, var(--gold-light) 100%);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -327,12 +419,12 @@
       font-weight: 800;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--gold);
+      color: var(--burgundy);
     }
     .couture-kicker::before {
       content: "";
       width: 20px;
-      height: 1.5px;
+      height: 2px;
       background: var(--gold);
     }
     .showcase-center { margin: 32px 0; text-align: center; }
@@ -340,7 +432,7 @@
       max-width: 168px;
       max-height: 168px;
       object-fit: contain;
-      filter: drop-shadow(0 12px 20px rgba(47, 51, 57, 0.14));
+      filter: drop-shadow(0 12px 20px rgba(78, 44, 56, 0.16));
     }
     .showcase-quote {
       font-family: var(--font-display);
@@ -350,8 +442,8 @@
       line-height: 1.35;
     }
     .atelier-auth-panel {
-      background: linear-gradient(155deg, #555b63 0%, #2f3339 100%);
-      color: #f0f2f5;
+      background: linear-gradient(155deg, var(--gold) 0%, var(--burgundy) 100%);
+      color: #fffafd;
       padding: 44px 40px;
       display: flex;
       flex-direction: column;
@@ -366,13 +458,13 @@
     }
     .atelier-auth-panel .sub {
       font-size: 0.94rem;
-      color: rgba(240, 242, 245, 0.82);
-      margin-bottom: 22px;
+      color: rgba(255, 250, 253, 0.88);
+      margin-bottom: 20px;
     }
     .auth-mode-switch {
       display: inline-flex;
-      background: rgba(240, 242, 245, 0.12);
-      border: 1px solid rgba(224, 201, 170, 0.30);
+      background: rgba(255, 250, 253, 0.14);
+      border: 1px solid rgba(244, 226, 231, 0.35);
       border-radius: 999px;
       padding: 4px;
       margin-bottom: 22px;
@@ -383,37 +475,83 @@
     .auth-mode-btn {
       border: none;
       background: transparent;
-      color: rgba(240, 242, 245, 0.86);
+      color: rgba(255, 250, 253, 0.9);
       font-family: var(--font-sans);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      padding: 8px 16px;
+      padding: 7px 14px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.16s ease;
     }
     .auth-mode-btn.active {
-      background: #e0c9aa;
-      color: #2f3339;
+      background: var(--bg);
+      color: var(--burgundy);
     }
-    .auth-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
-    .auth-field label { font-size: 0.86rem; font-weight: 600; color: rgba(240, 242, 245, 0.92); }
+    .auth-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 15px; }
+    .auth-field label { font-size: 0.86rem; font-weight: 600; color: rgba(255, 250, 253, 0.95); }
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-input-wrap .auth-input {
+      padding-right: 46px;
+    }
+    .eye-toggle-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: rgba(255, 250, 253, 0.86);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .eye-toggle-btn:hover {
+      background: rgba(255, 250, 253, 0.16);
+      color: #fffafd;
+    }
     .auth-input {
       width: 100%;
       padding: 13px 16px;
       border-radius: var(--radius-sm);
-      border: 1px solid rgba(224, 201, 170, 0.32);
-      background: rgba(240, 242, 245, 0.10);
-      color: #f0f2f5;
+      border: 1px solid rgba(244, 226, 231, 0.36);
+      background: rgba(255, 250, 253, 0.12);
+      color: #fffafd;
       font-family: var(--font-sans);
       font-size: 1rem;
       transition: all 0.16s ease;
     }
-    .auth-input::placeholder { color: rgba(240, 242, 245, 0.52); }
+    .auth-input::placeholder { color: rgba(255, 250, 253, 0.62); }
     .auth-input:focus {
       outline: none;
-      border-color: #e0c9aa;
-      background: rgba(240, 242, 245, 0.18);
+      border-color: var(--gold-light);
+      background: rgba(255, 250, 253, 0.22);
+    }
+    .pw-rules {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+      margin: -4px 0 16px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 250, 253, 0.09);
+      border: 1px solid rgba(244, 226, 231, 0.2);
+      font-size: 0.78rem;
+      color: rgba(255, 250, 253, 0.74);
+    }
+    .pw-rules li.met {
+      color: var(--bg);
+      font-weight: 700;
     }
     .remember-row {
       display: flex;
@@ -422,13 +560,13 @@
       gap: 12px;
       margin: 8px 0 22px;
       font-size: 0.88rem;
-      color: rgba(240, 242, 245, 0.92);
+      color: rgba(255, 250, 253, 0.95);
     }
     .remember-row label { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; }
     .remember-row input[type="checkbox"] {
       width: 17px;
       height: 17px;
-      accent-color: #e0c9aa;
+      accent-color: var(--gold-light);
       cursor: pointer;
     }
     .unlock-cta {
@@ -436,21 +574,21 @@
       padding: 14px 22px;
       border-radius: 999px;
       border: none;
-      background: #e0c9aa;
-      color: #2f3339;
+      background: var(--bg);
+      color: var(--burgundy);
       font-weight: 800;
       font-size: 0.95rem;
       letter-spacing: 0.02em;
       cursor: pointer;
       transition: all 0.18s ease;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 8px 20px rgba(78, 44, 56, 0.22);
     }
     .unlock-cta:hover {
-      background: #f0f2f5;
+      background: #fffafd;
       transform: translateY(-1px);
     }
 
-    /* Hub — Reorganized Spacious Editorial Grid */
+    /* Hub */
     .editorial-banner {
       display: flex;
       align-items: center;
@@ -464,15 +602,9 @@
       font-size: 2.2rem;
       font-weight: 800;
       letter-spacing: -0.025em;
-      color: var(--burgundy);
+      color: var(--ink);
       line-height: 1.15;
       margin-top: 10px;
-    }
-    .editorial-banner h1 em {
-      font-family: var(--font-display);
-      font-style: italic;
-      font-weight: 700;
-      font-size: 2.45rem;
     }
     .editorial-banner p {
       color: var(--muted);
@@ -502,7 +634,7 @@
       font-size: 2.1rem;
       font-weight: 800;
       letter-spacing: -0.03em;
-      color: var(--burgundy);
+      color: var(--gold);
       line-height: 1;
     }
     .stat-label {
@@ -513,7 +645,6 @@
       font-weight: 700;
     }
 
-    /* Asymmetric Split: Primary Actions Left (7 cols), Recent Fittings Right (5 cols) */
     .hub-workspace {
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
@@ -539,9 +670,9 @@
       border: 1px solid var(--border);
     }
     .feature-tile.burgundy-tile {
-      background: linear-gradient(150deg, #555b63 0%, #2f3339 100%);
-      color: #f0f2f5;
-      border-color: #2f3339;
+      background: linear-gradient(150deg, var(--gold) 0%, var(--burgundy) 100%);
+      color: #fffafd;
+      border-color: var(--burgundy);
       box-shadow: var(--shadow-sm);
     }
     .feature-tile.ivory-tile {
@@ -554,14 +685,14 @@
       box-shadow: var(--shadow-md);
     }
     .feature-tile.ivory-tile:hover {
-      border-color: var(--gold-light);
+      border-color: var(--gold);
     }
     .tile-eyebrow {
       font-size: 0.74rem;
       font-weight: 800;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--gold-light);
+      color: var(--bg);
       margin-bottom: 10px;
     }
     .ivory-tile .tile-eyebrow { color: var(--gold); }
@@ -575,7 +706,7 @@
     }
     .feature-tile p {
       font-size: 0.95rem;
-      opacity: 0.86;
+      opacity: 0.9;
       line-height: 1.58;
       max-width: 460px;
     }
@@ -612,7 +743,7 @@
       font-size: 1.25rem;
       font-weight: 800;
       letter-spacing: -0.015em;
-      color: var(--burgundy);
+      color: var(--ink);
     }
     .recent-list {
       display: flex;
@@ -621,7 +752,7 @@
     }
     .client-mini-card {
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--bg-blush);
       border-radius: var(--radius-md);
       padding: 18px 20px;
       cursor: pointer;
@@ -632,8 +763,8 @@
       gap: 16px;
     }
     .client-mini-card:hover {
-      background: var(--surface);
-      border-color: var(--gold-light);
+      background: var(--bg-subtle);
+      border-color: var(--gold);
       transform: translateY(-2px);
       box-shadow: var(--shadow-xs);
     }
@@ -655,6 +786,7 @@
       font-weight: 700;
       color: var(--burgundy);
       background: var(--gold-tint);
+      border: 1px solid var(--border-strong);
       padding: 3px 10px;
       border-radius: 999px;
     }
@@ -688,7 +820,7 @@
       font-size: 1.75rem;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: var(--burgundy);
+      color: var(--ink);
       line-height: 1.18;
     }
     .sheet-header p {
@@ -704,7 +836,7 @@
       text-transform: uppercase;
       color: var(--burgundy);
       background: var(--gold-tint);
-      border: 1px solid rgba(224, 201, 170, 0.75);
+      border: 1px solid var(--border-strong);
       padding: 7px 14px;
       border-radius: 999px;
       display: inline-block;
@@ -738,7 +870,7 @@
       padding: 13px 16px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--bg-blush);
       font-family: var(--font-sans);
       font-size: 0.98rem;
       color: var(--ink);
@@ -747,8 +879,8 @@
     .lux-input:focus {
       outline: none;
       background: var(--surface);
-      border-color: var(--burgundy);
-      box-shadow: 0 0 0 3px var(--burgundy-soft);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-tint);
     }
     .lux-input.readonly-box {
       background: var(--bg-subtle);
@@ -768,7 +900,7 @@
     }
 
     .family-link-box {
-      background: var(--bg);
+      background: var(--bg-blush);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       padding: 22px 24px;
@@ -785,7 +917,7 @@
     .family-link-box-title {
       font-weight: 800;
       font-size: 0.92rem;
-      color: var(--burgundy);
+      color: var(--gold);
     }
     .family-link-banner {
       display: flex;
@@ -794,7 +926,7 @@
       gap: 14px;
       flex-wrap: wrap;
       background: var(--surface);
-      border: 1px solid var(--gold-light);
+      border: 1px solid var(--gold);
       border-radius: var(--radius-sm);
       padding: 13px 16px;
       margin-bottom: 14px;
@@ -818,7 +950,7 @@
     .family-prefill-check input {
       width: 16px;
       height: 16px;
-      accent-color: var(--burgundy);
+      accent-color: var(--gold);
     }
 
     .linked-members-section {
@@ -841,7 +973,7 @@
       font-family: var(--font-sans);
       font-size: 1.05rem;
       font-weight: 800;
-      color: var(--burgundy);
+      color: var(--ink);
     }
     .linked-member-grid {
       display: grid;
@@ -849,7 +981,7 @@
       gap: 12px;
     }
     .linked-member-card {
-      background: var(--bg);
+      background: var(--bg-blush);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 13px 15px;
@@ -860,8 +992,8 @@
       transition: all 0.16s ease;
     }
     .linked-member-card:hover {
-      border-color: var(--gold-light);
-      background: var(--bg-blush);
+      border-color: var(--gold);
+      background: var(--bg-subtle);
     }
     .linked-rel-pill {
       display: inline-block;
@@ -883,7 +1015,7 @@
     }
     .garment-option {
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--bg-blush);
       border-radius: var(--radius-md);
       padding: 22px 20px;
       cursor: pointer;
@@ -894,21 +1026,21 @@
       gap: 16px;
     }
     .garment-option:hover {
-      border-color: var(--gold-light);
+      border-color: var(--gold);
       background: var(--surface);
       transform: translateY(-2px);
       box-shadow: var(--shadow-xs);
     }
     .garment-option.selected {
-      background: linear-gradient(155deg, #555b63 0%, #2f3339 100%);
-      border-color: #2f3339;
-      color: #f0f2f5;
+      background: linear-gradient(155deg, var(--gold) 0%, var(--burgundy) 100%);
+      border-color: var(--burgundy);
+      color: #fffafd;
       box-shadow: var(--shadow-sm);
     }
     .garment-option.locked-existing:not(.selected) {
       border-style: dashed;
       border-color: var(--gold);
-      background: var(--bg-blush);
+      background: var(--bg-subtle);
     }
     .garment-option h4 {
       font-family: var(--font-sans);
@@ -919,7 +1051,7 @@
     }
     .garment-option span {
       font-size: 0.86rem;
-      opacity: 0.85;
+      opacity: 0.88;
       line-height: 1.5;
       display: block;
     }
@@ -933,13 +1065,13 @@
       color: var(--burgundy);
     }
     .garment-option.selected .garment-badge {
-      background: rgba(224, 201, 170, 0.25);
-      color: #e0c9aa;
+      background: rgba(244, 226, 231, 0.24);
+      color: var(--bg);
     }
 
     /* Measurement Sheet */
     .atelier-sheet {
-      background: var(--bg);
+      background: var(--bg-blush);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 28px;
@@ -959,7 +1091,7 @@
       font-family: var(--font-sans);
       font-size: 1.25rem;
       font-weight: 800;
-      color: var(--burgundy);
+      color: var(--ink);
     }
     .atelier-sheet-sub {
       font-size: 0.9rem;
@@ -976,7 +1108,7 @@
     .sheet-count-pill {
       font-size: 0.8rem;
       font-weight: 700;
-      color: var(--burgundy);
+      color: var(--ink);
       background: var(--surface);
       border: 1px solid var(--border);
       padding: 6px 12px;
@@ -1005,7 +1137,7 @@
     }
     .unit-btn.active {
       background: var(--burgundy);
-      color: #f0f2f5;
+      color: #fffafd;
     }
 
     .measure-grid {
@@ -1021,8 +1153,8 @@
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .measure-cell:focus-within {
-      border-color: var(--burgundy);
-      box-shadow: 0 0 0 3px var(--burgundy-soft);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-tint);
     }
     .measure-cell label {
       display: block;
@@ -1043,7 +1175,7 @@
       font-family: var(--font-sans);
       font-size: 1.18rem;
       font-weight: 700;
-      color: var(--burgundy);
+      color: var(--gold);
       background: transparent;
     }
     .measure-cell input:focus { outline: none; }
@@ -1075,7 +1207,7 @@
     .preset-chip {
       border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--burgundy);
+      color: var(--ink);
       font-size: 0.84rem;
       font-weight: 700;
       padding: 7px 14px;
@@ -1084,7 +1216,7 @@
       transition: all 0.16s ease;
     }
     .preset-chip:hover {
-      border-color: var(--burgundy);
+      border-color: var(--gold);
       background: var(--gold-tint);
       transform: translateY(-1px);
     }
@@ -1111,13 +1243,13 @@
       font-family: var(--font-sans);
       font-size: 0.96rem;
       color: var(--ink);
-      background: var(--bg);
+      background: var(--bg-blush);
       transition: all 0.16s ease;
     }
     .custom-row input:focus {
       outline: none;
       background: var(--surface);
-      border-color: var(--burgundy);
+      border-color: var(--gold);
     }
     .remove-row-btn {
       border: 1px solid #fecaca;
@@ -1141,8 +1273,8 @@
     }
 
     .btn-couture {
-      background: linear-gradient(155deg, #555b63 0%, #2f3339 100%);
-      color: #f0f2f5;
+      background: linear-gradient(155deg, var(--gold) 0%, var(--burgundy) 100%);
+      color: #fffafd;
       border: none;
       padding: 13px 28px;
       border-radius: 999px;
@@ -1151,10 +1283,10 @@
       font-weight: 700;
       cursor: pointer;
       transition: all 0.18s ease;
-      box-shadow: 0 6px 18px rgba(47, 51, 57, 0.20);
+      box-shadow: 0 6px 18px rgba(78, 44, 56, 0.24);
     }
     .btn-couture:hover {
-      background: #555b63;
+      background: var(--burgundy-hover);
       transform: translateY(-1px);
     }
 
@@ -1176,7 +1308,7 @@
       padding: 14px 44px 14px 18px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--bg-blush);
       font-family: var(--font-sans);
       font-size: 0.98rem;
       color: var(--ink);
@@ -1185,8 +1317,8 @@
     .search-hero-input:focus {
       outline: none;
       background: var(--surface);
-      border-color: var(--burgundy);
-      box-shadow: 0 0 0 3px var(--burgundy-soft);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-tint);
     }
     .search-clear-btn {
       position: absolute;
@@ -1237,19 +1369,19 @@
       padding: 15px 18px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--bg-blush);
       cursor: pointer;
       transition: all 0.16s ease;
     }
     .dir-item:hover {
-      border-color: var(--gold-light);
+      border-color: var(--gold);
       background: var(--surface);
       transform: translateX(2px);
     }
     .dir-item.active {
-      background: linear-gradient(155deg, #555b63 0%, #2f3339 100%);
-      color: #f0f2f5;
-      border-color: #2f3339;
+      background: linear-gradient(155deg, var(--gold) 0%, var(--burgundy) 100%);
+      color: #fffafd;
+      border-color: var(--burgundy);
       box-shadow: var(--shadow-xs);
     }
     .dir-item h4 {
@@ -1269,18 +1401,18 @@
       margin: 3px 0 6px;
     }
     .dir-item.active .dir-item-pref {
-      background: rgba(224, 201, 170, 0.22);
-      color: var(--gold-light);
+      background: rgba(244, 226, 231, 0.24);
+      color: var(--bg);
     }
     .dir-item-phone {
       font-size: 0.86rem;
-      opacity: 0.86;
+      opacity: 0.9;
       display: block;
       line-height: 1.4;
     }
 
     .detail-pane {
-      background: var(--bg);
+      background: var(--bg-blush);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 28px;
@@ -1335,7 +1467,7 @@
       font-family: var(--font-sans);
       font-size: 1.15rem;
       font-weight: 800;
-      color: var(--burgundy);
+      color: var(--ink);
       line-height: 1.25;
     }
     .spec-tags {
@@ -1344,7 +1476,7 @@
       gap: 11px;
     }
     .spec-tag {
-      background: var(--bg);
+      background: var(--bg-blush);
       border: 1px solid var(--border);
       padding: 10px 13px;
       border-radius: 11px;
@@ -1367,7 +1499,7 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(47, 51, 57, 0.52);
+      background: rgba(78, 44, 56, 0.5);
       backdrop-filter: blur(5px);
       display: none;
       align-items: center;
@@ -1400,7 +1532,7 @@
       font-family: var(--font-sans);
       font-size: 1.45rem;
       font-weight: 800;
-      color: var(--burgundy);
+      color: var(--ink);
       line-height: 1.2;
       margin-bottom: 10px;
     }
@@ -1462,7 +1594,6 @@
     </nav>
 
     <div class="header-actions">
-      <span id="activeUserLabel" class="user-chip"></span>
       <div class="lang-pill" role="group" aria-label="Language">
         <button type="button" class="lang-opt-btn" id="langBtnEn" onclick="setLanguage('en')">EN</button>
         <button type="button" class="lang-opt-btn" id="langBtnTe" onclick="setLanguage('te')">తెలుగు</button>
@@ -1474,13 +1605,42 @@
         <span id="queueText">Synced</span>
       </div>
       <button class="icon-btn" id="syncNowBtn" onclick="syncNow(true)">Sync Now</button>
-      <button class="icon-btn" id="lockBtn" style="display:none;" onclick="lockPortal()">Lock</button>
+
+      <div class="profile-menu" id="profileMenuRoot" style="display:none;">
+        <button type="button" class="profile-trigger" id="profileTriggerBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="profile-avatar" id="profileAvatarContent"></span>
+          <span id="profileTriggerName"></span>
+          <span class="profile-caret">▾</span>
+        </button>
+        <div class="profile-dropdown" role="menu">
+          <div class="profile-dropdown-header">
+            <div id="profileMenuEmail" class="profile-dropdown-email"></div>
+          </div>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="document.getElementById('avatarFileInput').click()">
+            Set / Change Photo
+          </button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="removeProfilePhoto()">
+            Remove Photo
+          </button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="openAccountSettingsFromMenu()">
+            Account &amp; Password
+          </button>
+          <div class="profile-menu-divider"></div>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="lockPortal()">
+            Lock / Sign Out
+          </button>
+          <button type="button" class="profile-menu-item danger" role="menuitem" onclick="deleteCurrentAccount()">
+            Delete Account
+          </button>
+        </div>
+      </div>
+      <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
     </div>
   </header>
 
   <main class="page-wrap">
 
-    <!-- 1. ACCOUNT LOGIN / CREATE OR UPDATE -->
+    <!-- 1. ACCOUNT LOGIN / CREATE OR UPDATE / FORGOT PASSWORD -->
     <section id="loginView" class="view active">
       <div class="login-stage">
         <div class="atelier-login">
@@ -1498,44 +1658,109 @@
             <h1>FitFolio</h1>
             <p class="sub" data-i18n="loginSub">Sign in with your email/username and password</p>
 
-            <div class="auth-mode-switch" role="tablist">
-              <button type="button" id="modeSignInBtn" class="auth-mode-btn active" data-i18n="modeSignIn" onclick="setAuthMode('signin')">Sign In</button>
-              <button type="button" id="modeRegisterBtn" class="auth-mode-btn" data-i18n="modeRegister" onclick="setAuthMode('register')">Create / Update Account</button>
+            <div class="auth-mode-switch" id="authModeSwitch" role="tablist">
+              <button type="button" id="modeSignInBtn" class="auth-mode-btn active" onclick="setAuthMode('signin')">Sign In</button>
+              <button type="button" id="modeRegisterBtn" class="auth-mode-btn" onclick="setAuthMode('register')">Create / Update</button>
             </div>
 
             <form id="signInForm" onsubmit="handleLoginSubmit(event)">
               <div class="auth-field">
-                <label for="loginEmail" data-i18n="lblIdentifier">Email or Username</label>
+                <label for="loginEmail">Email or Username</label>
                 <input type="text" id="loginEmail" class="auth-input" placeholder="stylist@aaswani.com" required />
               </div>
               <div class="auth-field">
-                <label for="loginPassword" data-i18n="lblPassword">Password</label>
-                <input type="password" id="loginPassword" class="auth-input" placeholder="••••••••" required />
+                <label for="loginPassword">Password</label>
+                <div class="password-input-wrap">
+                  <input type="password" id="loginPassword" class="auth-input" placeholder="••••••••" required />
+                  <button type="button" class="eye-toggle-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('loginPassword', this)"></button>
+                </div>
               </div>
               <div class="remember-row">
                 <label>
                   <input type="checkbox" id="rememberDeviceCheck" />
-                  <span data-i18n="lblRememberDevice">Remember on this device</span>
+                  <span>Remember on this device</span>
                 </label>
-                <button type="button" style="background:none;border:none;color:#e0c9aa;font-size:0.86rem;cursor:pointer;text-decoration:underline;" data-i18n="btnForgetDevice" onclick="forgetThisDevice()">Forget device</button>
+                <button type="button" style="background:none;border:none;color:var(--bg);font-size:0.86rem;cursor:pointer;text-decoration:underline;" onclick="setAuthMode('forgot')">Forgot password?</button>
               </div>
-              <button type="submit" class="unlock-cta" data-i18n="btnSignIn">Sign In to Atelier</button>
+              <button type="submit" class="unlock-cta">Sign In to Atelier</button>
             </form>
 
             <form id="registerForm" style="display:none;" onsubmit="handleRegisterOrUpdateUser(event)">
               <div class="auth-field">
-                <label for="regName" data-i18n="lblDisplayName">Display Name</label>
+                <label for="regName">Display Name</label>
                 <input type="text" id="regName" class="auth-input" placeholder="Chaitanya Chava" />
               </div>
               <div class="auth-field">
-                <label for="regEmail" data-i18n="lblIdentifier">Email or Username</label>
-                <input type="text" id="regEmail" class="auth-input" placeholder="stylist@aaswani.com" required />
+                <label for="regEmail">Email or Username (3–32 chars or valid email)</label>
+                <input
+                  type="text"
+                  id="regEmail"
+                  class="auth-input"
+                  placeholder="stylist@aaswani.com"
+                  oninput="renderPasswordChecklist('regPasswordRules', document.getElementById('regPassword').value, this.value)"
+                  required
+                />
               </div>
               <div class="auth-field">
-                <label for="regPassword" data-i18n="lblNewPassword">Password (min 6 characters)</label>
-                <input type="password" id="regPassword" class="auth-input" placeholder="Create or update password" minlength="6" required />
+                <label for="regPassword">Password (8+ chars, A–Z, a–z, 0–9, symbol)</label>
+                <div class="password-input-wrap">
+                  <input
+                    type="password"
+                    id="regPassword"
+                    class="auth-input"
+                    placeholder="Create or update password"
+                    oninput="renderPasswordChecklist('regPasswordRules', this.value, document.getElementById('regEmail').value)"
+                    required
+                  />
+                  <button type="button" class="eye-toggle-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('regPassword', this)"></button>
+                </div>
               </div>
-              <button type="submit" class="unlock-cta" data-i18n="btnSaveAccount">Save Account & Enter</button>
+              <ul class="pw-rules" id="regPasswordRules"></ul>
+              <button type="submit" class="unlock-cta">Save Account &amp; Enter</button>
+            </form>
+
+            <form id="forgotPasswordForm" style="display:none;" onsubmit="handleForgotPasswordSubmit(event)">
+              <div class="auth-field">
+                <label for="forgotEmail">Account Email or Username</label>
+                <input
+                  type="text"
+                  id="forgotEmail"
+                  class="auth-input"
+                  placeholder="stylist@aaswani.com"
+                  oninput="renderPasswordChecklist('forgotPasswordRules', document.getElementById('forgotNewPassword').value, this.value)"
+                  required
+                />
+              </div>
+              <div class="auth-field">
+                <label for="forgotNewPassword">New Password</label>
+                <div class="password-input-wrap">
+                  <input
+                    type="password"
+                    id="forgotNewPassword"
+                    class="auth-input"
+                    placeholder="Enter strong new password"
+                    oninput="renderPasswordChecklist('forgotPasswordRules', this.value, document.getElementById('forgotEmail').value)"
+                    required
+                  />
+                  <button type="button" class="eye-toggle-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('forgotNewPassword', this)"></button>
+                </div>
+              </div>
+              <ul class="pw-rules" id="forgotPasswordRules"></ul>
+              <div class="auth-field">
+                <label for="forgotConfirmPassword">Confirm New Password</label>
+                <div class="password-input-wrap">
+                  <input
+                    type="password"
+                    id="forgotConfirmPassword"
+                    class="auth-input"
+                    placeholder="Re-enter new password"
+                    required
+                  />
+                  <button type="button" class="eye-toggle-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('forgotConfirmPassword', this)"></button>
+                </div>
+              </div>
+              <button type="submit" class="unlock-cta" style="margin-bottom:12px;">Reset Password &amp; Sign In</button>
+              <button type="button" style="width:100%;background:none;border:none;color:var(--bg);font-size:0.86rem;cursor:pointer;text-decoration:underline;" onclick="setAuthMode('signin')">Back to Sign In</button>
             </form>
           </div>
         </div>
@@ -1579,7 +1804,7 @@
               <h2 data-i18n="archiveCardTitle">Existing Customer Archive</h2>
               <p data-i18n="archiveCardDesc">Search clients, review saved sheets, add custom records, and edit details.</p>
             </div>
-            <div class="tile-link" style="color:var(--burgundy);"><span data-i18n="browseBookLink">Browse client book</span> <span class="tile-arrow">→</span></div>
+            <div class="tile-link" style="color:var(--gold);"><span data-i18n="browseBookLink">Browse client book</span> <span class="tile-arrow">→</span></div>
           </div>
         </div>
 
@@ -1795,13 +2020,58 @@
   </div>
 
   <script>
+    const EYE_OPEN_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const EYE_CLOSED_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+    function syncEyeIcon(inputEl, btnEl) {
+      if (!inputEl || !btnEl) return;
+      const isShown = inputEl.type === "text";
+      btnEl.innerHTML = isShown ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+      btnEl.setAttribute("aria-pressed", String(isShown));
+      btnEl.title = isShown ? "Hide password" : "Show password";
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const inputEl = document.getElementById(inputId);
+      if (!inputEl) return;
+      inputEl.type = inputEl.type === "password" ? "text" : "password";
+      syncEyeIcon(inputEl, btnEl);
+    }
+
+    function initPasswordEyeButtons() {
+      document.querySelectorAll(".eye-toggle-btn").forEach(btn => {
+        const inputEl = btn.closest(".password-input-wrap")?.querySelector("input");
+        if (inputEl) syncEyeIcon(inputEl, btn);
+      });
+    }
+
     function setAuthMode(mode) {
       const isRegister = mode === "register";
-      document.getElementById("signInForm").style.display = isRegister ? "none" : "block";
+      const isForgot = mode === "forgot";
+      document.getElementById("signInForm").style.display = (!isRegister && !isForgot) ? "block" : "none";
       document.getElementById("registerForm").style.display = isRegister ? "block" : "none";
-      document.getElementById("modeSignInBtn").classList.toggle("active", !isRegister);
+      document.getElementById("forgotPasswordForm").style.display = isForgot ? "block" : "none";
+      document.getElementById("modeSignInBtn").classList.toggle("active", !isRegister && !isForgot);
       document.getElementById("modeRegisterBtn").classList.toggle("active", isRegister);
+
+      if (isRegister && typeof renderPasswordChecklist === "function") {
+        renderPasswordChecklist(
+          "regPasswordRules",
+          document.getElementById("regPassword")?.value || "",
+          document.getElementById("regEmail")?.value || ""
+        );
+      }
+      if (isForgot && typeof renderPasswordChecklist === "function") {
+        renderPasswordChecklist(
+          "forgotPasswordRules",
+          document.getElementById("forgotNewPassword")?.value || "",
+          document.getElementById("forgotEmail")?.value || ""
+        );
+      }
+      initPasswordEyeButtons();
     }
+
+    initPasswordEyeButtons();
   </script>
   <script src="app.js"></script>
 </body>
