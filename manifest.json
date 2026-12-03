@@ -3,8 +3,8 @@
   "short_name": "FitFolio",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F4E2E7",
-  "theme_color": "#4E2C38",
+  "background_color": "#E3DDD8",
+  "theme_color": "#882C47",
   "icons": [
     {
       "src": "assets/logo.png",
