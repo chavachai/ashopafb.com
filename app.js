@@ -79,162 +79,254 @@ db.version(8).stores({
   customerLinks: "id, customerAId, customerBId, updatedAt, deletedAt, syncStatus"
 });
 
-if (navigator.storage && navigator.storage.persist) {
-  navigator.storage.persist();
-}
-
 // ================= STRICTLY INDEPENDENT TRANSLATIONS =================
 const I18N = {
   en: {
     brandName: "Aaswani Fashion Boutique",
-    tagline: "FitFolio Couture Atelier",
-    navHub: "Studio Hub",
-    navNew: "New Fitting",
-    navArchive: "Client Profiles",
+    tagline: "Client measurements",
+    navHub: "Home",
+    navNew: "Add client",
+    navArchive: "Client records",
     syncNow: "Sync Now",
     online: "Online",
     offline: "Offline",
-    synced: "DB Synced",
-    syncing: "Syncing...",
-    syncError: "Sync Error",
-    localOnly: "Local Only",
-    queued: "{n} queued",
-    kickerTailoring: "Bespoke Tailoring",
+    synced: "All synced",
+    syncing: "Syncing…",
+    syncError: "Sync problem",
+    localOnly: "Saved on this device",
+    queued: "{n} waiting to sync",
+    kickerTailoring: "Tailoring & fittings",
     quote: "“Every silhouette begins with an exact measure.”",
-    loginSub: "Sign in with your email/username and password",
-    hubTitle: "Client Fitting & Measurement Folio",
+    hubTitle: "Client measurements",
     hubSubtitle: "",
     statClients: "Clients",
-    statFittings: "Fittings",
-    createEyebrow: "New / Edit Entry",
-    newFittingCardTitle: "New Client Fitting",
-    newFittingCardDesc: "Add a client, set an optional preferred name, and record garment measurements.",
-    openSheetLink: "Open Measurement Sheet",
-    archiveEyebrow: "Saved Records",
-    archiveCardTitle: "Client Profiles",
-    archiveCardDesc: "Search clients, review saved sheets, add custom records, and edit details.",
-    browseBookLink: "Browse Client Profiles",
-    recentClientsTitle: "Recent Client Fittings",
-    btnViewAll: "View All →",
-    noClientsYet: "No clients recorded yet. Click New Client Fitting to begin.",
-    formSubheading: "Complete required client fields and measurements before saving.",
-    btnBackHub: "← Back to Hub",
-    stepClient: "01 • Client Details",
-    clientPhotoTitle: "Profile Picture",
-    clientPhotoSub: "Upload or take a photo to identify this client in profiles.",
-    btnChooseClientPhoto: "+ Add / Change Photo",
+    statFittings: "Measurement sheets",
+    createEyebrow: "New entry",
+    newFittingCardTitle: "Add client",
+    newFittingCardDesc: "Add a client and record their measurements.",
+    openSheetLink: "Start",
+    archiveEyebrow: "Saved clients",
+    archiveCardTitle: "Client records",
+    archiveCardDesc: "Find a client, check their measurements and update details.",
+    browseBookLink: "Open records",
+    recentClientsTitle: "Recently updated",
+    btnViewAll: "View all →",
+    noClientsYet: "No clients yet. Tap New fitting to add your first client.",
+    formSubheading: "Save the client's details, then add their measurements.",
+    btnBackHub: "← Back",
+    btnBackToClient: "← Back to {name}",
+    draftTitle: "Continue where you left off?",
+    draftBody: "This fitting wasn't saved. You can pick up where you stopped, or start a new one.",
+    draftLastChanged: "Last changed {when}",
+    draftContinue: "Continue",
+    draftStartFresh: "Start fresh",
+    draftUnnamedClient: "New client (no name yet)",
+    draftClientDetailsOnly: "Client details only — no measurements yet",
+    phoneCountryLabel: "Country code",
+    phoneSearchCountry: "Search country or code",
+    phoneOtherCountries: "Other countries",
+    phoneOtherCountry: "Other country",
+    phoneNoCountry: "No match",
+    phoneOtherShort: "Intl",
+    phoneInvalidTitle: "Check the phone number",
+    phoneInvalidLength: "{country} numbers have {n} digits after {code}. This one has {got}.",
+    phoneInvalidStart: "{country} mobile numbers start with {starts}.",
+    phoneInvalidOther: "International numbers have {n} digits including the country code.",
+    phoneOtherHint: "Full number with country code",
+    pinLooking: "Looking up PIN…",
+    pinNotFound: "PIN not found — please check it",
+    suggestFromPin: "Areas in PIN {pin}",
+    suggestSavedAddresses: "Saved addresses",
+    suggestSavedClients: "{n} saved",
+    addMeasurementTitle: "Add measurements",
+    addMeasurementSub: "For {name}. Choose a garment and enter the measurements.",
+    stepChooseGarment: "Choose a garment",
+    btnSaveMeasurements: "Save measurements",
+    stepClient: "1 · Client details",
+    clientPhotoTitle: "Photo",
+    btnChooseClientPhoto: "Add or change photo",
     btnRemoveClientPhoto: "Remove",
-    lblFirstName: "First Name (FN) *",
+    lblFirstName: "First name *",
     phFirstName: "Ananya",
-    lblLastName: "Last Name (LN) *",
+    lblLastName: "Last name *",
     phLastName: "Sharma",
-    lblPhone: "Phone Number (PN) *",
-    phPhone: "+91 98765 43210",
-    lblPreferredName: "Preferred / Custom Name",
-    phPreferredName: "e.g., Jyoti - Nirmal Latha Daughter",
-    lblEmail: "Email Address",
+    lblPhone: "Phone number *",
+    lblPreferredName: "Nickname (optional)",
+    phPreferredName: "e.g., Jyoti (Nirmala's daughter)",
+    lblEmail: "Email",
     phEmail: "client@example.com",
     lblAddress: "Address",
-    phAddress: "Street / Area",
-    lblZipCode: "Pincode / Zip Code",
+    phAddress: "House no., street — pick area from list",
+    lblZipCode: "PIN code",
     phZipCode: "500001",
-    lblLastEdited: "Last Edited",
-    recordedOnSave: "Recorded when saved",
-    familyLinkTitle: "Family / Relative Link (Optional)",
-    linkingToExistingLabel: "Adding Relative / Family Member For",
-    btnClearLink: "Clear Link",
-    lblLinkCustomer: "Link to Existing Customer",
+    lblLastEdited: "Last updated",
+    recordedOnSave: "Added when saved",
+    familyLinkTitle: "Family link (optional)",
+    linkingToExistingLabel: "Adding a family member for",
+    btnClearLink: "Remove link",
+    lblLinkCustomer: "Link to an existing client",
     noneOption: "— None —",
-    lblRelation: "Relationship (This Customer Is Their...)",
+    lblRelation: "This client is their…",
     phRelation: "e.g., Daughter, Mother, Sister, Spouse",
-    lblCopyFamilyContact: "Copy Last Name, Phone, Address & Pincode from linked relative",
-    missingRelationError: "Relationship (specify how this customer is related to the linked customer)",
-    linkedMembersTitle: "Linked Family & Relatives",
-    noLinkedMembers: "No family members or relatives linked yet.",
-    btnAddRelative: "+ Add Family / Relative",
-    btnLinkExistingRelative: "+ Link Existing Client",
+    lblCopyFamilyContact: "Copy last name, phone, address and PIN code from this relative",
+    missingRelationError: "Relationship (how this client is related to the linked client)",
+    linkedMembersTitle: "Family members",
+    noLinkedMembers: "No family members linked yet.",
+    btnAddRelative: "+ Add family member",
+    btnLinkExistingRelative: "+ Link existing client",
     btnUnlink: "Unlink",
-    confirmUnlinkTitle: "Remove Family Link",
-    confirmUnlinkBody: "Remove the link between {a} and {b}? Both customer records will remain intact.",
-    linkExistingDialogTitle: "Link Existing Customer",
-    linkExistingDialogBody: "Select an existing customer and specify their relationship to {client}.",
-    btnSaveLink: "Link Customers",
-    stepGarment: "02 • Silhouette or Custom Record",
+    confirmUnlinkTitle: "Remove family link?",
+    confirmUnlinkBody: "Remove the link between {a} and {b}? Both client records stay as they are.",
+    linkExistingDialogTitle: "Link an existing client",
+    linkExistingDialogBody: "Choose a client and how they're related to {client}.",
+    btnSaveLink: "Link clients",
+    stepGarment: "2 · Measurements",
     garmentFrock: "Frock",
-    descFrock: "19 measurements • 1 sheet per client",
+    descFrock: "19 measurements",
     garmentBlouse: "Blouse",
-    descBlouse: "18 measurements • 1 sheet per client",
+    descBlouse: "18 measurements",
     garmentDress: "Dress",
-    descDress: "14 measurements • 1 sheet per client",
+    descDress: "14 measurements",
     garmentPant: "Pant",
-    descPant: "5 measurements • 1 sheet per client",
+    descPant: "5 measurements",
     garmentLehanga: "Lehanga",
-    descLehanga: "24 measurements • 1 sheet per client",
+    descLehanga: "24 measurements",
     garmentTops: "Tops",
-    descTops: "5 measurements • 1 sheet per client",
-    garmentCustom: "Custom Record",
-    descCustom: "Custom fields like Full Length & Front Neck",
-    badgeOnePerClient: "1 Per Client",
-    badgeAlreadySaved: "Saved • Edit",
-    badgeCustomSheet: "Custom Sheet",
+    descTops: "5 measurements",
+    garmentCustom: "Custom",
+    descCustom: "Your own fields, e.g., Full Length or Front Neck",
+    badgeOnePerClient: "Add",
+    badgeAlreadySaved: "Saved · Edit",
+    badgeCustomSheet: "Add",
+    badgeReadyInSheet: "Added · Edit",
     btnCancel: "Cancel",
-    btnSaveRecord: "Save Fitting Record",
-    archiveHeading: "Client Profiles",
-    archiveSub: "Search by first name, last name, preferred name, or phone number.",
-    btnNewClient: "+ New Client",
-    phSearch: "Search by first name, last name, preferred name, or phone...",
-    archiveCountLabel: "{n} clients shown",
-    noMatchingClients: "No matching clients found.",
+    btnSaveRecord: "Save client",
+    btnSaveClientOnly: "Save client",
+    measurementsLockedNote: "Save the client above to add measurements.",
+    clientSavedTitle: "{name} is saved",
+    clientSavedSub: "Add their measurements below — or tap Done for now at the bottom and add them later from Client records.",
+    btnDoneForNow: "Done for now",
+    garmentNotesLabel: "Notes for this garment",
+    lblGender: "Gender",
+    dupExactTitle: "This client already exists",
+    dupExactBody: "A client with the same name and phone number is already saved:",
+    dupNameTitle: "A client with this name already exists",
+    dupNameBody: "Is this the same person? If so, open the saved client instead of creating a second record.",
+    dupContactTitlePhone: "This phone number belongs to {name}",
+    dupContactTitleEmail: "This email belongs to {name}",
+    dupContactTitleBoth: "This phone number and email belong to {name}",
+    dupContactBody: "Family members often share a phone or email. Is the new client related to {name}, or was it typed by mistake?",
+    dupContactBodyEdit: "Another client, {name}, has the same phone number or email. Save anyway, or go back and check it?",
+    btnDifferentPersonSave: "Different person — save",
+    btnLinkFamily: "Link as family member",
+    btnNotRelatedSave: "Not related — save anyway",
+    btnGoBackFix: "Go back and check",
+    relationAskTitle: "How are they related to {name}?",
+    relationAskBody: "{newName} is {name}'s…",
+    newClientLabel: "The new client",
+    relMother: "Mother",
+    relFather: "Father",
+    relWife: "Wife",
+    relHusband: "Husband",
+    relDaughter: "Daughter",
+    relSon: "Son",
+    relSister: "Sister",
+    relBrother: "Brother",
+    relRelative: "Other relative",
+    deleteAcctTitle: "Delete your account",
+    deleteAcctBadge: "Delete account",
+    deleteAcctOffline: "Deleting an account needs an internet connection. Connect and try again.",
+    deleteAcctOwner: "The owner account can't be deleted — the boutique would have no one to approve staff. To hand the boutique over, ask your developer to change the owner email in Supabase first.",
+    deleteAcctPending: "{n} change(s) on this device haven't uploaded yet. Wait until the sync status shows everything is synced, then try again — otherwise they would be lost.",
+    deleteAcctWhat: "This permanently deletes your staff account:",
+    deleteAcctPoint1: "Your email and password stop working, and you're signed out on every device.",
+    deleteAcctPoint2: "Your staff access is removed. Signing up again would need the owner's approval.",
+    deleteAcctPoint3: "Client records stay with the boutique. This device's copy is cleared; it's all safe in the cloud.",
+    deleteAcctTypeEmail: "Type {email} to confirm",
+    deleteAcctConfirmBtn: "Delete my account",
+    deleteAcctWorking: "Deleting…",
+    deleteAcctFailed: "Couldn't delete the account. Please check your connection and try again.",
+    deleteAcctSetup: "Account deletion needs a one-off database update: run supabase/06-delete-my-account.sql in Supabase.",
+    deleteAcctDoneTitle: "Account deleted",
+    deleteAcctDoneBody: "Your account has been deleted and you've been signed out. Client records are safe with the boutique.",
+    genderNone: "Not specified",
+    genderFemale: "Female",
+    genderMale: "Male",
+    genderOther: "Other",
+    lblAge: "Age",
+    phAge: "e.g., 28",
+    ageInvalid: "Age should be a number between 1 and 120",
+    ageYears: "{n} yrs",
+    measuredCount: "{n} of {total} measured",
+    measuredCountCustom: "{n} measurements",
+    statGarmentsLabel: "garment records",
+    statLastFitting: "Last measured",
+    garmentsHeading: "Garments",
+    garmentsHint: "✓ saved · + add new",
+    chipOpenSaved: "Open saved measurements",
+    chipAddNew: "Add measurements",
+    garmentNotesPh: "e.g., padded, princess cut, keep 1 inch margin",
+    recordNotesLabel: "Notes",
+    emailUpdateTitle: "Update the client's email?",
+    emailUpdateBody: "With these measurements the client gave {newEmail}. Their profile has {oldEmail}.",
+    btnUseNewEmail: "Use {newEmail}",
+    btnKeepOldEmail: "Keep {oldEmail}",
+    btnSavePopupRecord: "Save",
+    archiveHeading: "Client records",
+    archiveSub: "Search by name, nickname or phone number.",
+    btnNewClient: "+ New client",
+    phSearch: "Search by name, nickname or phone",
+    archiveCountLabel: "{n} clients",
+    noMatchingClients: "No clients match your search.",
     noClientSelected: "No client selected.",
-    selectClientPrompt: "Select a client from the directory to view their profile and garment measurements.",
-    noFittingsForClient: "No garment fittings recorded yet for this client.",
-    noMeasurementValues: "No measurement values recorded",
-    editRecord: "Edit Record",
-    editProfile: "Edit Profile",
-    deleteCustomer: "Delete Customer",
-    lastEditedLabel: "Last Edited",
-    profileLastEditedLabel: "Profile Last Edited",
-    preferredLabel: "Preferred Name",
-    sheetHeading: "{garment} Measurement Sheet",
-    sheetSub: "All fields required • Minimum limits checked automatically",
-    sheetMeasureCount: "{n} measures",
-    customSheetHeading: "Custom Measurement Record",
-    customSheetSub: "Add unique measurement fields and numeric values.",
+    selectClientPrompt: "Choose a client to see their details and measurements.",
+    noFittingsForClient: "No measurements recorded for this client yet.",
+    noMeasurementValues: "No values entered",
+    editRecord: "Edit",
+    editProfile: "Edit details",
+    deleteCustomer: "Delete client",
+    lastEditedLabel: "Last updated",
+    profileLastEditedLabel: "Details updated",
+    preferredLabel: "Nickname",
+    sheetSub: "Fill in what you have measured. Unusually small values will be flagged.",
+    sheetMeasureCount: "{n} measurements",
+    customSheetSub: "Add your own measurement names and values.",
     customFieldCount: "{n} custom fields",
-    btnAddCustomField: "+ Add Field",
-    phCustomFieldName: "Field Name (e.g., Full Length, Front Neck)",
-    phCustomFieldValue: "Numeric value (e.g., 42 or 8.5)",
+    phCustomFieldName: "Name (e.g., Full Length)",
+    phCustomFieldValue: "Value (e.g., 42 or 8.5)",
     btnRemoveRow: "Remove",
-    duplicateFieldTitle: "Duplicate Measurement Field",
-    duplicateFieldBody: "\"{field}\" is already added to this custom record. Duplicate field names are not allowed.",
-    exitCustomTitle: "Are You Sure You Want to Exit?",
-    exitCustomBody: "You are currently adding or editing custom record fields. Are you sure you want to exit without saving?",
-    btnYesExit: "Yes, Exit",
-    btnNoStay: "Stay Here",
-    confirmSaveEditTitle: "Confirm Edit Before Saving",
-    confirmSaveEditBody: "You're about to edit record {clientName} ({detail}). Do you want to save these changes?",
+    duplicateFieldTitle: "Field already added",
+    duplicateFieldBody: "\"{field}\" is already in this record. Please use a different name.",
+    exitCustomTitle: "Leave without saving?",
+    exitCustomBody: "You have unsaved changes to this custom record. Leave anyway?",
+    btnYesExit: "Leave",
+    btnNoStay: "Keep editing",
+    confirmSaveEditTitle: "Save changes?",
+    confirmSaveEditBody: "Save your changes to {clientName} ({detail})?",
     btnYesSaveChanges: "Save Changes",
     btnNoCancel: "Cancel",
     minHint: "Min: {min} {unit}",
-    reqFieldHint: "Required",
-    missingFieldsTitle: "Cannot save — please fill these empty or invalid fields:",
-    cautionTitle: "Caution — Unusually Small Measurement Value(s):",
-    cautionBody: "Please double-check the entries below before saving. Click Confirm & Save Anyway to proceed.",
-    cautionItem: "{field}: entered {entered} (typical minimum is {minVal})",
-    btnConfirmSave: "Confirm & Save Anyway",
-    duplicateTitle: "Possible Duplicate Customer ({reasons}):",
-    duplicateBody: "An existing record matches these details. Verify whether this is the same customer before creating a duplicate.",
-    btnOpenExisting: "Open & Edit Existing Client",
-    btnViewArchive: "Go to Client Profiles",
-    switchedToEdit: "A {garment} measurement sheet already exists for this client (Last edited: {stamp}). Multiple {garment} sheets are not allowed—switched to Edit Existing {garment}.",
-    savedDialogTitle: "Record Saved",
-    savedDialogBody: "Saved {garment} record for {client} (Last edited: {stamp}). Would you like to add more measurements for this client or view them in Client Profiles?",
-    addMorePrompt: "Add more measurements ({available}):",
-    btnGoToArchive: "Go to Client Profiles",
+    reqFieldHint: "Optional",
+    missingFieldsTitle: "Can't save yet. Please fix these fields:",
+    cautionTitle: "Please double-check these values:",
+    cautionBody: "They look smaller than usual. Check them, or choose Save anyway.",
+    cautionItem: "{field}: {entered} (usually at least {minVal})",
+    btnConfirmSave: "Save anyway",
+    emptyMeasurementsTitle: "Some fields are empty",
+    emptyMeasurementsBody: "{summary}. You can fill them in later. Save now?",
+    emptyNoGarmentStaged: "No measurements added yet",
+    emptyFieldsCountLabel: "{n} measurement field(s) left empty",
+    btnConfirmEmptySave: "Save anyway",
+    btnOpenExisting: "Open existing client",
+    switchedToEdit: "{garment} measurements already exist for this client (last updated {stamp}), so we've opened them for editing.",
+    savedDialogTitle: "Saved",
+    savedDialogBody: "{garment} measurements saved for {client}. Add another garment, or view their profile?",
+    addMorePrompt: "Add another ({available}):",
+    btnGoToArchive: "View client profile",
     btnOk: "OK",
-    dialogInfoBadge: "Notice",
-    dialogErrorBadge: "Error",
-    dialogWarnBadge: "Alert",
+    dialogInfoBadge: "Info",
+    dialogErrorBadge: "Something went wrong",
+    dialogWarnBadge: "Please check",
     dialogOkBadge: "Saved",
     fields: {
       "Full Length": "Full Length",
@@ -268,14 +360,14 @@ const I18N = {
       "Ankle Length": "Ankle Length",
       "Thigh Round": "Thigh Round",
       "Ankle Round": "Ankle Round",
-      "Pant Style": "Pant Style (Dress / Gore / Loose)",
+      "Pant Style": "Pant Style (Dress / Gare / Loose)",
       "3/4 Length": "3/4 Length",
       "Short Length": "Short Length",
       "Crop Top Length": "Crop Top Length",
       "Frock Lehanga Full Length": "Frock Lehanga Full Length",
       "Short Top Length": "Short Top Length",
       "Waist to Feet Length": "Waist to Feet Length",
-      "Gore Loose": "Gore Loose",
+      "Gare Loose": "Gare Loose",
       "Asymmetric Length": "Asymmetric Length",
       "Skirt Length": "Skirt Length",
       "Skirt Waist": "Skirt Waist",
@@ -294,8 +386,8 @@ const I18N = {
     brandName: "ఆస్వాని ఫ్యాషన్ బొటిక్",
     tagline: "ఫిట్‌ఫోలియో కౌచర్ అటెలియర్",
     navHub: "స్టూడియో హబ్",
-    navNew: "కొత్త ఫిట్టింగ్",
-    navArchive: "క్లయింట్ ప్రొఫైల్స్",
+    navNew: "కస్టమర్‌ను చేర్చండి",
+    navArchive: "కస్టమర్ రికార్డులు",
     syncNow: "ఇప్పుడే సింక్ చేయండి",
     online: "ఆన్‌లైన్",
     offline: "ఆఫ్‌లైన్",
@@ -306,27 +398,53 @@ const I18N = {
     queued: "{n} పెండింగ్",
     kickerTailoring: "ప్రత్యేక టైలరింగ్",
     quote: "“ప్రతి ఆకృతి కచ్చితమైన కొలతతో మొదలవుతుంది.”",
-    loginSub: "మీ ఈమెయిల్/యూజర్‌నేమ్ మరియు పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి",
     hubTitle: "క్లయింట్ ఫిట్టింగ్ & కొలతల ఫోలియో",
     hubSubtitle: "",
     statClients: "క్లయింట్లు",
     statFittings: "ఫిట్టింగ్‌లు",
     createEyebrow: "కొత్త / సవరణ నమోదు",
-    newFittingCardTitle: "కొత్త క్లయింట్ ఫిట్టింగ్",
+    newFittingCardTitle: "కస్టమర్‌ను చేర్చండి",
     newFittingCardDesc: "కస్టమర్ వివరాలు, ప్రత్యేక పేరు, మరియు కొలతల రికార్డ్‌లను నమోదు చేయండి.",
-    openSheetLink: "కొలతల షీట్ తెరవండి",
+    openSheetLink: "మొదలుపెట్టండి",
     archiveEyebrow: "సేవ్ చేసిన రికార్డ్‌లు",
-    archiveCardTitle: "క్లయింట్ ప్రొఫైల్స్",
+    archiveCardTitle: "కస్టమర్ రికార్డులు",
     archiveCardDesc: "పేరు లేదా ఫోన్ నంబర్‌తో వెతకండి, పాత కొలతలు సవరించండి, కస్టమ్ రికార్డ్‌లు చేర్చండి.",
-    browseBookLink: "క్లయింట్ ప్రొఫైల్స్ చూడండి",
+    browseBookLink: "రికార్డులు చూడండి",
     recentClientsTitle: "ఇటీవలి కస్టమర్ ఫిట్టింగ్‌లు",
     btnViewAll: "అన్నీ చూడండి →",
     noClientsYet: "ఇంకా కస్టమర్ రికార్డ్‌లు లేవు. కొత్త క్లయింట్ ఫిట్టింగ్ క్లిక్ చేయండి.",
-    formSubheading: "సేవ్ చేసే ముందు తప్పనిసరి ఫీల్డ్‌లు మరియు కొలతలు నింపాలి.",
+    formSubheading: "కస్టమర్ వివరాలు సేవ్ చేసి, తర్వాత కొలతలు చేర్చండి.",
     btnBackHub: "← హబ్‌కు వెళ్ళండి",
+    btnBackToClient: "← {name} ప్రొఫైల్‌కు వెళ్ళండి",
+    draftTitle: "ఆపిన చోట నుండి కొనసాగించాలా?",
+    draftBody: "ఈ ఫిట్టింగ్ సేవ్ కాలేదు. ఆపిన చోట నుండి కొనసాగించవచ్చు లేదా కొత్తది మొదలుపెట్టవచ్చు.",
+    draftLastChanged: "చివరి మార్పు {when}",
+    draftContinue: "కొనసాగించండి",
+    draftStartFresh: "కొత్తగా మొదలుపెట్టండి",
+    draftUnnamedClient: "కొత్త క్లయింట్ (పేరు ఇంకా లేదు)",
+    draftClientDetailsOnly: "క్లయింట్ వివరాలు మాత్రమే — కొలతలు ఇంకా లేవు",
+    phoneCountryLabel: "దేశ కోడ్",
+    phoneSearchCountry: "దేశం లేదా కోడ్ వెతకండి",
+    phoneOtherCountries: "ఇతర దేశాలు",
+    phoneOtherCountry: "ఇతర దేశం",
+    phoneNoCountry: "ఏదీ సరిపోలలేదు",
+    phoneOtherShort: "ఇతర",
+    phoneInvalidTitle: "ఫోన్ నంబర్ తనిఖీ చేయండి",
+    phoneInvalidLength: "{country} నంబర్లలో {code} తర్వాత {n} అంకెలు ఉంటాయి. ఇందులో {got} ఉన్నాయి.",
+    phoneInvalidStart: "{country} మొబైల్ నంబర్లు {starts}తో మొదలవుతాయి.",
+    phoneInvalidOther: "అంతర్జాతీయ నంబర్లలో దేశ కోడ్‌తో కలిపి {n} అంకెలు ఉంటాయి.",
+    phoneOtherHint: "దేశ కోడ్‌తో పూర్తి నంబర్",
+    pinLooking: "PIN వెతుకుతోంది…",
+    pinNotFound: "PIN కనబడలేదు — దయచేసి తనిఖీ చేయండి",
+    suggestFromPin: "PIN {pin} లోని ప్రాంతాలు",
+    suggestSavedAddresses: "సేవ్ చేసిన చిరునామాలు",
+    suggestSavedClients: "{n} సేవ్ అయ్యాయి",
+    addMeasurementTitle: "కొలతలు చేర్చండి",
+    addMeasurementSub: "{name} కోసం. దుస్తువు రకం ఎంచుకుని కొలతలు నమోదు చేయండి.",
+    stepChooseGarment: "దుస్తువు రకం ఎంచుకోండి",
+    btnSaveMeasurements: "కొలతలు సేవ్ చేయండి",
     stepClient: "01 • కస్టమర్ వివరాలు",
     clientPhotoTitle: "ప్రొఫైల్ ఫోటో",
-    clientPhotoSub: "ప్రొఫైల్‌లో గుర్తించడానికి ఫోటో అప్‌లోడ్ చేయండి.",
     btnChooseClientPhoto: "+ ఫోటో చేర్చండి / మార్చండి",
     btnRemoveClientPhoto: "తొలగించు",
     lblFirstName: "మొదటి పేరు (FN) *",
@@ -334,13 +452,12 @@ const I18N = {
     lblLastName: "ఇంటి పేరు / చివరి పేరు (LN) *",
     phLastName: "శర్మ",
     lblPhone: "ఫోన్ నంబర్ (PN) *",
-    phPhone: "98765 43210",
     lblPreferredName: "ప్రత్యేక పేరు / గుర్తింపు నోట్",
     phPreferredName: "ఉదా: జ్యోతి - నిర్మల లత కూతురు",
     lblEmail: "ఈమెయిల్ చిరునామా",
     phEmail: "client@example.com",
     lblAddress: "చిరునామా",
-    phAddress: "వీధి / ప్రాంతం",
+    phAddress: "ఇంటి నం., వీధి — జాబితా నుండి ప్రాంతం ఎంచుకోండి",
     lblZipCode: "పిన్‌కోడ్ / జిప్ కోడ్",
     phZipCode: "500001",
     lblLastEdited: "చివరిగా మార్చిన సమయం",
@@ -364,7 +481,7 @@ const I18N = {
     linkExistingDialogTitle: "ఇప్పటికే ఉన్న కస్టమర్‌ను లింక్ చేయండి",
     linkExistingDialogBody: "కస్టమర్‌ను ఎంచుకుని {client} తో వారి బంధుత్వాన్ని నమోదు చేయండి.",
     btnSaveLink: "లింక్ సేవ్ చేయండి",
-    stepGarment: "02 • దుస్తువు రకం లేదా కస్టమ్ రికార్డ్ ఎంచుకోండి",
+    stepGarment: "02 • కొలతలు",
     garmentFrock: "ఫ్రాక్",
     descFrock: "19 కొలతలు • క్లయింట్‌కు 1 షీట్",
     garmentBlouse: "బ్లౌజ్",
@@ -382,9 +499,81 @@ const I18N = {
     badgeOnePerClient: "క్లయింట్‌కు 1 షీట్",
     badgeAlreadySaved: "ఉంది • సవరించండి",
     badgeCustomSheet: "కస్టమ్ షీట్",
+    badgeReadyInSheet: "సిద్ధంగా ఉంది • సవరించండి",
     btnCancel: "రద్దు చేయండి",
     btnSaveRecord: "రికార్డ్ సేవ్ చేయండి",
-    archiveHeading: "క్లయింట్ ప్రొఫైల్స్",
+    btnSaveClientOnly: "కస్టమర్‌ను సేవ్ చేయండి",
+    measurementsLockedNote: "కొలతలు చేర్చడానికి ముందుగా పైన కస్టమర్‌ను సేవ్ చేయండి.",
+    clientSavedTitle: "{name} సేవ్ అయ్యారు",
+    clientSavedSub: "క్రింద కొలతలు చేర్చండి — లేదా కింద ఉన్న “ఇప్పటికి చాలు” నొక్కి తర్వాత కస్టమర్ రికార్డుల నుండి చేర్చండి.",
+    btnDoneForNow: "ఇప్పటికి చాలు",
+    garmentNotesLabel: "ఈ దుస్తువు కోసం గమనికలు",
+    lblGender: "లింగం",
+    dupExactTitle: "ఈ కస్టమర్ ఇప్పటికే ఉన్నారు",
+    dupExactBody: "ఇదే పేరు మరియు ఫోన్ నంబర్‌తో ఒక కస్టమర్ ఇప్పటికే సేవ్ అయి ఉన్నారు:",
+    dupNameTitle: "ఈ పేరుతో ఒక కస్టమర్ ఇప్పటికే ఉన్నారు",
+    dupNameBody: "ఇదే వ్యక్తా? అయితే, రెండవ రికార్డ్ చేయకుండా సేవ్ చేసిన కస్టమర్‌ను తెరవండి.",
+    dupContactTitlePhone: "ఈ ఫోన్ నంబర్ {name}ది",
+    dupContactTitleEmail: "ఈ ఈమెయిల్ {name}ది",
+    dupContactTitleBoth: "ఈ ఫోన్ నంబర్ మరియు ఈమెయిల్ {name}వి",
+    dupContactBody: "కుటుంబ సభ్యులు తరచుగా ఒకే ఫోన్ లేదా ఈమెయిల్ వాడతారు. కొత్త కస్టమర్ {name}కి బంధువా, లేక పొరపాటున టైప్ అయిందా?",
+    dupContactBodyEdit: "మరో కస్టమర్ {name}కి ఇదే ఫోన్ నంబర్ లేదా ఈమెయిల్ ఉంది. అలాగే సేవ్ చేయాలా, లేక వెనక్కి వెళ్ళి తనిఖీ చేయాలా?",
+    btnDifferentPersonSave: "వేరే వ్యక్తి — సేవ్ చేయండి",
+    btnLinkFamily: "కుటుంబ సభ్యులుగా లింక్ చేయండి",
+    btnNotRelatedSave: "బంధువు కాదు — అలాగే సేవ్ చేయండి",
+    btnGoBackFix: "వెనక్కి వెళ్ళి తనిఖీ చేయండి",
+    relationAskTitle: "{name}తో వీరి సంబంధం ఏమిటి?",
+    relationAskBody: "{newName}, {name}కి…",
+    newClientLabel: "కొత్త కస్టమర్",
+    relMother: "తల్లి",
+    relFather: "తండ్రి",
+    relWife: "భార్య",
+    relHusband: "భర్త",
+    relDaughter: "కూతురు",
+    relSon: "కొడుకు",
+    relSister: "సోదరి",
+    relBrother: "సోదరుడు",
+    relRelative: "ఇతర బంధువు",
+    deleteAcctTitle: "మీ ఖాతాను తొలగించండి",
+    deleteAcctBadge: "ఖాతా తొలగింపు",
+    deleteAcctOffline: "ఖాతా తొలగించడానికి ఇంటర్నెట్ కనెక్షన్ అవసరం. కనెక్ట్ అయి మళ్ళీ ప్రయత్నించండి.",
+    deleteAcctOwner: "యజమాని ఖాతాను తొలగించలేరు — అప్పుడు సిబ్బందిని ఆమోదించడానికి ఎవరూ ఉండరు. బొటిక్‌ను వేరొకరికి అప్పగించాలంటే, ముందుగా Supabaseలో యజమాని ఈమెయిల్ మార్చమని మీ డెవలపర్‌ను అడగండి.",
+    deleteAcctPending: "ఈ పరికరంలో {n} మార్పులు ఇంకా అప్‌లోడ్ కాలేదు. అన్నీ సింక్ అయ్యే వరకు వేచి ఉండి మళ్ళీ ప్రయత్నించండి — లేకపోతే అవి పోతాయి.",
+    deleteAcctWhat: "ఇది మీ సిబ్బంది ఖాతాను శాశ్వతంగా తొలగిస్తుంది:",
+    deleteAcctPoint1: "మీ ఈమెయిల్ మరియు పాస్‌వర్డ్ పనిచేయవు, అన్ని పరికరాల్లో మీరు సైన్ అవుట్ అవుతారు.",
+    deleteAcctPoint2: "మీ సిబ్బంది యాక్సెస్ తొలగించబడుతుంది. మళ్ళీ సైన్ అప్ చేస్తే యజమాని ఆమోదం అవసరం.",
+    deleteAcctPoint3: "కస్టమర్ రికార్డులు బొటిక్ వద్దే ఉంటాయి. ఈ పరికరంలోని కాపీ తొలగించబడుతుంది; అంతా క్లౌడ్‌లో సురక్షితంగా ఉంది.",
+    deleteAcctTypeEmail: "నిర్ధారించడానికి {email} టైప్ చేయండి",
+    deleteAcctConfirmBtn: "నా ఖాతాను తొలగించండి",
+    deleteAcctWorking: "తొలగిస్తోంది…",
+    deleteAcctFailed: "ఖాతాను తొలగించలేకపోయాం. కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.",
+    deleteAcctSetup: "ఖాతా తొలగింపుకు ఒకసారి డేటాబేస్ అప్‌డేట్ అవసరం: Supabaseలో supabase/06-delete-my-account.sql రన్ చేయండి.",
+    deleteAcctDoneTitle: "ఖాతా తొలగించబడింది",
+    deleteAcctDoneBody: "మీ ఖాతా తొలగించబడింది, మీరు సైన్ అవుట్ అయ్యారు. కస్టమర్ రికార్డులు బొటిక్ వద్ద సురక్షితంగా ఉన్నాయి.",
+    genderNone: "పేర్కొనలేదు",
+    genderFemale: "స్త్రీ",
+    genderMale: "పురుషుడు",
+    genderOther: "ఇతర",
+    lblAge: "వయస్సు",
+    phAge: "ఉదా: 28",
+    ageInvalid: "వయస్సు 1 నుండి 120 మధ్య సంఖ్య అయి ఉండాలి",
+    ageYears: "{n} సంవత్సరాలు",
+    measuredCount: "{total}లో {n} కొలతలు",
+    measuredCountCustom: "{n} కొలతలు",
+    statGarmentsLabel: "దుస్తుల రికార్డులు",
+    statLastFitting: "చివరి కొలత",
+    garmentsHeading: "దుస్తులు",
+    garmentsHint: "✓ సేవ్ అయ్యింది · + కొత్తది చేర్చండి",
+    chipOpenSaved: "సేవ్ చేసిన కొలతలు తెరవండి",
+    chipAddNew: "కొలతలు చేర్చండి",
+    garmentNotesPh: "ఉదా: ప్యాడెడ్, ప్రిన్సెస్ కట్, 1 అంగుళం మార్జిన్ ఉంచండి",
+    recordNotesLabel: "గమనికలు",
+    emailUpdateTitle: "కస్టమర్ ఈమెయిల్ మార్చాలా?",
+    emailUpdateBody: "ఈ కొలతలతో కస్టమర్ {newEmail} ఇచ్చారు. ప్రొఫైల్‌లో {oldEmail} ఉంది.",
+    btnUseNewEmail: "{newEmail} ఉపయోగించండి",
+    btnKeepOldEmail: "{oldEmail} ఉంచండి",
+    btnSavePopupRecord: "రికార్డ్ సేవ్ చేయండి",
+    archiveHeading: "కస్టమర్ రికార్డులు",
     archiveSub: "మొదటి పేరు, ఇంటి పేరు, ప్రత్యేక పేరు లేదా ఫోన్ నంబర్ ద్వారా శోధించండి.",
     btnNewClient: "+ కొత్త క్లయింట్",
     phSearch: "మొదటి పేరు, ఇంటి పేరు, ప్రత్యేక పేరు లేదా ఫోన్‌తో వెతకండి...",
@@ -400,13 +589,10 @@ const I18N = {
     lastEditedLabel: "చివరిగా మార్చిన సమయం",
     profileLastEditedLabel: "ప్రొఫైల్ చివరిగా మార్చిన సమయం",
     preferredLabel: "ప్రత్యేక పేరు",
-    sheetHeading: "{garment} కొలతల షీట్",
-    sheetSub: "అన్ని ఫీల్డ్‌లు తప్పనిసరి • కనీస కొలత పరిమితులు తనిఖీ చేయబడతాయి",
+    sheetSub: "కొలిచిన విలువలు నమోదు చేయండి • చాలా చిన్న విలువలు గుర్తించబడతాయి",
     sheetMeasureCount: "{n} కొలతలు",
-    customSheetHeading: "కస్టమ్ కొలతల రికార్డ్",
     customSheetSub: "పూర్తి పొడవు, ముందు మెడ వంటి కొలత ఫీల్డ్‌లు మరియు సంఖ్యా విలువలు చేర్చండి.",
     customFieldCount: "{n} కస్టమ్ ఫీల్డ్‌లు",
-    btnAddCustomField: "+ ఫీల్డ్ చేర్చండి",
     phCustomFieldName: "ఫీల్డ్ పేరు (ఉదా: పూర్తి పొడవు, ముందు మెడ)",
     phCustomFieldValue: "సంఖ్య విలువ (ఉదా: 42 లేదా 8.5)",
     btnRemoveRow: "తొలగించండి",
@@ -421,16 +607,18 @@ const I18N = {
     btnYesSaveChanges: "మార్పులు సేవ్ చేయండి",
     btnNoCancel: "రద్దు చేయండి",
     minHint: "కనీస కొలత: {min} {unit}",
-    reqFieldHint: "తప్పనిసరి",
+    reqFieldHint: "ఐచ్ఛికం",
     missingFieldsTitle: "సేవ్ చేయలేము — దయచేసి ఈ ఖాళీ/తప్పు ఫీల్డ్‌లను సరిచేయండి:",
     cautionTitle: "హెచ్చరిక — చాలా తక్కువ కొలత విలువ:",
     cautionBody: "సేవ్ చేసే ముందు ఈ కొలతలను మరొకసారి తనిఖీ చేయండి. కొనసాగాలంటే నిర్ధారించి సేవ్ చేయండి క్లిక్ చేయండి.",
     cautionItem: "{field}: నమోదు చేసింది {entered} (సాధారణ కనీస పరిమితి {minVal})",
     btnConfirmSave: "నిర్ధారించి సేవ్ చేయండి",
-    duplicateTitle: "ఇప్పటికే ఉన్న కస్టమర్‌తో సరిపోలుతోంది ({reasons}):",
-    duplicateBody: "ఈ వివరాలతో ఇప్పటికే ఒక రికార్డ్ ఉంది. ఇద్దరూ ఒకరేనా కాదా నిర్ధారించుకోండి.",
+    emptyMeasurementsTitle: "ఖాళీ కొలతల ఫీల్డ్‌లు",
+    emptyMeasurementsBody: "కొన్ని కొలతల ఫీల్డ్‌లు ఖాళీగా ఉంచబడ్డాయి ({summary}). సేవ్ చేసే ముందు వీటిని ఖాళీగా ఉంచడానికి మీరు ఖచ్చితంగా ఉన్నారా?",
+    emptyNoGarmentStaged: "ఇంకా ఏ దుస్తువు కొలతల షీట్ చేర్చలేదు",
+    emptyFieldsCountLabel: "{n} ఖాళీ కొలతల ఫీల్డ్‌లు",
+    btnConfirmEmptySave: "అవును, సేవ్ చేయండి",
     btnOpenExisting: "ఉన్న క్లయింట్‌ను తెరచి సవరించండి",
-    btnViewArchive: "క్లయింట్ ప్రొఫైల్స్‌కు వెళ్ళండి",
     switchedToEdit: "ఈ క్లయింట్‌కు {garment} షీట్ ఇప్పటికే ఉంది (చివరిగా మార్చినది: {stamp}). ఒకే రకం షీట్ మళ్ళీ చేర్చలేము—సవరణ మోడ్‌కు మార్చబడింది.",
     savedDialogTitle: "రికార్డ్ సేవ్ చేయబడింది",
     savedDialogBody: "{client} కోసం {garment} రికార్డ్ సేవ్ చేయబడింది (చివరిగా మార్చినది: {stamp}). మరిన్ని కొలతలు చేర్చాలా లేదా క్లయింట్ ప్రొఫైల్స్‌కు వెళ్ళాలా?",
@@ -480,7 +668,7 @@ const I18N = {
       "Frock Lehanga Full Length": "ఫ్రాక్ లెహంగా పూర్తి పొడవు",
       "Short Top Length": "షార్ట్ టాప్ పొడవు",
       "Waist to Feet Length": "నడుము నుండి పాదాల పొడవు",
-      "Gore Loose": "గోర్ లూజ్",
+      "Gare Loose": "గోర్ లూజ్",
       "Asymmetric Length": "అసిమెట్రిక్ పొడవు",
       "Skirt Length": "స్కర్ట్ పొడవు",
       "Skirt Waist": "స్కర్ట్ నడుము",
@@ -532,7 +720,7 @@ const GARMENT_TEMPLATES = {
   ],
   Tops: [
     "Short Top Length", "Crop Top Length", "Waist to Feet Length",
-    "Gore Loose", "Asymmetric Length"
+    "Gare Loose", "Asymmetric Length"
   ],
   Custom: []
 };
@@ -576,7 +764,7 @@ const MIN_LIMITS_IN = {
   "Frock Lehanga Full Length": 14,
   "Short Top Length": 8,
   "Waist to Feet Length": 18,
-  "Gore Loose": 8,
+  "Gare Loose": 8,
   "Asymmetric Length": 10,
   "Skirt Length": 12,
   "Skirt Waist": 14,
@@ -587,6 +775,58 @@ const MIN_LIMITS_IN = {
   "Sleeve Length": 2,
   "Dupatta Length": 36,
   "Dupatta Width": 15
+};
+
+const MEASUREMENT_FIELD_ALIASES = {
+  "Full Length": ["fullLength", "blouseLength", "topLength", "kurtiLength", "lehangaFullLength", "pantFullLength"],
+  "Yoke": ["yokeLength", "yoke"],
+  "Shoulder": ["shoulder"],
+  "Chest": ["chest", "upperChest", "bust", "blouseChest"],
+  "Waist": ["waist", "pantWaist", "lehangaWaist", "blouseWaist"],
+  "Hip": ["hip", "hipRound"],
+  "Sleeve": ["sleeveLength", "sleeve"],
+  "Short Sleeve": ["shortSleeve", "sleeveLength"],
+  "Elbow Sleeve": ["elbowSleeve", "sleeveLength"],
+  "3/4 Sleeve": ["threeFourthSleeve", "sleeveLength"],
+  "Long Sleeve": ["longSleeve", "sleeveLength"],
+  "Full Sleeve": ["fullSleeve", "sleeveLength"],
+  "Sleeve Middle Round": ["sleeveRound", "sleeveMiddleRound"],
+  "Round": ["sleeveRound", "round"],
+  "Armhole": ["armhole"],
+  "Armhole Round": ["armhole", "armholeRound"],
+  "Front Neck": ["frontNeck", "frontNeckDeep"],
+  "Back Neck": ["backNeck", "backNeckDeep"],
+  "Front 1": ["apexPoint", "front1"],
+  "Front 2": ["front2"],
+  "Front Shapes": ["frontShapes"],
+  "Collar": ["collar"],
+  "Half Collar": ["halfCollar"],
+  "Full Collar": ["fullCollar"],
+  "High Neck": ["highNeck"],
+  "Back Deep": ["backDeep", "backNeckDeep"],
+  "3/4th Frock": ["threeFourthFrock"],
+  "Short Frock": ["shortFrock"],
+  "Ankle Length": ["ankleLength"],
+  "Thigh Round": ["thighRound"],
+  "Ankle Round": ["ankleRound"],
+  "Pant Style": ["pantStyle"],
+  "3/4 Length": ["threeFourthLength"],
+  "Short Length": ["shortLength"],
+  "Crop Top Length": ["cropTopLength"],
+  "Frock Lehanga Full Length": ["frockLehangaFullLength", "fullLength"],
+  "Short Top Length": ["shortTopLength"],
+  "Waist to Feet Length": ["waistToFeetLength"],
+  "Gare Loose": ["gareLoose"],
+  "Asymmetric Length": ["asymmetricLength"],
+  "Skirt Length": ["skirtLength"],
+  "Skirt Waist": ["skirtWaist"],
+  "Skirt Hip": ["skirtHip"],
+  "Blouse Length": ["blouseLength", "fullLength"],
+  "Blouse Chest": ["blouseChest", "chest", "bust"],
+  "Blouse Waist": ["blouseWaist", "waist"],
+  "Sleeve Length": ["sleeveLength", "sleeve"],
+  "Dupatta Length": ["dupattaLength"],
+  "Dupatta Width": ["dupattaWidth"]
 };
 
 const CUSTOM_PRESET_FIELDS = [
@@ -600,7 +840,7 @@ const CUSTOM_PRESET_FIELDS = [
   "Short Top Length",
   "Crop Top Length",
   "Waist to Feet Length",
-  "Gore Loose",
+  "Gare Loose",
   "Asymmetric Length",
   "Ankle Length",
   "Thigh Round",
@@ -662,11 +902,15 @@ let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === "te" ? "te" : "en";
 let isSyncing = false;
 let lastSyncError = "";
 let pendingCautionBypassKey = "";
+let pendingEmptyBypassKey = "";
 let dialogResolve = null;
 let modalCloseTimer = null;
 let currentViewId = "loginView";
 let backgroundSyncTimer = null;
 let debouncedSyncTimeout = null;
+
+// Staged fitting records inside the New Fitting form before clicking "Save Fitting Record"
+let stagedFittingRecords = {};
 
 // ================= IPAD / TOUCH OUTSIDE-TAP DISMISS FOR PROFILE DROPDOWN =================
 function closeProfileMenu() {
@@ -706,7 +950,10 @@ function setupProfileMenuListeners() {
   document.addEventListener("pointerdown", handleOutsideDismiss, true);
   document.addEventListener("touchstart", handleOutsideDismiss, { capture: true, passive: true });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeProfileMenu();
+    if (event.key === "Escape") {
+      closeProfileMenu();
+      closeEditEntityModal();
+    }
   });
 }
 
@@ -832,21 +1079,10 @@ function applyLanguage() {
   const syncBtn = document.getElementById("syncNowBtn");
   if (syncBtn) syncBtn.textContent = t("syncNow");
 
-  const activeGarment = document.getElementById("selectedGarment")?.value;
-  if (activeGarment) {
-    if (activeGarment === "Custom") {
-      const titleVal = document.getElementById("customRecordTitle")?.value || "";
-      const rows = getCustomBuilderRows();
-      selectGarment("Custom", { title: titleVal, rows }, false);
-    } else {
-      const currentVals = {};
-      document.querySelectorAll("#dynamicSheetWrap .measure-cell[data-field]").forEach(cell => {
-        const f = cell.dataset.field;
-        const inp = cell.querySelector("input[data-input='true'], select[data-input='true']");
-        if (inp) currentVals[f] = inp.value;
-      });
-      selectGarment(activeGarment, currentVals, false);
-    }
+  if (document.getElementById("newView")?.classList.contains("active")) {
+    refreshGarmentCardBadges(editingCustomerId, null);
+    renderStagedFittingsSummary();
+    renderFittingHeader();
   }
 }
 
@@ -868,9 +1104,8 @@ function formatDateTime(isoString) {
     year: "numeric",
     month: "short",
     day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit"
+    hour: "numeric",
+    minute: "2-digit"
   });
 }
 
@@ -980,20 +1215,6 @@ function refreshClientCardInitials() {
     "newClientPhotoImg",
     "newClientPhotoInitials",
     "removeNewClientPhotoBtn",
-    "",
-    getClientInitials({ firstName: fn, lastName: ln })
-  );
-}
-
-function refreshModalClientCardInitials() {
-  if (modalClientPhotoDataUrl) return;
-  const fn = document.getElementById("modalEditFirstName")?.value || "";
-  const ln = document.getElementById("modalEditLastName")?.value || "";
-  renderPhotoCardState(
-    "modalClientPhotoCard",
-    "modalClientPhotoImg",
-    "modalClientPhotoInitials",
-    "modalRemoveClientPhotoBtn",
     "",
     getClientInitials({ firstName: fn, lastName: ln })
   );
@@ -1165,61 +1386,122 @@ function openAccountSettingsFromMenu() {
   switchView("loginView");
 }
 
+// ================= DELETE MY ACCOUNT =================
+// Deletes the signed-in staff member's own account on the server (staff access, profile and
+// login — see supabase/06-delete-my-account.sql). Client records stay: they belong to the
+// boutique. The owner account can't be deleted. Everything must be synced first, because
+// once the login is gone this device can no longer upload.
+async function countPendingChanges() {
+  const tables = [db.customers, db.measurements, db.customMeasurements, db.customerLinks];
+  const counts = await Promise.all(tables.map(tb => tb.where("syncStatus").equals("pending").count()));
+  return counts.reduce((a, b) => a + b, 0);
+}
+
 async function deleteCurrentAccount() {
   if (!activeUser) return;
-  const targetUser = { ...activeUser };
-  const labelText = targetUser.displayName
-    ? `${targetUser.displayName} (${targetUser.email})`
-    : targetUser.email;
+  if (!supabaseClient || !navigator.onLine) {
+    await showDialog({ title: t("deleteAcctTitle"), bodyHtml: `<p>${escapeHtml(t("deleteAcctOffline"))}</p>`, badgeType: "warn" });
+    return;
+  }
+  if (cloudIsOwner) {
+    await showDialog({ title: t("deleteAcctTitle"), bodyHtml: `<p>${escapeHtml(t("deleteAcctOwner"))}</p>`, badgeType: "warn" });
+    return;
+  }
 
-  const confirmed = await showDialog({
-    title: "Delete Account",
-    bodyHtml: `<p>Are you sure you want to permanently delete the account <strong>${escapeHtml(labelText)}</strong>? This removes your sign-in credentials across synced devices and clears any remembered device sign-in.</p>`,
-    badgeType: "err",
-    buttons: [
-      { label: "Delete Account", value: true, primary: true },
-      { label: "Cancel", value: false, primary: false }
-    ]
+  // Upload anything waiting first; refuse if something still can't be sent.
+  await syncNow(false);
+  const pending = await countPendingChanges();
+  if (pending > 0) {
+    await showDialog({ title: t("deleteAcctTitle"), bodyHtml: `<p>${escapeHtml(t("deleteAcctPending", { n: pending }))}</p>`, badgeType: "warn" });
+    return;
+  }
+
+  const email = activeUser.email || "";
+  openEditEntityModal({
+    badgeText: t("deleteAcctBadge"),
+    title: t("deleteAcctTitle"),
+    subtitle: email,
+    bodyHtml: `
+      <form id="deleteAccountForm" onsubmit="confirmDeleteAccount(event)">
+        <p style="margin-bottom:10px;">${escapeHtml(t("deleteAcctWhat"))}</p>
+        <ul class="delete-acct-list">
+          <li>${escapeHtml(t("deleteAcctPoint1"))}</li>
+          <li>${escapeHtml(t("deleteAcctPoint2"))}</li>
+          <li>${escapeHtml(t("deleteAcctPoint3"))}</li>
+        </ul>
+        <div class="floating-field" style="margin:16px 0 18px;">
+          <label for="deleteConfirmEmail">${escapeHtml(t("deleteAcctTypeEmail", { email }))}</label>
+          <input type="email" id="deleteConfirmEmail" class="lux-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${escapeHtml(email)}" />
+        </div>
+        <div class="field-hint is-error" id="deleteAcctError" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnNoCancel"))}</button>
+          <button type="submit" class="btn-couture btn-danger" id="deleteAcctSubmit" disabled>${escapeHtml(t("deleteAcctConfirmBtn"))}</button>
+        </div>
+      </form>`
   });
-  if (!confirmed) return;
+  const input = document.getElementById("deleteConfirmEmail");
+  const submit = document.getElementById("deleteAcctSubmit");
+  input.addEventListener("input", () => {
+    submit.disabled = normalizeIdentifier(input.value) !== normalizeIdentifier(email);
+  });
+  input.focus();
+}
 
-  const now = new Date().toISOString();
-  const existing = await db.users.get(targetUser.id);
-  if (existing) {
-    await db.users.put({
-      ...existing,
-      deletedAt: now,
-      updatedAt: now,
-      syncStatus: "pending"
-    });
-  }
+async function confirmDeleteAccount(e) {
+  e.preventDefault();
+  if (!activeUser) return;
+  const email = activeUser.email || "";
+  const input = document.getElementById("deleteConfirmEmail");
+  const submit = document.getElementById("deleteAcctSubmit");
+  const errBox = document.getElementById("deleteAcctError");
+  if (normalizeIdentifier(input.value) !== normalizeIdentifier(email)) return;
 
-  const rawRem = localStorage.getItem(REMEMBERED_DEVICE_KEY);
-  if (rawRem) {
-    try {
-      const rem = JSON.parse(rawRem);
-      if (rem.userId === targetUser.id || normalizeIdentifier(rem.email) === normalizeIdentifier(targetUser.email)) {
-        localStorage.removeItem(REMEMBERED_DEVICE_KEY);
-        const rememberBox = document.getElementById("rememberDeviceCheck");
-        if (rememberBox) rememberBox.checked = false;
-      }
-    } catch (_) {
-      localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+  submit.disabled = true;
+  submit.textContent = t("deleteAcctWorking");
+  errBox.hidden = true;
+  try {
+    const { data, error } = await supabaseClient.rpc("fitfolio_delete_my_account");
+    if (error) throw error;
+    if (!data || !data.ok) {
+      const msg = data && data.status === "owner" ? t("deleteAcctOwner") : t("deleteAcctFailed");
+      throw Object.assign(new Error(msg), { friendly: true });
     }
+  } catch (err) {
+    console.warn("[FitFolio] delete account failed", err);
+    const setupMissing = /fitfolio_delete_my_account|schema cache|function/i.test((err && err.message) || "") && !err.friendly;
+    errBox.textContent = err.friendly ? err.message : (setupMissing ? t("deleteAcctSetup") : t("deleteAcctFailed"));
+    errBox.hidden = false;
+    submit.disabled = false;
+    submit.textContent = t("deleteAcctConfirmBtn");
+    return;
   }
 
-  if (navigator.onLine && supabaseClient) {
-    await syncNow(false);
-    await supabaseClient.from("boutique_users").delete().eq("id", targetUser.id);
+  // The account is gone on the server. Clear this device: the person has left, and every
+  // record is already safely in the cloud for the next staff member who signs in.
+  try {
+    clearFittingDraft();
+    localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+    sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
+    await db.transaction("rw", db.customers, db.measurements, db.customMeasurements, db.customerLinks, db.users, async () => {
+      await Promise.all([db.customers.clear(), db.measurements.clear(), db.customMeasurements.clear(), db.customerLinks.clear(), db.users.clear()]);
+    });
+    if (typeof Dexie !== "undefined") Dexie.delete("FitFolioBackups").catch(() => {});
+  } catch (cleanupErr) {
+    console.warn("[FitFolio] local cleanup after account deletion", cleanupErr);
   }
-
-  await db.users.delete(targetUser.id);
+  await supabaseClient.auth.signOut({ scope: "local" }).catch(() => {});
 
   activeUser = null;
+  cloudIsOwner = false;
+  closeEditEntityModal();
   renderHeaderProfile();
-  await updateQueueStatus();
+  const rememberBox = document.getElementById("rememberDeviceCheck");
+  if (rememberBox) rememberBox.checked = false;
   setAuthMode("signin");
   await switchView("loginView", { replaceHistory: true });
+  await updateQueueStatus();
+  await showDialog({ title: t("deleteAcctDoneTitle"), bodyHtml: `<p>${escapeHtml(t("deleteAcctDoneBody"))}</p>`, badgeType: "ok" });
 }
 
 // ================= PASSWORD HASHING (WEB CRYPTO PBKDF2) =================
@@ -1277,60 +1559,181 @@ function normalizeIdentifier(raw) {
   return String(raw || "").trim().toLowerCase();
 }
 
-function saveRememberedCredentials(userId, email, plainPassword) {
-  const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
-  const encodedPw = btoa(unescape(encodeURIComponent(plainPassword)));
+// "Remember this device" now remembers only the email address. The password is never stored.
+function saveRememberedCredentials(userId, email) {
   localStorage.setItem(
     REMEMBERED_DEVICE_KEY,
-    JSON.stringify({
-      userId,
-      email,
-      secret: encodedPw,
-      deviceToken: bytesToHex(tokenBytes),
-      rememberedAt: new Date().toISOString(),
-      autofillCount: 0
-    })
+    JSON.stringify({ userId, email, rememberedAt: new Date().toISOString() })
   );
-}
-
-function decodeRememberedPassword(encoded) {
-  if (!encoded) return "";
-  try {
-    return decodeURIComponent(escape(atob(encoded)));
-  } catch (_) {
-    return "";
-  }
 }
 
 function applyRememberedAutofillOnLoad() {
   const raw = localStorage.getItem(REMEMBERED_DEVICE_KEY);
   const emailInput = document.getElementById("loginEmail");
-  const pwInput = document.getElementById("loginPassword");
   const rememberBox = document.getElementById("rememberDeviceCheck");
   if (!raw) return;
-
   try {
     const parsed = JSON.parse(raw);
-    const createdMs = Date.parse(parsed.rememberedAt || "");
-    const ageDays = Number.isFinite(createdMs) ? (Date.now() - createdMs) / 86400000 : Infinity;
-    const count = Number(parsed.autofillCount || 0);
-    const plainPw = decodeRememberedPassword(parsed.secret);
-
-    if (!parsed.email || !plainPw || count >= REMEMBER_MAX_AUTOFILLS || ageDays >= REMEMBER_MAX_DAYS) {
-      localStorage.removeItem(REMEMBERED_DEVICE_KEY);
-      if (rememberBox) rememberBox.checked = false;
-      return;
+    if (parsed.secret) {
+      // Older versions stored the password here: remove it.
+      delete parsed.secret;
+      localStorage.setItem(REMEMBERED_DEVICE_KEY, JSON.stringify(parsed));
     }
-
-    if (emailInput) emailInput.value = parsed.email;
-    if (pwInput) pwInput.value = plainPw;
+    if (emailInput && parsed.email) emailInput.value = parsed.email;
     if (rememberBox) rememberBox.checked = true;
-
-    parsed.autofillCount = count + 1;
-    localStorage.setItem(REMEMBERED_DEVICE_KEY, JSON.stringify(parsed));
   } catch (_) {
     localStorage.removeItem(REMEMBERED_DEVICE_KEY);
   }
+}
+
+// ================= CLOUD SIGN-IN (SUPABASE AUTH) =================
+// Staff accounts are real Supabase Auth accounts. The database only shares client data with
+// signed-in staff whose email is on the boutique's approved list (see supabase/02-security.sql).
+// A local PBKDF2 hash is still kept ON THIS DEVICE ONLY so a returning user can unlock offline.
+const AUTH_RECOVERY_FLAG = "fitfolio_pw_recovery";
+let passwordRecoveryActive = false;
+
+// Disables the form's submit button and shows a spinner while the action runs,
+// so a slow connection can't cause double submits.
+function withBusy(event, handler) {
+  event.preventDefault();
+  const form = event.target;
+  const btn = form.querySelector('button[type="submit"]');
+  if (btn && btn.disabled) return false;
+  const label = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>${label}`;
+  }
+  Promise.resolve()
+    .then(() => handler(event))
+    .catch(async (err) => {
+      console.error(err);
+      await showDialog({ title: t("dialogErrorBadge"), bodyHtml: `<p>${escapeHtml(err?.message || "Please try again.")}</p>`, badgeType: "err" });
+    })
+    .finally(() => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = btn.dataset.label || label;
+        delete btn.dataset.label;
+      }
+    });
+  return false;
+}
+
+// Offer the browser's password manager the new credentials, so autofill works next time.
+function storeBrowserCredential(email, password, name = "") {
+  try {
+    if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+      const cred = new PasswordCredential({ id: email, password, name: name || email });
+      navigator.credentials.store(cred).catch(() => {});
+    }
+  } catch (_) {}
+}
+
+function appBaseUrl() {
+  return window.location.origin + window.location.pathname;
+}
+
+async function getCloudSession() {
+  if (!supabaseClient) return null;
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    return data?.session || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// Registers this account with the boutique (first time) and reports its access.
+// Anyone may create an account, but only staff the owner approved can see client data.
+let cloudIsOwner = false;
+async function cloudIsApprovedStaff(displayName = "") {
+  try {
+    const { data, error } = await supabaseClient.rpc("fitfolio_request_access", { p_display_name: displayName || "" });
+    if (error) return { ok: false, reason: error.message };
+    cloudIsOwner = !!data?.is_owner;
+    return { ok: data?.status === "approved", status: data?.status || "unknown", isOwner: cloudIsOwner };
+  } catch (err) {
+    return { ok: false, reason: err.message };
+  }
+}
+
+// Returns { ok } | { ok:false, needsConfirm } | { ok:false, invalid } | { ok:false, notApproved } | { ok:false, message }
+async function cloudSignIn(email, password) {
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    const msg = (error.message || "").toLowerCase();
+    if (msg.includes("not confirmed")) return { ok: false, needsConfirm: true };
+    if (msg.includes("invalid login") || error.status === 400) return { ok: false, invalid: true };
+    return { ok: false, message: error.message };
+  }
+  if (!data?.session) return { ok: false, message: "Sign-in did not return a session." };
+  const staff = await cloudIsApprovedStaff();
+  if (!staff.ok) {
+    await supabaseClient.auth.signOut();
+    return { ok: false, notApproved: true };
+  }
+  return { ok: true };
+}
+
+async function cloudSignUp(email, password, displayName = "") {
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: appBaseUrl() }
+  });
+  if (error) {
+    const msg = (error.message || "").toLowerCase();
+    if (msg.includes("already registered") || msg.includes("already exists")) return { ok: false, exists: true };
+    return { ok: false, message: error.message };
+  }
+  // Supabase hides whether an email exists: an existing account comes back with no identities.
+  if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return { ok: false, exists: true };
+  }
+  if (!data?.session) return { ok: false, needsConfirm: true };
+  const staff = await cloudIsApprovedStaff(displayName);
+  if (!staff.ok) {
+    await supabaseClient.auth.signOut();
+    return { ok: false, notApproved: true };
+  }
+  return { ok: true };
+}
+
+function requireEmailIdentifier(idCheck) {
+  if (!idCheck.ok) return idCheck;
+  if (!idCheck.normalized.includes("@")) {
+    return { ok: false, reason: "Please sign in with your email address. Usernames can't be used for cloud sign-in." };
+  }
+  return idCheck;
+}
+
+// Save/refresh this device's local profile + offline-unlock hash after a successful cloud sign-in.
+async function upsertLocalUserAfterCloudAuth(email, password, displayNameHint = "") {
+  const authUser = (await supabaseClient.auth.getUser())?.data?.user;
+  await pullUsersFromCloud();
+  let existing = await db.users.where("email").equals(email).first();
+  const hashed = await hashPassword(password);
+  const now = new Date().toISOString();
+  const record = {
+    ...(existing || {}),
+    id: existing ? existing.id : (authUser?.id || crypto.randomUUID()),
+    email,
+    displayName: existing?.displayName || displayNameHint || email.split("@")[0],
+    avatarUrl: existing?.avatarUrl || "",
+    passwordHash: hashed.hashHex,
+    passwordSalt: hashed.saltHex,
+    deletedAt: null,
+    updatedAt: existing && !existing.deletedAt ? existing.updatedAt : now,
+    syncStatus: existing && !existing.deletedAt ? existing.syncStatus : "pending"
+  };
+  await db.users.put(record);
+  return record;
+}
+
+async function showAuthError(html) {
+  await showDialog({ title: t("dialogErrorBadge"), bodyHtml: html, badgeType: "err" });
 }
 
 async function handleLoginSubmit(e) {
@@ -1340,54 +1743,83 @@ async function handleLoginSubmit(e) {
   const rememberDevice = Boolean(document.getElementById("rememberDeviceCheck")?.checked);
 
   if (!idCheck.ok || !password) {
-    await showDialog({
-      title: t("dialogErrorBadge"),
-      bodyHtml: `<p>${escapeHtml(idCheck.ok ? "Enter your password." : idCheck.reason)}</p>`,
-      badgeType: "err"
-    });
+    await showAuthError(`<p>${escapeHtml(idCheck.ok ? "Enter your password." : idCheck.reason)}</p>`);
     return;
-  }
-
-  if (navigator.onLine && supabaseClient) {
-    await pullUsersFromCloud();
   }
 
   const localUser = await db.users.where("email").equals(idCheck.normalized).first();
-  if (!localUser || localUser.deletedAt) {
-    await showDialog({
-      title: t("dialogErrorBadge"),
-      bodyHtml: "<p>No account found for that email or username.</p>",
-      badgeType: "err"
-    });
+  const localHashOk = !!(localUser && !localUser.deletedAt && localUser.passwordHash &&
+    constantTimeEqual((await hashPassword(password, localUser.passwordSalt)).hashHex, localUser.passwordHash));
+
+  // Offline (or no cloud configured): unlock with this device's own copy of the password.
+  if (!navigator.onLine || !supabaseClient) {
+    if (localHashOk) {
+      await completeSignIn(localUser, rememberDevice);
+      return;
+    }
+    await showAuthError("<p>You're offline. Sign in once while online on this device, then you can unlock it offline.</p>");
     return;
   }
 
-  const computed = await hashPassword(password, localUser.passwordSalt);
-  if (!constantTimeEqual(computed.hashHex, localUser.passwordHash)) {
-    await showDialog({
-      title: t("dialogErrorBadge"),
-      bodyHtml: "<p>Incorrect password.</p>",
-      badgeType: "err"
-    });
+  const emailCheck = requireEmailIdentifier(idCheck);
+  if (!emailCheck.ok) {
+    await showAuthError(`<p>${escapeHtml(emailCheck.reason)}</p>`);
     return;
   }
 
-  await completeSignIn(localUser, rememberDevice, password);
+  let result = await cloudSignIn(emailCheck.normalized, password);
+
+  // One-time move of an older device-only account to a cloud account with the same password.
+  if (!result.ok && result.invalid && localHashOk) {
+    const up = await cloudSignUp(emailCheck.normalized, password);
+    if (up.ok) result = { ok: true };
+    else if (up.needsConfirm) result = { ok: false, needsConfirm: true };
+    else if (up.notApproved) result = { ok: false, notApproved: true };
+  }
+
+  if (result.ok) {
+    storeBrowserCredential(emailCheck.normalized, password);
+    const userRecord = await upsertLocalUserAfterCloudAuth(emailCheck.normalized, password);
+    await completeSignIn(userRecord, rememberDevice);
+    return;
+  }
+  if (result.needsConfirm) {
+    await showDialog({
+      title: "Confirm your email",
+      bodyHtml: "<p>We sent a confirmation link to your email. Open it, then sign in again here.</p>",
+      badgeType: "warn"
+    });
+    return;
+  }
+  if (result.notApproved) {
+    await showDialog({
+      title: "Waiting for approval",
+      bodyHtml: "<p>Your account is created. The boutique owner needs to approve it before you can see client records. Ask them to open <strong>Staff Access</strong> in their profile menu, then sign in again.</p>",
+      badgeType: "warn"
+    });
+    return;
+  }
+  if (result.invalid) {
+    await showAuthError("<p>Incorrect email or password.</p>");
+    return;
+  }
+  // Cloud unreachable for another reason: allow offline unlock if this device knows the password.
+  if (localHashOk) {
+    await completeSignIn(localUser, rememberDevice);
+    return;
+  }
+  await showAuthError(`<p>${escapeHtml(result.message || "Could not sign in.")}</p>`);
 }
 
 async function handleRegisterOrUpdateUser(e) {
   e.preventDefault();
-  const idCheck = validateIdentifier(document.getElementById("regEmail").value);
+  const idCheck = requireEmailIdentifier(validateIdentifier(document.getElementById("regEmail").value));
   const displayName = (document.getElementById("regName")?.value || "").trim();
   const password = document.getElementById("regPassword").value;
   const rememberDevice = Boolean(document.getElementById("rememberDeviceCheck")?.checked);
 
   if (!idCheck.ok) {
-    await showDialog({
-      title: t("dialogErrorBadge"),
-      bodyHtml: `<p>${escapeHtml(idCheck.reason)}</p>`,
-      badgeType: "err"
-    });
+    await showAuthError(`<p>${escapeHtml(idCheck.reason)}</p>`);
     return;
   }
 
@@ -1402,46 +1834,110 @@ async function handleRegisterOrUpdateUser(e) {
     return;
   }
 
-  if (navigator.onLine && supabaseClient) {
-    await pullUsersFromCloud();
+  if (!navigator.onLine || !supabaseClient) {
+    await showAuthError("<p>Creating an account needs an internet connection.</p>");
+    return;
   }
 
-  const existing = await db.users.where("email").equals(idCheck.normalized).first();
-  const hashed = await hashPassword(password);
-  const now = new Date().toISOString();
+  const up = await cloudSignUp(idCheck.normalized, password, displayName);
+  if (up.exists) {
+    // Never overwrite an existing account's password from this screen.
+    await showAuthError("<p>An account with this email already exists. Sign in, or use <strong>Forgot password</strong> to reset it by email.</p>");
+    return;
+  }
+  if (up.needsConfirm) {
+    await showDialog({
+      title: "Confirm your email",
+      bodyHtml: "<p>Account created. We sent a confirmation link to your email. Open it, then sign in here.</p>",
+      badgeType: "ok"
+    });
+    setAuthMode("signin");
+    document.getElementById("loginEmail").value = idCheck.normalized;
+    return;
+  }
+  if (up.notApproved) {
+    await showDialog({
+      title: "Waiting for approval",
+      bodyHtml: "<p>Your account is created. The boutique owner needs to approve it before you can see client records. Ask them to open <strong>Staff Access</strong> in their profile menu, then sign in again.</p>",
+      badgeType: "warn"
+    });
+    return;
+  }
+  if (!up.ok) {
+    await showAuthError(`<p>${escapeHtml(up.message || "Could not create the account.")}</p>`);
+    return;
+  }
 
-  const userRecord = {
-    id: existing ? existing.id : crypto.randomUUID(),
-    email: idCheck.normalized,
-    displayName: displayName || (existing ? existing.displayName : idCheck.normalized.split("@")[0]),
-    avatarUrl: existing ? (existing.avatarUrl || "") : "",
-    passwordHash: hashed.hashHex,
-    passwordSalt: hashed.saltHex,
-    deletedAt: null,
-    updatedAt: now,
-    syncStatus: "pending"
-  };
+  storeBrowserCredential(idCheck.normalized, password, displayName);
+  const userRecord = await upsertLocalUserAfterCloudAuth(idCheck.normalized, password, displayName);
+  if (displayName && userRecord.displayName !== displayName) {
+    userRecord.displayName = displayName;
+    userRecord.updatedAt = new Date().toISOString();
+    userRecord.syncStatus = "pending";
+    await db.users.put(userRecord);
+  }
+  await completeSignIn(userRecord, rememberDevice);
+}
 
-  await db.users.put(userRecord);
-  await completeSignIn(userRecord, rememberDevice, password);
+function setForgotFormMode(recovery) {
+  passwordRecoveryActive = recovery;
+  const form = document.getElementById("forgotPasswordForm");
+  if (!form) return;
+  const newPw = document.getElementById("forgotNewPassword");
+  const confirmPw = document.getElementById("forgotConfirmPassword");
+  [newPw, confirmPw].forEach(el => {
+    if (!el) return;
+    const field = el.closest(".auth-field");
+    if (field) field.style.display = recovery ? "" : "none";
+    el.required = recovery;
+  });
+  const rules = document.getElementById("forgotPasswordRules");
+  if (rules) rules.style.display = recovery ? "" : "none";
+  const btn = form.querySelector('button[type="submit"]');
+  const label = recovery ? "Save new password" : "Email me a reset link";
+  if (btn) {
+    if (btn.disabled) btn.dataset.label = label; else btn.textContent = label;
+  }
+  const titleEl = document.getElementById("authTitle");
+  const subEl = document.getElementById("authSub");
+  if (recovery && titleEl && subEl) {
+    titleEl.textContent = "Choose a new password";
+    subEl.textContent = "Enter and confirm your new password to finish.";
+  }
 }
 
 async function handleForgotPasswordSubmit(e) {
   e.preventDefault();
-  const idCheck = validateIdentifier(document.getElementById("forgotEmail").value);
-  const newPw = document.getElementById("forgotNewPassword").value;
-  const confirmPw = document.getElementById("forgotConfirmPassword").value;
+  const idCheck = requireEmailIdentifier(validateIdentifier(document.getElementById("forgotEmail").value));
   const rememberDevice = Boolean(document.getElementById("rememberDeviceCheck")?.checked);
 
   if (!idCheck.ok) {
+    await showAuthError(`<p>${escapeHtml(idCheck.reason)}</p>`);
+    return;
+  }
+  if (!navigator.onLine || !supabaseClient) {
+    await showAuthError("<p>Resetting a password needs an internet connection.</p>");
+    return;
+  }
+
+  if (!passwordRecoveryActive) {
+    // Step 1: prove you own the email. Supabase emails a one-time reset link.
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(idCheck.normalized, { redirectTo: appBaseUrl() });
+    if (error) {
+      await showAuthError(`<p>${escapeHtml(error.message)}</p>`);
+      return;
+    }
     await showDialog({
-      title: t("dialogErrorBadge"),
-      bodyHtml: `<p>${escapeHtml(idCheck.reason)}</p>`,
-      badgeType: "err"
+      title: "Check your email",
+      bodyHtml: "<p>If that email has an account, we sent a password reset link. Open it on this device to choose a new password.</p>",
+      badgeType: "ok"
     });
     return;
   }
 
+  // Step 2: opened from the emailed link, so the user is verified. Save the new password.
+  const newPw = document.getElementById("forgotNewPassword").value;
+  const confirmPw = document.getElementById("forgotConfirmPassword").value;
   const pwCheck = checkPasswordComplexity(newPw, idCheck.normalized);
   if (!pwCheck.valid) {
     renderPasswordChecklist("forgotPasswordRules", newPw, idCheck.normalized);
@@ -1452,43 +1948,124 @@ async function handleForgotPasswordSubmit(e) {
     });
     return;
   }
-
   if (newPw !== confirmPw) {
-    await showDialog({
-      title: t("dialogErrorBadge"),
-      bodyHtml: "<p>New password and confirmation do not match.</p>",
-      badgeType: "err"
-    });
+    await showAuthError("<p>New password and confirmation do not match.</p>");
     return;
   }
-
-  if (navigator.onLine && supabaseClient) {
-    await pullUsersFromCloud();
-  }
-
-  const existing = await db.users.where("email").equals(idCheck.normalized).first();
-  if (!existing || existing.deletedAt) {
-    await showDialog({
-      title: "Account Not Found",
-      bodyHtml: "<p>No account matches that email or username. Switch to <strong>Create / Update</strong> to register.</p>",
-      badgeType: "err"
-    });
+  const { error } = await supabaseClient.auth.updateUser({ password: newPw });
+  if (error) {
+    await showAuthError(`<p>${escapeHtml(error.message)}</p>`);
     return;
   }
+  setForgotFormMode(false);
+  sessionStorage.removeItem(AUTH_RECOVERY_FLAG);
+  const staff = await cloudIsApprovedStaff();
+  if (!staff.ok) {
+    await supabaseClient.auth.signOut();
+    await showAuthError("<p>Password saved. Your account still needs the owner's approval before you can see client records.</p>");
+    return;
+  }
+  storeBrowserCredential(idCheck.normalized, newPw);
+  const userRecord = await upsertLocalUserAfterCloudAuth(idCheck.normalized, newPw);
+  await completeSignIn(userRecord, rememberDevice);
+}
 
-  const hashed = await hashPassword(newPw);
-  const now = new Date().toISOString();
-  const updated = {
-    ...existing,
-    passwordHash: hashed.hashHex,
-    passwordSalt: hashed.saltHex,
-    deletedAt: null,
-    updatedAt: now,
-    syncStatus: "pending"
-  };
+async function openStaffAccess() {
+  if (!supabaseClient || !navigator.onLine) {
+    await showAuthError("<p>Managing staff needs an internet connection.</p>");
+    return;
+  }
+  const { data, error } = await supabaseClient.rpc("fitfolio_list_staff");
+  if (error) {
+    await showAuthError(`<p>${escapeHtml(/owner/i.test(error.message) ? "Only the boutique owner can manage staff access." : error.message)}</p>`);
+    return;
+  }
+  const rows = (data || []).map(st => {
+    const label = st.is_owner ? "Owner" : st.status === "approved" ? "Approved" : st.status === "revoked" ? "Removed" : "Waiting";
+    const btn = st.is_owner ? "" : st.status === "approved"
+      ? `<button type="button" class="icon-btn" style="padding:6px 10px;font-size:0.78rem;" onclick="setStaffAccess('${escapeJsSingle(st.user_id)}','revoked')">Remove</button>`
+      : `<button type="button" class="btn-couture" style="padding:6px 10px;font-size:0.78rem;" onclick="setStaffAccess('${escapeJsSingle(st.user_id)}','approved')">Approve</button>`;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee;">
+      <div><strong>${escapeHtml(st.display_name || st.email)}</strong><br><span style="font-size:0.8rem;color:var(--muted);">${escapeHtml(st.email)} · ${label}</span></div>${btn}</div>`;
+  }).join("");
+  await showDialog({
+    title: "Staff Access",
+    bodyHtml: rows || "<p>No staff accounts yet.</p>",
+    badgeType: "info"
+  });
+}
 
-  await db.users.put(updated);
-  await completeSignIn(updated, rememberDevice, newPw);
+async function setStaffAccess(userId, status) {
+  const { error } = await supabaseClient.rpc("fitfolio_set_staff_status", { p_user_id: userId, p_status: status });
+  closeDialog(false);
+  if (error) {
+    await showAuthError(`<p>${escapeHtml(error.message)}</p>`);
+    return;
+  }
+  setTimeout(openStaffAccess, 300);
+}
+
+// Stay signed in across reloads: reopen the app for the signed-in user when the cloud
+// session is still valid and they chose "Keep me signed in" (or just reloaded this tab).
+const ACTIVE_TAB_SESSION_KEY = "fitfolio_active_tab_session";
+async function tryRestoreSignedInSession() {
+  if (passwordRecoveryActive || /type=recovery/.test(window.location.hash)) return;
+  const session = await getCloudSession();
+  const remembered = !!localStorage.getItem(REMEMBERED_DEVICE_KEY);
+  const sameTab = sessionStorage.getItem(ACTIVE_TAB_SESSION_KEY);
+  const email = normalizeIdentifier(session?.user?.email || sameTab || "");
+  if (!email || (!remembered && !sameTab)) return;
+  if (!session && navigator.onLine && supabaseClient) return; // cloud session ended: sign in again
+  const localUser = await db.users.where("email").equals(email).first();
+  if (!localUser || localUser.deletedAt) return;
+  await completeSignIn(localUser, remembered);
+  // Re-check approval in the background; lock the app if access was removed.
+  if (session && navigator.onLine) {
+    cloudIsApprovedStaff().then(async (res) => {
+      if (res && res.status && res.status !== "approved") {
+        await supabaseClient.auth.signOut().catch(() => {});
+        localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+        lockPortal();
+      }
+    });
+  }
+}
+
+// Email links (confirm / reset) that failed come back as #error=...&error_description=...
+function showAuthLinkErrorIfAny() {
+  const hash = window.location.hash || "";
+  if (!/error_description=|error_code=/.test(hash)) return;
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const code = params.get("error_code") || "";
+  window.history.replaceState({ viewId: "loginView" }, "", window.location.pathname + window.location.search + "#loginView");
+  const expired = code === "otp_expired";
+  showDialog({
+    title: expired ? "This link has expired" : "That link didn't work",
+    bodyHtml: expired
+      ? "<p>Email links can only be used once and expire after a while. If you already confirmed your email, just sign in. To reset a password, request a new link with <strong>Forgot password?</strong></p>"
+      : `<p>${escapeHtml(params.get("error_description") || "Please try again.")}</p>`,
+    badgeType: "warn"
+  });
+}
+
+function setupCloudAuthListeners() {
+  if (!supabaseClient) return;
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+      sessionStorage.setItem(AUTH_RECOVERY_FLAG, "1");
+      setAuthMode("forgot");
+      setForgotFormMode(true);
+      const emailEl = document.getElementById("forgotEmail");
+      if (emailEl && session?.user?.email) emailEl.value = session.user.email;
+      showDialog({
+        title: "Choose a new password",
+        bodyHtml: "<p>Enter and confirm your new password to finish resetting it.</p>",
+        badgeType: "info"
+      });
+    } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+      triggerImmediateSync();
+    }
+  });
 }
 
 async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
@@ -1499,32 +2076,33 @@ async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
     avatarUrl: userRecord.avatarUrl || ""
   };
 
-  if (rememberDevice && plainPassword) {
-    saveRememberedCredentials(userRecord.id, userRecord.email, plainPassword);
-  } else if (!rememberDevice) {
+  if (rememberDevice) {
+    saveRememberedCredentials(userRecord.id, userRecord.email);
+  } else {
     localStorage.removeItem(REMEMBERED_DEVICE_KEY);
   }
 
+  sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, userRecord.email);
   renderHeaderProfile();
   await switchView("hubView", { replaceHistory: true });
   triggerImmediateSync();
 }
 
 function lockPortal() {
+  const wasSignedIn = !!activeUser;
+  sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
   activeUser = null;
+  // Signing out also ends the cloud session. Any unsent changes stay safely on this
+  // device and upload at the next sign-in.
+  if (wasSignedIn && supabaseClient) {
+    Promise.resolve(syncNow(false)).finally(() => supabaseClient.auth.signOut().catch(() => {}));
+  }
   renderHeaderProfile();
   const pwInput = document.getElementById("loginPassword");
   if (pwInput) pwInput.value = "";
   setAuthMode("signin");
   applyRememberedAutofillOnLoad();
   switchView("loginView", { replaceHistory: true });
-}
-
-function forgetThisDevice() {
-  localStorage.removeItem(REMEMBERED_DEVICE_KEY);
-  const rememberBox = document.getElementById("rememberDeviceCheck");
-  if (rememberBox) rememberBox.checked = false;
-  lockPortal();
 }
 
 function handleBrandClick() {
@@ -1574,6 +2152,7 @@ async function switchView(viewId, options = {}) {
   const navTabs = document.getElementById("navTabs");
   const bottomNav = document.getElementById("mobileBottomNav");
   if (navTabs) navTabs.classList.toggle("visible", unlocked);
+  document.body.classList.toggle("logged-out", !unlocked);
   if (bottomNav) bottomNav.classList.toggle("active-user", unlocked);
   renderHeaderProfile();
 
@@ -1607,21 +2186,51 @@ async function getActiveCustomers() {
   return all.filter(c => !c.deletedAt);
 }
 
+// When duplicates exist for the same client + garment (e.g. created on two devices before
+// syncing), always use the most recently updated one.
+async function findLatestMeasurementForType(customerId, garmentType) {
+  const recs = await db.measurements
+    .where("customerId").equals(customerId)
+    .filter(m => m.garmentType === garmentType)
+    .toArray();
+  if (!recs.length) return undefined;
+  return recs.reduce((best, m) => (tsValue(m.updatedAt || m.createdAt) > tsValue(best.updatedAt || best.createdAt) ? m : best));
+}
+
 async function getAllRecordsForCustomer(customerId) {
-  const standard = await db.measurements.where("customerId").equals(customerId).toArray();
+  const standardRaw = await db.measurements.where("customerId").equals(customerId).toArray();
+  const latestByGarment = new Map();
+  for (const rec of standardRaw) {
+    const prev = latestByGarment.get(rec.garmentType);
+    if (!prev || tsValue(rec.updatedAt || rec.createdAt) > tsValue(prev.updatedAt || prev.createdAt)) {
+      latestByGarment.set(rec.garmentType, rec);
+    }
+  }
+  const standard = [...latestByGarment.values()];
   const custom = await db.customMeasurements.where("customerId").equals(customerId).toArray();
-  const normalizedCustom = custom.map(cm => ({
-    id: cm.id,
-    customerId: cm.customerId,
-    garmentType: "Custom",
-    customTitle: cm.title || garmentName("Custom"),
-    unit: cm.unit || "in",
-    values: cm.fields || {},
-    createdAt: cm.createdAt,
-    updatedAt: cm.updatedAt || cm.createdAt,
-    isCustomRecord: true
+  const normalizedStandard = standard.map(rec => ({
+    ...rec,
+    values: parseMeasurementMap(rec.values)
   }));
-  return [...standard, ...normalizedCustom];
+  const normalizedCustom = custom.map(cm => {
+    const parsedFields = parseMeasurementMap(cm.fields);
+    const parsedValues = parseMeasurementMap(cm.values);
+    const resolvedMap = Object.keys(parsedFields).length > 0 ? parsedFields : parsedValues;
+    return {
+      id: cm.id,
+      customerId: cm.customerId,
+      garmentType: "Custom",
+      customTitle: cm.title || garmentName("Custom"),
+      unit: cm.unit || "in",
+      fields: resolvedMap,
+      values: resolvedMap,
+      notes: cm.notes || "",
+      createdAt: cm.createdAt,
+      updatedAt: cm.updatedAt || cm.createdAt,
+      isCustomRecord: true
+    };
+  });
+  return [...normalizedStandard, ...normalizedCustom];
 }
 
 async function refreshHubStats() {
@@ -1772,7 +2381,7 @@ function toggleCopyFamilyContact() {
   const zip = document.getElementById("zipCode");
 
   if (ln && !ln.value.trim()) ln.value = presetLinkParentCustomer.lastName || "";
-  if (pn && !pn.value.trim()) pn.value = presetLinkParentCustomer.phone || "";
+  if (pn && !pn.value.trim()) setPhoneFieldValue(pn, presetLinkParentCustomer.phone || "");
   if (addr && !addr.value.trim()) addr.value = presetLinkParentCustomer.address || "";
   if (zip && !zip.value.trim()) {
     zip.value = String(presetLinkParentCustomer.zipCode || "").replace(/\D+/g, "");
@@ -1885,14 +2494,15 @@ function sanitizeDigitsOnly(inputEl) {
   clearFieldHighlight(inputEl);
 }
 
-function sanitizeDecimalInput(inputEl) {
+function sanitizeDecimalInput(inputEl, scopeSelector = "#dynamicSheetWrap") {
   let cleaned = inputEl.value.replace(/[^0-9.]/g, "");
   const parts = cleaned.split(".");
   if (parts.length > 2) cleaned = parts[0] + "." + parts.slice(1).join("");
   inputEl.value = cleaned;
   clearFieldHighlight(inputEl);
   pendingCautionBypassKey = "";
-  updateSheetFilledCounter();
+  pendingEmptyBypassKey = "";
+  updateSheetFilledCounter(scopeSelector);
 }
 
 function sanitizeCustomNumericValueInput(inputEl, listContainerId = "customRowsList") {
@@ -1901,6 +2511,7 @@ function sanitizeCustomNumericValueInput(inputEl, listContainerId = "customRowsL
   if (parts.length > 2) cleaned = parts[0] + "." + parts.slice(1).join("");
   inputEl.value = cleaned;
   clearFieldHighlight(inputEl);
+  pendingEmptyBypassKey = "";
   maybeAutoAppendBlankCustomRow(listContainerId);
 }
 
@@ -1919,14 +2530,17 @@ function maybeAutoAppendBlankCustomRow(listContainerId = "customRowsList") {
   }
 }
 
-function updateSheetFilledCounter() {
-  const counterEl = document.getElementById("sheetFilledCounter");
+function updateSheetFilledCounter(scopeSelector = "#dynamicSheetWrap") {
+  const counterEl = document.querySelector(`${scopeSelector} #sheetFilledCounter`) || document.getElementById("sheetFilledCounter");
   if (!counterEl) return;
-  const cells = Array.from(document.querySelectorAll("#dynamicSheetWrap .measure-cell[data-field]"));
+  const cells = Array.from(document.querySelectorAll(`${scopeSelector} .measure-cell[data-field]`));
   if (cells.length === 0) return;
   const filled = cells.filter(cell => {
     const val = (cell.querySelector("input[data-input='true'], select[data-input='true']")?.value || "").trim();
-    return val !== "" && (Number(val) > 0 || cell.dataset.field === "Pant Style");
+    if (!val) return false;
+    if (cell.dataset.field === "Pant Style") return true;
+    const num = Number(val);
+    return Number.isFinite(num) && num > 0;
   }).length;
   counterEl.textContent = `${filled}/${cells.length} ${t("sheetMeasureCount", { n: cells.length })}`;
 }
@@ -1948,18 +2562,18 @@ function clearAllHighlights() {
   });
 }
 
-function setMeasurementUnit(newUnit) {
+function setMeasurementUnit(newUnit, scopeSelector = "#dynamicSheetWrap") {
   if (newUnit === currentUnit) return;
   const factor = newUnit === "cm" ? 2.54 : 1 / 2.54;
   currentUnit = newUnit;
 
-  document.querySelectorAll(".unit-btn").forEach(btn => {
+  document.querySelectorAll(`${scopeSelector} .unit-btn, .unit-btn`).forEach(btn => {
     btn.classList.toggle("active", btn.dataset.unit === newUnit);
   });
-  document.querySelectorAll(".unit-suffix").forEach(el => {
+  document.querySelectorAll(`${scopeSelector} .unit-suffix`).forEach(el => {
     el.textContent = newUnit;
   });
-  document.querySelectorAll("#dynamicSheetWrap .measure-cell[data-field]").forEach(cell => {
+  document.querySelectorAll(`${scopeSelector} .measure-cell[data-field]`).forEach(cell => {
     const fieldName = cell.dataset.field;
     const inp = cell.querySelector("input[data-input='true']");
     if (inp) {
@@ -2038,7 +2652,7 @@ function addCustomFieldRow(presetName = "", presetValue = "", listContainerId = 
       class="custom-field-name"
       value="${escapeHtml(presetName)}"
       placeholder="${escapeHtml(t("phCustomFieldName"))}"
-      oninput="clearFieldHighlight(this); maybeAutoAppendBlankCustomRow('${listContainerId}'); updateCustomFieldCounter('${listContainerId}', '${counterId}');"
+      oninput="clearFieldHighlight(this); pendingEmptyBypassKey = ''; maybeAutoAppendBlankCustomRow('${listContainerId}'); updateCustomFieldCounter('${listContainerId}', '${counterId}');"
       onchange="handleCustomFieldNameBlurOrChange(this, '${listContainerId}')"
     />
     <input
@@ -2108,58 +2722,9 @@ async function addPresetCustomField(presetKey, listContainerId = "customRowsList
   maybeAutoAppendBlankCustomRow(listContainerId);
 }
 
-function renderCustomSheet(presetTitle = "", presetRows = []) {
-  const wrap = document.getElementById("dynamicSheetWrap");
-  const initialRows = presetRows.length > 0
-    ? [...presetRows, { name: "", value: "" }]
-    : [{ name: fieldLabel("Full Length"), value: "" }, { name: fieldLabel("Front Neck"), value: "" }, { name: "", value: "" }];
-
-  wrap.innerHTML = `
-    <div class="atelier-sheet">
-      <div class="atelier-sheet-head">
-        <div>
-          <h3>${escapeHtml(t("customSheetHeading"))}</h3>
-          <span class="atelier-sheet-sub">${escapeHtml(t("customSheetSub"))}</span>
-        </div>
-        <div class="sheet-head-controls">
-          <span class="sheet-count-pill tabular-nums" id="customFieldCounter"></span>
-          <button type="button" class="icon-btn" onclick="addCustomFieldRow()">${escapeHtml(t("btnAddCustomField"))}</button>
-        </div>
-      </div>
-
-      <div class="floating-field" style="margin-bottom:14px;">
-        <label for="customRecordTitle">${escapeHtml(fieldLabel("Custom Title"))} *</label>
-        <input
-          type="text"
-          id="customRecordTitle"
-          class="lux-input"
-          value="${escapeHtml(presetTitle)}"
-          placeholder="e.g., Anarkali / Bridal Blouse Extra Measures"
-          oninput="clearFieldHighlight(this)"
-        />
-      </div>
-
-      <div class="custom-builder-toolbar">
-        <div class="preset-chips">
-          ${CUSTOM_PRESET_FIELDS.map(pf => `
-            <button type="button" class="preset-chip" onclick="addPresetCustomField('${escapeHtml(pf)}')">
-              + ${escapeHtml(fieldLabel(pf))}
-            </button>
-          `).join("")}
-        </div>
-      </div>
-
-      <div class="custom-rows-list" id="customRowsList"></div>
-    </div>
-  `;
-
-  initialRows.forEach(r => addCustomFieldRow(r.name, r.value, "customRowsList"));
-  updateCustomFieldCounter("customRowsList", "customFieldCounter");
-}
-
 async function handleCancelFitting() {
-  const garment = document.getElementById("selectedGarment")?.value;
-  if (garment === "Custom") {
+  const hasStaged = Object.keys(stagedFittingRecords).length > 0;
+  if (hasStaged) {
     const confirmed = await showDialog({
       title: t("exitCustomTitle"),
       bodyHtml: `<p>${escapeHtml(t("exitCustomBody"))}</p>`,
@@ -2171,10 +2736,388 @@ async function handleCancelFitting() {
     });
     if (!confirmed) return;
   }
-  await switchView("hubView");
+  stagedFittingRecords = {};
+  clearFittingDraft();
+  await leaveFittingView();
 }
 
 // ================= NEW / EDIT FITTING =================
+// What the fitting page is currently being used for. The page doubles as
+// "new client", "add measurements to a client" and "edit client", so the
+// header, back target and nav highlight have to follow this, not the view id.
+let fittingViewContext = { mode: "new", customer: null, measurement: null };
+
+function fittingClientName(cust) {
+  return cust ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim() : "";
+}
+
+function fittingReturnsToClient() {
+  return fittingViewContext.mode !== "new" && Boolean(fittingViewContext.customer);
+}
+
+function renderFittingHeader() {
+  const { mode, customer, measurement } = fittingViewContext;
+  const name = fittingClientName(customer);
+  const heading = document.getElementById("formHeading");
+  const sub = document.getElementById("formSubheading");
+  const backBtn = document.getElementById("fittingBackBtn");
+  const stepBadge = document.getElementById("fittingGarmentStep");
+  const saveBtn = document.getElementById("saveFittingBtn");
+  const summary = document.getElementById("fittingClientSummary");
+  if (!heading) return;
+
+  if (mode === "editMeasurement") {
+    heading.textContent = `${garmentName(measurement.garmentType)} — ${name}`;
+    sub.textContent = `${t("lastEditedLabel")}: ${formatDateTime(measurement.updatedAt || measurement.createdAt)}`;
+  } else if (mode === "editProfile") {
+    heading.textContent = `${t("editProfile")} — ${name}`;
+    sub.textContent = `${t("lastEditedLabel")}: ${formatDateTime(customer.updatedAt)}`;
+  } else if (mode === "addToClient") {
+    heading.textContent = t("addMeasurementTitle");
+    sub.textContent = t("addMeasurementSub", { name });
+  } else {
+    heading.textContent = t("newFittingCardTitle");
+    sub.textContent = t("formSubheading");
+  }
+
+  const backToClient = fittingReturnsToClient();
+  backBtn.textContent = backToClient
+    ? t("btnBackToClient", { name: customer.preferredName || customer.firstName || name })
+    : t("btnBackHub");
+
+  const isAdding = mode === "addToClient";
+  const stillCompact = document.getElementById("newView").classList.contains("is-adding-to-client");
+  stepBadge.textContent = isAdding && stillCompact ? t("stepChooseGarment") : t("stepGarment");
+  saveBtn.textContent = isAdding || mode === "editMeasurement" ? t("btnSaveMeasurements") : t("btnSaveRecord");
+
+  summary.hidden = !(isAdding && stillCompact);
+  if (!summary.hidden) {
+    const avatar = document.getElementById("fcsAvatar");
+    if (customer.photoUrl) {
+      avatar.style.backgroundImage = `url("${String(customer.photoUrl).replace(/"/g, "%22")}")`;
+      avatar.textContent = "";
+    } else {
+      avatar.style.backgroundImage = "";
+      avatar.textContent = getClientInitials(customer);
+    }
+    document.getElementById("fcsName").textContent =
+      customer.preferredName ? `${name} (${customer.preferredName})` : name;
+    document.getElementById("fcsMeta").textContent = customer.phone || "";
+    document.getElementById("fcsEditBtn").textContent = t("editProfile");
+  }
+
+  updateMeasurementLock();
+
+  // Just-created client: confirm the save and make step 2 explicit.
+  const justCreated = mode === "addToClient" && fittingViewContext.justCreated;
+  const banner = document.getElementById("fittingSavedBanner");
+  if (banner) {
+    banner.hidden = !justCreated;
+    if (justCreated) {
+      document.getElementById("fsbTitle").textContent =
+        t("clientSavedTitle", { name: customer.preferredName || customer.firstName || name });
+      document.getElementById("fsbSub").textContent = t("clientSavedSub");
+    }
+  }
+  const cancelBtn = document.getElementById("fittingCancelBtn");
+  if (cancelBtn) cancelBtn.textContent = mode === "addToClient" ? t("btnDoneForNow") : t("btnCancel");
+
+  // Adding to an existing client is part of the client records area — except right
+  // after creating the client, where the user is still in the "Add client" flow.
+  if (backToClient) {
+    const navView = justCreated ? "newView" : "archiveView";
+    document.querySelectorAll(".nav-tab, .mobile-nav-btn").forEach(tab => {
+      tab.classList.toggle("active", tab.dataset.view === navView);
+    });
+  }
+}
+
+function expandFittingClientDetails() {
+  document.getElementById("newView").classList.remove("is-adding-to-client");
+  renderFittingHeader();
+  document.getElementById("firstName")?.focus();
+}
+
+// ================= FITTING DRAFT (survives reloads / iPad tab discards) =================
+// While a New fitting / Add measurements form is open, its state is copied to
+// localStorage about a second after every change (including half-typed values in
+// an open garment pop-up). On the next visit the user is asked whether to
+// continue or start fresh. Saving or cancelling the fitting deletes the draft.
+const FITTING_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const FITTING_DRAFT_PHOTO_MAX_CHARS = 1500000; // skip very large photos (localStorage is ~5 MB)
+let fittingDraftTimer = null;
+let fittingDraftSuppressed = true; // off until a fitting form is actually open
+
+function fittingDraftKey() {
+  return `fitfolio.fittingDraft.v1:${(activeUser && activeUser.email) || "local"}`;
+}
+
+function loadFittingDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(fittingDraftKey()) || "null");
+    if (!d || !d.savedAt || Date.now() - d.savedAt > FITTING_DRAFT_MAX_AGE_MS) return null;
+    return d;
+  } catch (_) {
+    return null;
+  }
+}
+
+function clearFittingDraft() {
+  if (fittingDraftTimer) { clearTimeout(fittingDraftTimer); fittingDraftTimer = null; }
+  fittingDraftSuppressed = true;
+  try { localStorage.removeItem(fittingDraftKey()); } catch (_) { /* storage blocked */ }
+}
+
+function isFittingFormOpen() {
+  return document.getElementById("newView")?.classList.contains("active")
+    && (fittingViewContext.mode === "new" || fittingViewContext.mode === "addToClient");
+}
+
+function captureOpenGarmentPopup() {
+  const std = document.getElementById("popupStandardFittingForm");
+  if (std && document.getElementById("editEntityModalBackdrop")?.classList.contains("open")) {
+    const values = {};
+    std.querySelectorAll(".measure-cell[data-field]").forEach(cell => {
+      const inp = cell.querySelector("input[data-input='true'], select[data-input='true']");
+      if (inp && inp.value.trim()) values[cell.dataset.field] = inp.value.trim();
+    });
+    return {
+      type: "standard",
+      garment: document.getElementById("selectedGarment")?.value || "",
+      unit: std.querySelector(".unit-btn.active")?.dataset.unit || currentUnit,
+      values,
+      notes: readNotesField("popupGarmentNotes")
+    };
+  }
+  const custom = document.getElementById("popupCustomFittingForm");
+  if (custom && document.getElementById("editEntityModalBackdrop")?.classList.contains("open")) {
+    const rows = Array.from(custom.querySelectorAll("#popupCustomRowsList .custom-row")).map(r => ({
+      name: (r.querySelector(".custom-field-name")?.value || "").trim(),
+      value: (r.querySelector(".custom-field-value")?.value || "").trim()
+    })).filter(r => r.name || r.value);
+    return { type: "custom", title: (document.getElementById("popupCustomTitle")?.value || "").trim(), rows, notes: readNotesField("popupGarmentNotes") };
+  }
+  return null;
+}
+
+function collectFittingDraft() {
+  const val = id => (document.getElementById(id)?.value || "").trim();
+  const fields = {
+    firstName: val("firstName"),
+    lastName: val("lastName"),
+    phone: getPhoneFieldValue(document.getElementById("phone")),
+    preferredName: val("preferredName"),
+    gender: val("clientGender"),
+    age: val("clientAge"),
+    email: val("email"),
+    zipCode: val("zipCode"),
+    address: val("address"),
+    linkCustomerId: val("linkExistingCustomerSelect"),
+    linkRelation: val("linkRelationType"),
+    copyFamilyContact: Boolean(document.getElementById("copyFamilyContactCheck")?.checked)
+  };
+  const popup = captureOpenGarmentPopup();
+  const photo = newClientPhotoDataUrl && newClientPhotoDataUrl.length <= FITTING_DRAFT_PHOTO_MAX_CHARS
+    ? newClientPhotoDataUrl : "";
+  const customer = fittingViewContext.customer;
+
+  // Only keep a draft when the user actually entered something new.
+  const typedSomething = fittingViewContext.mode === "new"
+    ? ["firstName", "lastName", "phone", "preferredName", "gender", "age", "email", "zipCode", "address", "linkRelation"].some(k => fields[k])
+    : false;
+  const hasPopupValues = popup && (popup.notes || (popup.type === "standard"
+    ? Object.keys(popup.values).length > 0
+    : (popup.title || popup.rows.length > 0)));
+  const hasWork = typedSomething
+    || Object.keys(stagedFittingRecords).length > 0
+    || hasPopupValues
+    || (fittingViewContext.mode === "new" && photo);
+  if (!hasWork) return null;
+
+  return {
+    v: 1,
+    savedAt: Date.now(),
+    mode: fittingViewContext.mode,
+    customerId: customer ? customer.id : null,
+    customerName: customer ? fittingClientName(customer) : `${fields.firstName} ${fields.lastName}`.trim(),
+    detailsExpanded: !document.getElementById("newView").classList.contains("is-adding-to-client"),
+    linkParentId: presetLinkParentCustomer ? presetLinkParentCustomer.id : null,
+    fields,
+    photo: fittingViewContext.mode === "new" ? photo : "",
+    staged: stagedFittingRecords,
+    currentUnit,
+    popup: hasPopupValues ? popup : null
+  };
+}
+
+function saveFittingDraftNow() {
+  if (fittingDraftTimer) { clearTimeout(fittingDraftTimer); fittingDraftTimer = null; }
+  if (fittingDraftSuppressed || !isFittingFormOpen()) return;
+  const draft = collectFittingDraft();
+  try {
+    if (draft) localStorage.setItem(fittingDraftKey(), JSON.stringify(draft));
+    else localStorage.removeItem(fittingDraftKey());
+  } catch (_) {
+    // Probably the photo pushed us over the storage limit — retry without it.
+    try {
+      if (draft) { draft.photo = ""; localStorage.setItem(fittingDraftKey(), JSON.stringify(draft)); }
+    } catch (__) { /* give up quietly */ }
+  }
+}
+
+function scheduleFittingDraftSave() {
+  if (fittingDraftSuppressed) return;
+  if (fittingDraftTimer) clearTimeout(fittingDraftTimer);
+  fittingDraftTimer = setTimeout(saveFittingDraftNow, 700);
+}
+
+["input", "change", "click"].forEach(evt =>
+  document.addEventListener(evt, () => { if (isFittingFormOpen()) scheduleFittingDraftSave(); }, true));
+// iPad Safari can kill a background tab without warning: flush when the page is hidden.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveFittingDraftNow(); });
+window.addEventListener("pagehide", saveFittingDraftNow);
+
+function describeFittingDraft(d) {
+  const garments = Object.values(d.staged || {}).map(r =>
+    r.garmentType === "Custom" ? (r.customTitle || garmentName("Custom")) : garmentName(r.garmentType));
+  if (d.popup && d.popup.type === "standard" && d.popup.garment && !d.staged?.[d.popup.garment]) {
+    garments.push(garmentName(d.popup.garment));
+  } else if (d.popup && d.popup.type === "custom" && !d.staged?.Custom) {
+    garments.push(d.popup.title || garmentName("Custom"));
+  }
+  return {
+    who: d.customerName || t("draftUnnamedClient"),
+    what: garments.length ? garments.join(", ") : t("draftClientDetailsOnly"),
+    when: formatDateTime(new Date(d.savedAt).toISOString())
+  };
+}
+
+// Ask, and restore if the user wants to. Returns true when a draft was restored.
+async function offerFittingDraftRestore() {
+  const draft = loadFittingDraft();
+  if (!draft) return false;
+  const info = describeFittingDraft(draft);
+  const choice = await showDialog({
+    title: t("draftTitle"),
+    bodyHtml: `
+      <p>${escapeHtml(t("draftBody"))}</p>
+      <div style="margin-top:12px; padding:14px 16px; background:var(--bg-blush); border:1px solid var(--border); border-radius:12px;">
+        <div style="font-weight:700;">${escapeHtml(info.who)}</div>
+        <div style="margin-top:4px;">${escapeHtml(info.what)}</div>
+        <div class="timestamp-tag" style="margin-top:6px;">${escapeHtml(t("draftLastChanged", { when: info.when }))}</div>
+      </div>
+    `,
+    badgeType: "warn",
+    buttons: [
+      { label: t("draftContinue"), value: "continue", primary: true },
+      { label: t("draftStartFresh"), value: "fresh", primary: false }
+    ]
+  });
+  if (choice === "fresh") {
+    clearFittingDraft();
+    return false;
+  }
+  if (choice !== "continue") return false; // closed some other way: keep the draft for next time
+  await restoreFittingDraft(draft);
+  return true;
+}
+
+async function restoreFittingDraft(d) {
+  const customer = d.customerId ? await db.customers.get(d.customerId) : null;
+  const linkParent = d.linkParentId ? await db.customers.get(d.linkParentId) : null;
+  const addingToClient = d.mode === "addToClient" && customer && !customer.deletedAt;
+
+  await openNewEntry({
+    prefillCustomer: addingToClient ? customer : null,
+    linkToCustomer: !addingToClient ? linkParent : null
+  });
+  fittingDraftSuppressed = true; // don't overwrite the draft while we refill the form
+
+  const f = d.fields || {};
+  if (!addingToClient || d.detailsExpanded) {
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+    setVal("firstName", f.firstName);
+    setVal("lastName", f.lastName);
+    setPhoneFieldValue(document.getElementById("phone"), f.phone || "");
+    setVal("preferredName", f.preferredName);
+    setVal("clientGender", f.gender);
+    setVal("clientAge", f.age);
+    setVal("email", f.email);
+    setVal("zipCode", f.zipCode);
+    setVal("address", f.address);
+    setVal("linkRelationType", f.linkRelation);
+    const linkSel = document.getElementById("linkExistingCustomerSelect");
+    if (linkSel && f.linkCustomerId && !linkParent) linkSel.value = f.linkCustomerId;
+    const copyChk = document.getElementById("copyFamilyContactCheck");
+    if (copyChk && linkParent) copyChk.checked = Boolean(f.copyFamilyContact);
+    document.getElementById("zipCode")._pinCheck?.();
+    if (typeof refreshClientCardInitials === "function") refreshClientCardInitials();
+  }
+  if (addingToClient && d.detailsExpanded) expandFittingClientDetails();
+
+  if (!addingToClient && d.photo) {
+    newClientPhotoDataUrl = d.photo;
+    renderPhotoCardState("newClientPhotoCard", "newClientPhotoImg", "newClientPhotoInitials",
+      "removeNewClientPhotoBtn", d.photo, getClientInitials({ firstName: f.firstName, lastName: f.lastName }));
+  }
+
+  stagedFittingRecords = d.staged || {};
+  currentUnit = d.currentUnit || currentUnit;
+  await refreshGarmentCardBadges(addingToClient ? customer.id : null, null);
+  renderStagedFittingsSummary();
+  updateMeasurementLock();
+
+  // Re-open the garment pop-up that was open, with what had been typed.
+  const p = d.popup;
+  if (p && p.type === "standard" && p.garment) {
+    await selectGarment(p.garment, {}, false);
+    const form = document.getElementById("popupStandardFittingForm");
+    if (form) {
+      const shownUnit = form.querySelector(".unit-btn.active")?.dataset.unit || currentUnit;
+      if (p.unit && p.unit !== shownUnit) {
+        currentUnit = shownUnit;
+        setMeasurementUnit(p.unit, "#popupStandardFittingForm");
+      }
+      form.querySelectorAll(".measure-cell[data-field]").forEach(cell => {
+        const inp = cell.querySelector("input[data-input='true'], select[data-input='true']");
+        if (inp) inp.value = p.values[cell.dataset.field] ?? "";
+      });
+      updateSheetFilledCounter("#popupStandardFittingForm");
+      const notesEl = document.getElementById("popupGarmentNotes");
+      if (notesEl && p.notes !== undefined) notesEl.value = p.notes;
+    }
+  } else if (p && p.type === "custom") {
+    await selectGarment("Custom", {}, false);
+    const titleEl = document.getElementById("popupCustomTitle");
+    const list = document.getElementById("popupCustomRowsList");
+    if (titleEl) titleEl.value = p.title || "";
+    if (list) {
+      list.innerHTML = "";
+      [...(p.rows || []), { name: "", value: "" }].forEach(r => addCustomFieldRow(r.name, r.value, "popupCustomRowsList"));
+      updateCustomFieldCounter("popupCustomRowsList", "popupCustomFieldCounter");
+    }
+    const notesEl = document.getElementById("popupGarmentNotes");
+    if (notesEl && p.notes !== undefined) notesEl.value = p.notes;
+  }
+
+  fittingDraftSuppressed = false;
+  saveFittingDraftNow();
+}
+
+// Entry point for "New fitting" buttons: offer an unfinished draft first.
+async function startNewFitting() {
+  if (await offerFittingDraftRestore()) return;
+  await openNewEntry();
+}
+
+async function leaveFittingView() {
+  if (fittingReturnsToClient()) {
+    await jumpToCustomer(fittingViewContext.customer.id);
+  } else {
+    await switchView("hubView");
+  }
+}
+
 async function openNewEntry(options = {}) {
   const {
     prefillCustomer = null,
@@ -2185,8 +3128,13 @@ async function openNewEntry(options = {}) {
   } = options || {};
 
   pendingCautionBypassKey = "";
+  pendingEmptyBypassKey = "";
+  stagedFittingRecords = {};
   clearAllHighlights();
   document.getElementById("fittingForm").reset();
+  setPhoneFieldValue(document.getElementById("phone"), "");
+  delete document.getElementById("address").dataset.autoSuffix;
+  if (typeof invalidateClientSuggestCache === "function") invalidateClientSuggestCache();
   document.getElementById("selectedGarment").value = "";
   document.getElementById("dynamicSheetWrap").innerHTML = "";
   document.querySelectorAll(".garment-option").forEach(el => {
@@ -2225,7 +3173,9 @@ async function openNewEntry(options = {}) {
   if (prefillCustomer) {
     document.getElementById("firstName").value = prefillCustomer.firstName || "";
     document.getElementById("lastName").value = prefillCustomer.lastName || "";
-    document.getElementById("phone").value = prefillCustomer.phone || "";
+    setPhoneFieldValue(document.getElementById("phone"), prefillCustomer.phone || "");
+    document.getElementById("clientGender").value = GENDER_VALUES.includes(prefillCustomer.gender) ? prefillCustomer.gender : "";
+    document.getElementById("clientAge").value = ageFromBirthYear(prefillCustomer.birthYear);
     document.getElementById("preferredName").value = prefillCustomer.preferredName || "";
     document.getElementById("email").value = prefillCustomer.email || "";
     document.getElementById("address").value = prefillCustomer.address || "";
@@ -2254,43 +3204,57 @@ async function openNewEntry(options = {}) {
     }
   }
 
-  await refreshGarmentCardBadges(prefillCustomer ? prefillCustomer.id : null, existingMeasurement);
+  document.getElementById("zipCode")._pinCheck?.();
 
-  if (existingMeasurement) {
-    currentUnit = existingMeasurement.unit || "in";
-    document.getElementById("formHeading").textContent =
-      `${garmentName(existingMeasurement.garmentType)} — ${prefillCustomer ? `${prefillCustomer.firstName} ${prefillCustomer.lastName}` : ""}`;
-    document.getElementById("formSubheading").textContent =
-      `${t("lastEditedLabel")}: ${formatDateTime(existingMeasurement.updatedAt || existingMeasurement.createdAt)}`;
-
-    if (existingMeasurement.isCustomRecord || existingMeasurement.garmentType === "Custom") {
-      const rows = Object.entries(existingMeasurement.values || {}).map(([name, value]) => ({ name, value }));
-      selectGarment("Custom", {
-        title: existingMeasurement.customTitle || garmentName("Custom"),
-        rows
-      }, false);
-    } else {
-      selectGarment(existingMeasurement.garmentType, existingMeasurement.values || {}, false);
-    }
-  } else if (editCustomerOnly && prefillCustomer) {
-    document.getElementById("formHeading").textContent =
-      `${t("editProfile")} — ${prefillCustomer.firstName} ${prefillCustomer.lastName}`;
-    document.getElementById("formSubheading").textContent =
-      `${t("lastEditedLabel")}: ${formatDateTime(prefillCustomer.updatedAt)}`;
-    if (forcedGarment) {
-      selectGarment(forcedGarment, {}, false);
-    }
-  } else {
-    document.getElementById("formHeading").textContent = prefillCustomer
-      ? `${prefillCustomer.firstName} ${prefillCustomer.lastName}`
-      : t("newFittingCardTitle");
-    document.getElementById("formSubheading").textContent = t("formSubheading");
-    if (forcedGarment) {
-      selectGarment(forcedGarment, {}, false);
-    }
+  // "Last updated" only means something for a client that already exists.
+  const updatedField = document.querySelector("#newView .ff-updated");
+  if (updatedField) {
+    updatedField.hidden = !prefillCustomer;
+    updatedField.parentElement.classList.toggle("no-updated", !prefillCustomer);
   }
 
+  await refreshGarmentCardBadges(prefillCustomer ? prefillCustomer.id : null, existingMeasurement);
+  renderStagedFittingsSummary();
+
+  if (existingMeasurement) currentUnit = existingMeasurement.unit || "in";
+
+  fittingViewContext = {
+    mode: existingMeasurement
+      ? "editMeasurement"
+      : (editCustomerOnly && prefillCustomer)
+        ? "editProfile"
+        : prefillCustomer
+          ? "addToClient"
+          : "new",
+    customer: prefillCustomer,
+    measurement: existingMeasurement
+  };
+  document.getElementById("newView")
+    .classList.toggle("is-adding-to-client", fittingViewContext.mode === "addToClient");
+
+  fittingViewContext.forced = Boolean(forcedGarment);
+
   await switchView("newView");
+  renderFittingHeader();
+
+  if (existingMeasurement) {
+    const parsedExistingValues = parseMeasurementMap(existingMeasurement.values);
+    if (existingMeasurement.isCustomRecord || existingMeasurement.garmentType === "Custom") {
+      const rows = Object.entries(parsedExistingValues).map(([name, value]) => ({ name, value }));
+      await selectGarment("Custom", {
+        title: existingMeasurement.customTitle || garmentName("Custom"),
+        rows,
+        unit: existingMeasurement.unit || "in",
+        notes: existingMeasurement.notes || ""
+      }, false);
+    } else {
+      await selectGarment(existingMeasurement.garmentType,
+        { ...parsedExistingValues, __notes: existingMeasurement.notes || "" }, false);
+    }
+  } else if (forcedGarment) {
+    await selectGarment(forcedGarment, {}, false);
+  }
+  fittingDraftSuppressed = false;
 }
 
 async function refreshGarmentCardBadges(customerId, currentEditingMeasurement = null) {
@@ -2303,28 +3267,127 @@ async function refreshGarmentCardBadges(customerId, currentEditingMeasurement = 
     const badge = document.getElementById(`badge-${type}`);
     if (!card || !badge) return;
 
+    const isStaged = Boolean(stagedFittingRecords[type]);
+    card.classList.toggle("selected", isStaged);
+
     if (type === "Custom") {
-      badge.textContent = t("badgeCustomSheet");
+      badge.textContent = isStaged ? t("badgeReadyInSheet") : t("badgeCustomSheet");
       return;
     }
 
     const match = existingSheets.find(m => m.garmentType === type);
     const isEditingThisOne = currentEditingMeasurement && match && currentEditingMeasurement.id === match.id;
-    if (match && !isEditingThisOne) {
+    if (isStaged) {
+      card.classList.remove("locked-existing");
+      badge.textContent = t("badgeReadyInSheet");
+    } else if (match && !isEditingThisOne) {
       card.classList.add("locked-existing");
       badge.textContent = t("badgeAlreadySaved");
     } else {
+      card.classList.remove("locked-existing");
       badge.textContent = t("badgeOnePerClient");
     }
   });
 }
 
+function getClientDraftNameForPopup() {
+  const fn = (document.getElementById("firstName")?.value || "").trim();
+  const ln = (document.getElementById("lastName")?.value || "").trim();
+  const full = `${fn} ${ln}`.trim();
+  return full || t("newFittingCardTitle");
+}
+
+function renderStagedFittingsSummary() {
+  const wrap = document.getElementById("dynamicSheetWrap");
+  if (!wrap) return;
+
+  const entries = Object.values(stagedFittingRecords);
+  if (entries.length === 0) {
+    wrap.innerHTML = "";
+    return;
+  }
+
+  wrap.innerHTML = `
+    <div class="atelier-sheet">
+      <div class="atelier-sheet-head">
+        <div>
+          <h3>${escapeHtml(t("stepGarment"))}</h3>
+          <span class="atelier-sheet-sub">${escapeHtml(t("formSubheading"))}</span>
+        </div>
+        <span class="sheet-count-pill tabular-nums">${entries.length} ${escapeHtml(t("statFittings"))}</span>
+      </div>
+      <div class="spec-tags">
+        ${entries.map(rec => {
+          const titleText = rec.garmentType === "Custom"
+            ? `${garmentName("Custom")}${rec.customTitle ? ` — ${rec.customTitle}` : ""}`
+            : garmentName(rec.garmentType);
+          const count = Object.keys(rec.values || {}).length;
+          return `
+            <div class="spec-tag" style="flex-direction:column; align-items:stretch; gap:10px; padding:14px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong style="color:var(--ink); font-size:0.95rem;">${escapeHtml(titleText)}</strong>
+                <span class="client-mini-pref tabular-nums">${count} ${escapeHtml(t("sheetMeasureCount", { n: count }))}</span>
+              </div>
+              <div style="display:flex; gap:8px; justify-content:flex-end;">
+                <button type="button" class="icon-btn" style="padding:6px 12px; font-size:0.78rem;" onclick="selectGarment('${escapeJsSingle(rec.garmentType)}', {}, false)">
+                  ${escapeHtml(t("editRecord"))}
+                </button>
+                <button type="button" class="remove-row-btn" style="padding:6px 10px; font-size:0.78rem;" onclick="removeStagedFitting('${escapeJsSingle(rec.garmentType)}')">
+                  ${escapeHtml(t("btnRemoveRow"))}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+async function removeStagedFitting(garmentType) {
+  delete stagedFittingRecords[garmentType];
+  if (document.getElementById("selectedGarment")?.value === garmentType) {
+    document.getElementById("selectedGarment").value = "";
+  }
+  await refreshGarmentCardBadges(editingCustomerId, null);
+  renderStagedFittingsSummary();
+  scheduleFittingDraftSave();
+}
+
+// Age is entered in years but stored as a birth year, so it stays correct over time.
+function ageFromBirthYear(birthYear) {
+  const y = Number(birthYear);
+  if (!Number.isInteger(y) || y < 1900) return "";
+  const age = new Date().getFullYear() - y;
+  return age >= 0 && age <= 120 ? age : "";
+}
+// Returns { birthYear } (null when blank) or { error } for an impossible age.
+function birthYearFromAgeInput(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return { birthYear: null };
+  const age = Number(s);
+  if (!Number.isInteger(age) || age < 1 || age > 120) return { error: true };
+  return { birthYear: new Date().getFullYear() - age };
+}
+const GENDER_VALUES = ["female", "male", "other"];
+function genderLabel(g) {
+  return g === "female" ? t("genderFemale") : g === "male" ? t("genderMale") : g === "other" ? t("genderOther") : "";
+}
+
+// Notes box shown under every garment's measurements (pop-ups and edit screens).
+function garmentNotesFieldHtml(id, value) {
+  return `
+    <div class="floating-field garment-notes-field">
+      <label for="${id}">${escapeHtml(t("garmentNotesLabel"))}</label>
+      <textarea id="${id}" class="lux-input" rows="2" maxlength="1000" placeholder="${escapeHtml(t("garmentNotesPh"))}">${escapeHtml(value || "")}</textarea>
+    </div>`;
+}
+const readNotesField = id => (document.getElementById(id)?.value || "").trim();
+
+// ================= POPUP SHEET FOR CHOOSING A FITTING OPTION =================
 async function selectGarment(garment, presetData = {}, checkExistingDuplicate = true) {
   if (checkExistingDuplicate && garment !== "Custom" && editingCustomerId && !editingMeasurementId) {
-    const existingForType = await db.measurements
-      .where("customerId").equals(editingCustomerId)
-      .filter(m => m.garmentType === garment)
-      .first();
+    const existingForType = await findLatestMeasurementForType(editingCustomerId, garment);
 
     if (existingForType) {
       await showDialog({
@@ -2338,156 +3401,500 @@ async function selectGarment(garment, presetData = {}, checkExistingDuplicate = 
       editingMeasurementId = existingForType.id;
       editingIsCustomRecord = false;
       await refreshGarmentCardBadges(editingCustomerId, existingForType);
-      selectGarment(garment, existingForType.values || {}, false);
-      return;
+      return selectGarment(garment, { ...parseMeasurementMap(existingForType.values), __notes: existingForType.notes || "" }, false);
     }
   }
 
   document.getElementById("selectedGarment").value = garment;
-  document.querySelectorAll(".garment-option").forEach(card => {
-    card.classList.toggle("selected", card.dataset.garment === garment);
-  });
+  const clientLabel = getClientDraftNameForPopup();
+  const stagedExisting = stagedFittingRecords[garment];
+  const popupUnit = stagedExisting?.unit || (typeof presetData === "object" && presetData?.unit) || currentUnit || "in";
 
   if (garment === "Custom") {
-    const title = typeof presetData === "object" && presetData.title ? presetData.title : "";
-    const rows = Array.isArray(presetData)
+    const title = stagedExisting?.customTitle || (typeof presetData === "object" && presetData?.title) || "";
+    const rowsFromPreset = Array.isArray(presetData)
       ? presetData
-      : (Array.isArray(presetData.rows) ? presetData.rows : []);
-    renderCustomSheet(title, rows);
+      : (Array.isArray(presetData?.rows) ? presetData.rows : []);
+    const stagedRows = stagedExisting?.values
+      ? Object.entries(parseMeasurementMap(stagedExisting.values)).map(([name, value]) => ({ name, value }))
+      : rowsFromPreset;
+    const initialRows = stagedRows.length > 0
+      ? [...stagedRows, { name: "", value: "" }]
+      : [{ name: fieldLabel("Full Length"), value: "" }, { name: fieldLabel("Front Neck"), value: "" }, { name: "", value: "" }];
+
+    openEditEntityModal({
+      badgeText: garmentName("Custom"),
+      title: `${garmentName("Custom")} — ${clientLabel}`,
+      subtitle: t("customSheetSub"),
+      bodyHtml: `
+        <form id="popupCustomFittingForm" onsubmit="savePopupCustomFitting(event)">
+          <div class="floating-field" style="margin-bottom:14px;">
+            <label for="popupCustomTitle">${escapeHtml(fieldLabel("Custom Title"))}</label>
+            <input
+              type="text"
+              id="popupCustomTitle"
+              class="lux-input"
+              value="${escapeHtml(title)}"
+              placeholder="e.g., Anarkali / Bridal Blouse Extra Measures"
+              oninput="clearFieldHighlight(this); pendingEmptyBypassKey = '';"
+            />
+          </div>
+
+          <div class="custom-builder-toolbar">
+            <div class="preset-chips">
+              ${CUSTOM_PRESET_FIELDS.map(pf => `
+                <button type="button" class="preset-chip" onclick="addPresetCustomField('${escapeHtml(pf)}', 'popupCustomRowsList')">
+                  + ${escapeHtml(fieldLabel(pf))}
+                </button>
+              `).join("")}
+            </div>
+            <span class="sheet-count-pill tabular-nums" id="popupCustomFieldCounter"></span>
+          </div>
+
+          <div class="custom-rows-list" id="popupCustomRowsList" style="margin-bottom:20px;"></div>
+
+          ${garmentNotesFieldHtml("popupGarmentNotes", stagedExisting?.notes ?? (presetData && !Array.isArray(presetData) && presetData.notes) ?? "")}
+
+          <div class="modal-actions">
+            <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnCancel"))}</button>
+            <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnSavePopupRecord"))}</button>
+          </div>
+        </form>
+      `
+    });
+
+    initialRows.forEach(r => addCustomFieldRow(r.name, r.value, "popupCustomRowsList"));
+    updateCustomFieldCounter("popupCustomRowsList", "popupCustomFieldCounter");
     return;
   }
 
   const fields = GARMENT_TEMPLATES[garment] || [];
-  const wrap = document.getElementById("dynamicSheetWrap");
+  const dataSource = stagedExisting?.values
+    ? parseMeasurementMap(stagedExisting.values)
+    : (typeof presetData === "object" && !Array.isArray(presetData) ? parseMeasurementMap(presetData) : {});
 
-  wrap.innerHTML = `
-    <div class="atelier-sheet">
-      <div class="atelier-sheet-head">
-        <div>
-          <h3>${escapeHtml(t("sheetHeading", { garment: garmentName(garment) }))}</h3>
-          <span class="atelier-sheet-sub">${escapeHtml(t("sheetSub"))}</span>
-        </div>
-        <div class="sheet-head-controls">
-          <span class="sheet-count-pill tabular-nums" id="sheetFilledCounter"></span>
+  openEditEntityModal({
+    badgeText: garmentName(garment),
+    title: `${garmentName(garment)} — ${clientLabel}`,
+    subtitle: t("sheetSub"),
+    bodyHtml: `
+      <form id="popupStandardFittingForm" onsubmit="savePopupStandardFitting(event, '${escapeJsSingle(garment)}', '${escapeJsSingle(popupUnit)}')">
+        <div class="sheet-head-controls" style="justify-content:space-between; margin-bottom:16px;">
+          <span class="sheet-count-pill tabular-nums" id="sheetFilledCounter">0/${fields.length} ${escapeHtml(t("sheetMeasureCount", { n: fields.length }))}</span>
           <div class="unit-toggle" role="group" aria-label="Measurement Unit">
-            <button type="button" class="unit-btn ${currentUnit === "in" ? "active" : ""}" data-unit="in" onclick="setMeasurementUnit('in')">Inches (in)</button>
-            <button type="button" class="unit-btn ${currentUnit === "cm" ? "active" : ""}" data-unit="cm" onclick="setMeasurementUnit('cm')">Centimeters (cm)</button>
+            <button type="button" class="unit-btn ${popupUnit === "in" ? "active" : ""}" data-unit="in" onclick="setMeasurementUnit('in', '#popupStandardFittingForm')">Inches (in)</button>
+            <button type="button" class="unit-btn ${popupUnit === "cm" ? "active" : ""}" data-unit="cm" onclick="setMeasurementUnit('cm', '#popupStandardFittingForm')">Centimeters (cm)</button>
           </div>
         </div>
-      </div>
-      <div class="measure-grid">
-        ${fields.map((f, i) => {
-          const presetVal = presetData[f] !== undefined ? presetData[f] : "";
-          const minVal = getMinThresholdForField(f, currentUnit);
-          const displayField = fieldLabel(f);
 
-          if (f === "Pant Style") {
+        <div class="measure-grid" style="margin-bottom:20px;">
+          ${fields.map((f, i) => {
+            const resolvedVal = resolveMeasurementValue(dataSource, f);
+            const presetVal = resolvedVal !== undefined ? resolvedVal : "";
+            const minVal = getMinThresholdForField(f, popupUnit);
+            const displayField = fieldLabel(f);
+
+            if (f === "Pant Style") {
+              return `
+                <div class="measure-cell" data-field="${escapeHtml(f)}">
+                  <label for="pmf_${i}">${escapeHtml(displayField)}</label>
+                  <select
+                    data-input="true"
+                    id="pmf_${i}"
+                    class="lux-input"
+                    style="padding:8px 10px; font-size:0.95rem;"
+                    onchange="clearFieldHighlight(this); pendingEmptyBypassKey = ''; updateSheetFilledCounter('#popupStandardFittingForm');"
+                  >
+                    <option value="" ${presetVal === "" ? "selected" : ""}>— Select —</option>
+                    <option value="Dress" ${presetVal === "Dress" ? "selected" : ""}>Dress</option>
+                    <option value="Gare" ${presetVal === "Gare" ? "selected" : ""}>Gare</option>
+                    <option value="Loose" ${presetVal === "Loose" ? "selected" : ""}>Loose</option>
+                  </select>
+                  <div class="measure-min-hint">${escapeHtml(t("reqFieldHint"))}</div>
+                </div>
+              `;
+            }
+
             return `
               <div class="measure-cell" data-field="${escapeHtml(f)}">
-                <label for="mf_${i}">${escapeHtml(displayField)} *</label>
-                <select
-                  data-input="true"
-                  id="mf_${i}"
-                  class="lux-input"
-                  style="padding:8px 10px; font-size:0.95rem;"
-                  onchange="clearFieldHighlight(this); updateSheetFilledCounter();"
-                >
-                  <option value="" ${presetVal === "" ? "selected" : ""}>— Select —</option>
-                  <option value="Dress" ${presetVal === "Dress" ? "selected" : ""}>Dress</option>
-                  <option value="Gore" ${presetVal === "Gore" ? "selected" : ""}>Gore</option>
-                  <option value="Loose" ${presetVal === "Loose" ? "selected" : ""}>Loose</option>
-                </select>
-                <div class="measure-min-hint">${escapeHtml(t("reqFieldHint"))}</div>
+                <label for="pmf_${i}">${escapeHtml(displayField)}</label>
+                <div class="measure-input-row">
+                  <input
+                    type="text"
+                    data-input="true"
+                    inputmode="decimal"
+                    id="pmf_${i}"
+                    class="tabular-nums"
+                    value="${escapeHtml(presetVal)}"
+                    placeholder="0.0"
+                    oninput="sanitizeDecimalInput(this, '#popupStandardFittingForm')"
+                  />
+                  <span class="unit-suffix">${popupUnit}</span>
+                </div>
+                <div class="measure-min-hint tabular-nums">
+                  ${escapeHtml(typeof minVal === "number"
+                    ? t("minHint", { min: minVal, unit: popupUnit })
+                    : t("reqFieldHint"))}
+                </div>
               </div>
             `;
-          }
+          }).join("")}
+        </div>
 
-          return `
-            <div class="measure-cell" data-field="${escapeHtml(f)}">
-              <label for="mf_${i}">${escapeHtml(displayField)} *</label>
-              <div class="measure-input-row">
-                <input
-                  type="text"
-                  data-input="true"
-                  inputmode="decimal"
-                  id="mf_${i}"
-                  class="tabular-nums"
-                  value="${escapeHtml(presetVal)}"
-                  placeholder="0.0"
-                  oninput="sanitizeDecimalInput(this)"
-                />
-                <span class="unit-suffix">${currentUnit}</span>
-              </div>
-              <div class="measure-min-hint tabular-nums">
-                ${escapeHtml(typeof minVal === "number"
-                  ? t("minHint", { min: minVal, unit: currentUnit })
-                  : t("reqFieldHint"))}
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    </div>
-  `;
+        ${garmentNotesFieldHtml("popupGarmentNotes", stagedExisting?.notes ?? (presetData && presetData.__notes) ?? "")}
 
-  updateSheetFilledCounter();
+        <div class="modal-actions">
+          <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnCancel"))}</button>
+          <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnSavePopupRecord"))}</button>
+        </div>
+      </form>
+    `
+  });
+
+  updateSheetFilledCounter("#popupStandardFittingForm");
 }
 
-async function findPotentialDuplicateCustomer(firstName, lastName, phone, ignoreCustomerId = null) {
-  const normFirst = String(firstName || "").trim().toLowerCase();
-  const normLast = String(lastName || "").trim().toLowerCase();
-  const normPhone = String(phone || "").replace(/\D+/g, "");
+async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
+  e.preventDefault();
+  const activeUnitBtn = document.querySelector("#popupStandardFittingForm .unit-btn.active");
+  const chosenUnit = activeUnitBtn?.dataset.unit || fallbackUnit || currentUnit;
+  currentUnit = chosenUnit;
 
+  const cells = Array.from(document.querySelectorAll("#popupStandardFittingForm .measure-cell[data-field]"));
+  const values = {};
+  const emptyFields = [];
+  const invalidFields = [];
+  const lowValueCautions = [];
+
+  for (const cell of cells) {
+    const fieldName = cell.dataset.field;
+    const inp = cell.querySelector("input[data-input='true'], select[data-input='true']");
+    const rawStr = (inp ? inp.value : "").trim();
+
+    if (!rawStr) {
+      emptyFields.push(fieldLabel(fieldName));
+      continue;
+    }
+
+    if (fieldName === "Pant Style") {
+      values[fieldName] = rawStr;
+      continue;
+    }
+
+    const numVal = Number(rawStr);
+    if (!Number.isFinite(numVal) || numVal < 0) {
+      cell.classList.add("field-error");
+      invalidFields.push(`${garmentName(garmentType)}: ${fieldLabel(fieldName)}`);
+      continue;
+    }
+
+    if (numVal > 0) {
+      values[fieldName] = numVal;
+
+      const minLimit = getMinThresholdForField(fieldName, chosenUnit);
+      if (typeof minLimit === "number" && numVal < minLimit) {
+        cell.classList.add("field-caution");
+        lowValueCautions.push({
+          fieldName: fieldLabel(fieldName),
+          entered: `${numVal} ${chosenUnit}`,
+          minRecommended: `${minLimit} ${chosenUnit}`
+        });
+      }
+    } else {
+      emptyFields.push(fieldLabel(fieldName));
+    }
+  }
+
+  if (invalidFields.length > 0) {
+    await showDialog({
+      title: t("missingFieldsTitle"),
+      bodyHtml: `<ul>${invalidFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`,
+      badgeType: "err"
+    });
+    return;
+  }
+
+  if (emptyFields.length > 0) {
+    const emptySig = `${garmentType}:${JSON.stringify(values)}:${emptyFields.join("|")}`;
+    if (pendingEmptyBypassKey !== emptySig) {
+      const confirmEmpty = await showDialog({
+        title: t("emptyMeasurementsTitle"),
+        bodyHtml: `
+          <p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>
+          <ul>${emptyFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>
+        `,
+        badgeType: "warn",
+        buttons: [
+          { label: t("btnConfirmEmptySave"), value: true, primary: true },
+          { label: t("btnNoCancel"), value: false, primary: false }
+        ]
+      });
+      if (!confirmEmpty) return;
+      pendingEmptyBypassKey = emptySig;
+    }
+  }
+
+  const cautionSignature = `${garmentType}:${lowValueCautions.map(c => `${c.fieldName}=${c.entered}`).join("|")}`;
+  if (lowValueCautions.length > 0 && pendingCautionBypassKey !== cautionSignature) {
+    const proceed = await showDialog({
+      title: t("cautionTitle"),
+      bodyHtml: `
+        <p>${escapeHtml(t("cautionBody"))}</p>
+        <ul>
+          ${lowValueCautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}
+        </ul>
+      `,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnConfirmSave"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!proceed) return;
+    pendingCautionBypassKey = cautionSignature;
+  }
+
+  pendingCautionBypassKey = "";
+  pendingEmptyBypassKey = "";
+  stagedFittingRecords[garmentType] = {
+    garmentType,
+    customTitle: "",
+    unit: chosenUnit,
+    values,
+    notes: readNotesField("popupGarmentNotes"),
+    emptyCount: emptyFields.length
+  };
+  document.getElementById("selectedGarment").value = garmentType;
+  closeEditEntityModal();
+  await refreshGarmentCardBadges(editingCustomerId, null);
+  renderStagedFittingsSummary();
+  scheduleFittingDraftSave();
+}
+
+async function savePopupCustomFitting(e) {
+  e.preventDefault();
+  const titleInput = document.getElementById("popupCustomTitle");
+  const customTitle = (titleInput?.value || "").trim();
+  const invalidFields = [];
+
+  const rowEls = Array.from(document.querySelectorAll("#popupCustomRowsList .custom-row"));
+  const nonEmptyRows = rowEls.filter(rowEl => {
+    const n = (rowEl.querySelector(".custom-field-name")?.value || "").trim();
+    const v = (rowEl.querySelector(".custom-field-value")?.value || "").trim();
+    return n.length > 0 || v.length > 0;
+  });
+
+  if (nonEmptyRows.length > 0 && !customTitle) {
+    titleInput?.classList.add("field-error");
+    invalidFields.push(`${t("garmentCustom")}: ${fieldLabel("Custom Title")}`);
+  }
+
+  const values = {};
+  const seenKeys = new Set();
+  const emptyFieldLabels = [];
+
+  for (let idx = 0; idx < nonEmptyRows.length; idx++) {
+    const rowEl = nonEmptyRows[idx];
+    const nameInp = rowEl.querySelector(".custom-field-name");
+    const valInp = rowEl.querySelector(".custom-field-value");
+    const fName = (nameInp?.value || "").trim();
+    const fVal = (valInp?.value || "").trim();
+
+    if (!fName && !fVal) continue;
+
+    if (!fName) {
+      rowEl.classList.add("field-error");
+      invalidFields.push(`${t("garmentCustom")} #${idx + 1} (${t("phCustomFieldName")})`);
+      continue;
+    }
+
+    const normKey = normalizeCustomFieldKey(fName);
+    if (seenKeys.has(normKey)) {
+      rowEl.classList.add("field-error");
+      await showDialog({
+        title: t("duplicateFieldTitle"),
+        bodyHtml: `<p>${escapeHtml(t("duplicateFieldBody", { field: fName }))}</p>`,
+        badgeType: "err"
+      });
+      return;
+    }
+    seenKeys.add(normKey);
+
+    if (!fVal) {
+      emptyFieldLabels.push(fName);
+      continue;
+    }
+
+    const numVal = Number(fVal);
+    if (!Number.isFinite(numVal) || numVal <= 0) {
+      rowEl.classList.add("field-error");
+      invalidFields.push(`${t("garmentCustom")}: ${fName}`);
+      continue;
+    }
+
+    values[fName] = numVal;
+  }
+
+  if (invalidFields.length > 0) {
+    await showDialog({
+      title: t("missingFieldsTitle"),
+      bodyHtml: `<ul>${invalidFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`,
+      badgeType: "err"
+    });
+    return;
+  }
+
+  const hasNoValues = Object.keys(values).length === 0;
+  if (emptyFieldLabels.length > 0 || hasNoValues) {
+    const summaryText = hasNoValues
+      ? (customTitle || garmentName("Custom"))
+      : emptyFieldLabels.join(", ");
+    const emptySig = `Custom:${customTitle}:${JSON.stringify(values)}:${summaryText}`;
+    if (pendingEmptyBypassKey !== emptySig) {
+      const confirmEmpty = await showDialog({
+        title: t("emptyMeasurementsTitle"),
+        bodyHtml: `
+          <p>${escapeHtml(t("emptyMeasurementsBody", { summary: summaryText }))}</p>
+          ${emptyFieldLabels.length > 0 ? `<ul>${emptyFieldLabels.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>` : ""}
+        `,
+        badgeType: "warn",
+        buttons: [
+          { label: t("btnConfirmEmptySave"), value: true, primary: true },
+          { label: t("btnNoCancel"), value: false, primary: false }
+        ]
+      });
+      if (!confirmEmpty) return;
+      pendingEmptyBypassKey = emptySig;
+    }
+  }
+
+  pendingEmptyBypassKey = "";
+  stagedFittingRecords["Custom"] = {
+    garmentType: "Custom",
+    customTitle: customTitle || garmentName("Custom"),
+    unit: currentUnit,
+    values,
+    notes: readNotesField("popupGarmentNotes"),
+    emptyCount: emptyFieldLabels.length + (hasNoValues ? 1 : 0)
+  };
+  document.getElementById("selectedGarment").value = "Custom";
+  closeEditEntityModal();
+  await refreshGarmentCardBadges(editingCustomerId, null);
+  renderStagedFittingsSummary();
+  scheduleFittingDraftSave();
+}
+
+// Looks for an existing client that matches what was typed, and says how strongly:
+//   "exact"   — same name AND same phone        → almost certainly the same person
+//   "name"    — same name, different phone      → maybe the same person, maybe not
+//   "contact" — different name, same phone/email → often a family member (or a typo)
+// When the user is already linking the new client to a relative, shared phone/email
+// is expected, so "contact" matches are skipped.
+async function findPotentialDuplicateCustomer(firstName, lastName, phone, email = "", ignoreCustomerId = null, opts = {}) {
+  const norm = v => String(v || "").trim().toLowerCase();
+  const normFirst = norm(firstName);
+  const normLast = norm(lastName);
+  const normPhone = phoneKey(phone);
+  const normEmail = norm(email);
+  const skipContact = Boolean(opts.skipContactMatches);
+
+  let best = null;
+  const rank = { exact: 3, name: 2, contact: 1 };
   const active = await getActiveCustomers();
   for (const c of active) {
     if (ignoreCustomerId && c.id === ignoreCustomerId) continue;
-    const cFirst = String(c.firstName || "").trim().toLowerCase();
-    const cLast = String(c.lastName || "").trim().toLowerCase();
-    const cPhone = String(c.phone || "").replace(/\D+/g, "");
+    const nameMatches = Boolean(normFirst && normLast && norm(c.firstName) === normFirst && norm(c.lastName) === normLast);
+    const phoneMatches = Boolean(normPhone.length >= 6 && phoneKey(c.phone) === normPhone);
+    const emailMatches = Boolean(normEmail && norm(c.email) === normEmail);
 
-    const nameMatches = Boolean(normFirst && normLast && cFirst === normFirst && cLast === normLast);
-    const isLinkingFamily = Boolean(presetLinkParentCustomer || document.getElementById("linkExistingCustomerSelect")?.value);
-    const phoneMatches = !isLinkingFamily && Boolean(normPhone.length >= 6 && cPhone === normPhone);
-
-    if (nameMatches || phoneMatches) {
-      const sheets = await getAllRecordsForCustomer(c.id);
-      return { customer: c, sheets, nameMatches, phoneMatches };
-    }
+    let kind = null;
+    if (nameMatches && phoneMatches) kind = "exact";
+    else if (nameMatches) kind = "name";
+    else if ((phoneMatches || emailMatches) && !skipContact) kind = "contact";
+    if (!kind) continue;
+    if (!best || rank[kind] > rank[best.kind]) best = { customer: c, kind, nameMatches, phoneMatches, emailMatches };
+    if (kind === "exact") break;
   }
-  return null;
+  return best;
 }
 
-async function showDuplicateCustomerDialog(dupInfo) {
-  const c = dupInfo.customer;
-  const reasons = [];
-  if (dupInfo.nameMatches) reasons.push(t("lblFirstName") + " & " + t("lblLastName"));
-  if (dupInfo.phoneMatches) reasons.push(t("lblPhone"));
+function duplicateCardHtml(c) {
+  return `
+    <div style="margin-top:12px; padding:14px; background:var(--bg-blush); border:1px solid var(--border); border-radius:12px;">
+      <div><strong>${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}</strong> ${c.preferredName ? `(${escapeHtml(c.preferredName)})` : ""}</div>
+      <div class="tabular-nums">${escapeHtml(c.phone || "")}${c.email ? ` · ${escapeHtml(c.email)}` : ""}</div>
+      <div class="timestamp-tag">${escapeHtml(t("lastEditedLabel"))}: ${escapeHtml(formatDateTime(c.updatedAt))}</div>
+    </div>`;
+}
 
+async function openExistingClient(c) {
+  activeCustomerId = c.id;
+  await jumpToCustomer(c.id);
+}
+
+// Asks the user what to do about a match. Returns:
+//   { action: "stop" }                        — don't save (opened existing / going back)
+//   { action: "proceed" }                     — save as a separate client
+//   { action: "link", relation }              — save, linked to dup.customer as family
+async function resolveDuplicateBeforeSave(dup, { newName = "", allowFamilyLink = false } = {}) {
+  const c = dup.customer;
+  const existingName = `${c.firstName || ""} ${c.lastName || ""}`.trim();
+
+  if (dup.kind === "exact") {
+    const choice = await showDialog({
+      title: t("dupExactTitle"),
+      bodyHtml: `<p>${escapeHtml(t("dupExactBody"))}</p>${duplicateCardHtml(c)}`,
+      badgeType: "err",
+      buttons: [
+        { label: t("btnOpenExisting"), value: "open", primary: true },
+        { label: t("btnGoBackFix"), value: "back", primary: false }
+      ]
+    });
+    if (choice === "open") await openExistingClient(c);
+    return { action: "stop" };
+  }
+
+  if (dup.kind === "name") {
+    const choice = await showDialog({
+      title: t("dupNameTitle"),
+      bodyHtml: `<p>${escapeHtml(t("dupNameBody"))}</p>${duplicateCardHtml(c)}`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnOpenExisting"), value: "open", primary: true },
+        { label: t("btnDifferentPersonSave"), value: "save", primary: false },
+        { label: t("btnGoBackFix"), value: "back", primary: false }
+      ]
+    });
+    if (choice === "open") { await openExistingClient(c); return { action: "stop" }; }
+    return choice === "save" ? { action: "proceed" } : { action: "stop" };
+  }
+
+  // "contact": same phone and/or email, different name
+  const titleKey = dup.phoneMatches && dup.emailMatches ? "dupContactTitleBoth" : (dup.phoneMatches ? "dupContactTitlePhone" : "dupContactTitleEmail");
+  const buttons = [];
+  if (allowFamilyLink) buttons.push({ label: t("btnLinkFamily"), value: "link", primary: true });
+  buttons.push({ label: t("btnNotRelatedSave"), value: "save", primary: !allowFamilyLink });
+  buttons.push({ label: t("btnGoBackFix"), value: "back", primary: false });
   const choice = await showDialog({
-    title: t("duplicateTitle", { reasons: reasons.join(" & ") }),
-    bodyHtml: `
-      <p>${escapeHtml(t("duplicateBody"))}</p>
-      <div style="margin-top:12px; padding:14px; background:var(--bg-blush); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-xs);">
-        <div><strong>${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}</strong> ${c.preferredName ? `(${escapeHtml(c.preferredName)})` : ""}</div>
-        <div>${escapeHtml(c.phone)}</div>
-        <div class="timestamp-tag">${escapeHtml(t("lastEditedLabel"))}: ${escapeHtml(formatDateTime(c.updatedAt))}</div>
-      </div>
-    `,
-    badgeType: "err",
+    title: t(titleKey, { name: existingName }),
+    bodyHtml: `<p>${escapeHtml(t(allowFamilyLink ? "dupContactBody" : "dupContactBodyEdit", { name: existingName }))}</p>${duplicateCardHtml(c)}`,
+    badgeType: "warn",
+    buttons
+  });
+  if (choice === "save") return { action: "proceed" };
+  if (choice !== "link") return { action: "stop" };
+
+  const relations = ["Mother", "Father", "Wife", "Husband", "Daughter", "Son", "Sister", "Brother", "Relative"];
+  const relation = await showDialog({
+    title: t("relationAskTitle", { name: existingName }),
+    bodyHtml: `<p>${escapeHtml(t("relationAskBody", { newName: newName || t("newClientLabel"), name: existingName }))}</p>`,
+    badgeType: "info",
     buttons: [
-      { label: t("btnOpenExisting"), value: "edit", primary: true },
-      { label: t("btnViewArchive"), value: "archive", primary: false },
-      { label: t("btnNoCancel"), value: "cancel", primary: false }
+      ...relations.map(r => ({ label: t(`rel${r}`), value: r, primary: false })),
+      { label: t("btnNoCancel"), value: "", primary: false }
     ]
   });
-
-  if (choice === "edit") {
-    activeCustomerId = c.id;
-    await switchView("archiveView");
-    await startEditClientProfile(c.id);
-  } else if (choice === "archive") {
-    await jumpToCustomer(c.id);
-  }
+  return relation ? { action: "link", relation } : { action: "stop" };
 }
 
 async function promptRemainingMeasurementsDialog(customerId, clientDisplayName, savedGarmentType, stampText) {
@@ -2545,8 +3952,46 @@ async function promptRemainingMeasurementsDialog(customerId, clientDisplayName, 
   }
 }
 
+// "Save client details" button under the client form: saves the client without asking about
+// measurements. Anything already added below is still saved with it, so nothing is lost.
+let clientOnlySaveRequested = false;
+let clientJustSavedId = null;
+async function saveClientOnly() {
+  clientOnlySaveRequested = true;
+  clientJustSavedId = null;
+  try {
+    await handleSaveFitting({ preventDefault() {} });
+  } finally {
+    clientOnlySaveRequested = false;
+  }
+  if (!clientJustSavedId) return; // not saved (missing fields, duplicate, ...)
+  const saved = await db.customers.get(clientJustSavedId);
+  clientJustSavedId = null;
+  if (!saved) return;
+  // Step 2: the same page, now for this client, with measurements unlocked.
+  await openNewEntry({ prefillCustomer: saved });
+  fittingViewContext.justCreated = true;
+  renderFittingHeader();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// New client: measurements stay greyed out until the client has been saved.
+function updateMeasurementLock() {
+  const view = document.getElementById("newView");
+  if (!view) return;
+  const locked = fittingViewContext.mode === "new" && !fittingViewContext.forced
+    && Object.keys(stagedFittingRecords || {}).length === 0;
+  view.classList.toggle("measurements-locked", locked);
+  const quickSave = document.getElementById("clientQuickSave");
+  if (quickSave) quickSave.style.display = locked ? "" : "none";
+}
+
 async function handleSaveFitting(e) {
   e.preventDefault();
+  if (!clientOnlySaveRequested && document.getElementById("newView")?.classList.contains("measurements-locked")) {
+    saveClientOnly();
+    return;
+  }
   clearAllHighlights();
 
   const fnInput = document.getElementById("firstName");
@@ -2561,13 +4006,16 @@ async function handleSaveFitting(e) {
 
   const firstName = fnInput.value.trim();
   const lastName = lnInput.value.trim();
-  const phone = pnInput.value.trim();
+  const phone = getPhoneFieldValue(pnInput);
   const preferredName = prefInput.value.trim();
   const email = emailInput.value.trim();
   const address = addrInput.value.trim();
   const zipCode = zipInput.value.replace(/\D+/g, "").trim();
   zipInput.value = zipCode;
-  const garmentType = document.getElementById("selectedGarment").value;
+  const genderVal = document.getElementById("clientGender")?.value || "";
+  const gender = GENDER_VALUES.includes(genderVal) ? genderVal : "";
+  const ageInput = document.getElementById("clientAge");
+  const ageParsed = birthYearFromAgeInput(ageInput?.value);
 
   const linkedParentId = presetLinkParentCustomer?.id || (linkSelect?.value || "");
   const linkRelation = (relInput?.value || "").trim();
@@ -2590,101 +4038,15 @@ async function handleSaveFitting(e) {
     relInput?.classList.add("field-error");
     missingFields.push(t("missingRelationError"));
   }
-
-  if (!garmentType) {
-    missingFields.push(t("stepGarment"));
-  }
-
-  const values = {};
-  let customTitle = "";
-  const lowValueCautions = [];
-
-  if (garmentType === "Custom") {
-    const titleInput = document.getElementById("customRecordTitle");
-    customTitle = (titleInput?.value || "").trim();
-    if (!customTitle) {
-      titleInput?.classList.add("field-error");
-      missingFields.push(`${t("garmentCustom")}: ${fieldLabel("Custom Title")}`);
-    }
-
-    const rowEls = Array.from(document.querySelectorAll("#customRowsList .custom-row"));
-    const nonEmptyRows = rowEls.filter(rowEl => {
-      const n = (rowEl.querySelector(".custom-field-name")?.value || "").trim();
-      const v = (rowEl.querySelector(".custom-field-value")?.value || "").trim();
-      return n.length > 0 || v.length > 0;
-    });
-
-    if (nonEmptyRows.length === 0) {
-      missingFields.push(`${t("garmentCustom")}: ${t("btnAddCustomField")}`);
-    }
-
-    const seenKeys = new Set();
-    for (let idx = 0; idx < nonEmptyRows.length; idx++) {
-      const rowEl = nonEmptyRows[idx];
-      const nameInp = rowEl.querySelector(".custom-field-name");
-      const valInp = rowEl.querySelector(".custom-field-value");
-      const fName = (nameInp?.value || "").trim();
-      const fVal = (valInp?.value || "").trim();
-
-      if (!fName || !fVal || Number.isNaN(Number(fVal)) || Number(fVal) <= 0) {
-        rowEl.classList.add("field-error");
-        missingFields.push(`${t("garmentCustom")} #${idx + 1}`);
-        continue;
-      }
-
-      const normKey = normalizeCustomFieldKey(fName);
-      if (seenKeys.has(normKey)) {
-        rowEl.classList.add("field-error");
-        await showDialog({
-          title: t("duplicateFieldTitle"),
-          bodyHtml: `<p>${escapeHtml(t("duplicateFieldBody", { field: fName }))}</p>`,
-          badgeType: "err"
-        });
-        return;
-      }
-      seenKeys.add(normKey);
-      values[fName] = Number(fVal);
-    }
-  } else if (garmentType) {
-    const cells = Array.from(document.querySelectorAll("#dynamicSheetWrap .measure-cell[data-field]"));
-    for (const cell of cells) {
-      const fieldName = cell.dataset.field;
-      const inp = cell.querySelector("input[data-input='true'], select[data-input='true']");
-      const rawStr = (inp ? inp.value : "").trim();
-
-      if (!rawStr) {
-        cell.classList.add("field-error");
-        missingFields.push(`${garmentName(garmentType)}: ${fieldLabel(fieldName)}`);
-        continue;
-      }
-
-      if (fieldName === "Pant Style") {
-        values[fieldName] = rawStr;
-        continue;
-      }
-
-      const numVal = Number(rawStr);
-      if (!Number.isFinite(numVal) || numVal <= 0) {
-        cell.classList.add("field-error");
-        missingFields.push(`${garmentName(garmentType)}: ${fieldLabel(fieldName)}`);
-        continue;
-      }
-
-      values[fieldName] = numVal;
-
-      const minLimit = getMinThresholdForField(fieldName, currentUnit);
-      if (typeof minLimit === "number" && numVal < minLimit) {
-        cell.classList.add("field-caution");
-        lowValueCautions.push({
-          fieldName: fieldLabel(fieldName),
-          entered: `${numVal} ${currentUnit}`,
-          minRecommended: `${minLimit} ${currentUnit}`
-        });
-      }
-    }
+  if (ageParsed.error) {
+    ageInput?.classList.add("field-error");
+    missingFields.push(t("ageInvalid"));
   }
 
   if (missingFields.length > 0) {
+    if (document.getElementById("newView")?.classList.contains("is-adding-to-client")) {
+      expandFittingClientDetails();
+    }
     await showDialog({
       title: t("missingFieldsTitle"),
       bodyHtml: `<ul>${missingFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`,
@@ -2693,46 +4055,106 @@ async function handleSaveFitting(e) {
     return;
   }
 
+  const phoneError = validatePhoneField(pnInput);
+  if (phoneError) {
+    pnInput.classList.add("field-error");
+    if (document.getElementById("newView")?.classList.contains("is-adding-to-client")) {
+      expandFittingClientDetails();
+    }
+    await showDialog({
+      title: t("phoneInvalidTitle"),
+      bodyHtml: `<p>${escapeHtml(phoneError)}</p>`,
+      badgeType: "err"
+    });
+    return;
+  }
+
   if (!editingCustomerId) {
-    const dup = await findPotentialDuplicateCustomer(firstName, lastName, phone, null);
+    const dup = await findPotentialDuplicateCustomer(firstName, lastName, phone, email, null,
+      { skipContactMatches: Boolean(linkedParentId) });
     if (dup) {
       if (dup.nameMatches) {
         fnInput.classList.add("field-error");
         lnInput.classList.add("field-error");
       }
-      if (dup.phoneMatches) {
-        pnInput.classList.add("field-error");
+      if (dup.phoneMatches) pnInput.classList.add("field-error");
+      if (dup.emailMatches) emailInput.classList.add("field-error");
+      const decision = await resolveDuplicateBeforeSave(dup, {
+        newName: `${firstName} ${lastName}`.trim(),
+        allowFamilyLink: !linkedParentId
+      });
+      if (decision.action === "stop") return;
+      clearAllHighlights();
+      if (decision.action === "link") {
+        // Fill in the family-link fields and save again (now as a linked relative).
+        const linkSel = document.getElementById("linkExistingCustomerSelect");
+        if (linkSel) {
+          linkSel.value = dup.customer.id;
+          await handleLinkCustomerSelectChange();
+        }
+        const relEl = document.getElementById("linkRelationType");
+        if (relEl) relEl.value = decision.relation;
+        return handleSaveFitting(e);
       }
-      await showDuplicateCustomerDialog(dup);
-      return;
     }
   }
 
-  const cautionSignature = `${garmentType}:${lowValueCautions.map(c => `${c.fieldName}=${c.entered}`).join("|")}`;
-  if (lowValueCautions.length > 0 && pendingCautionBypassKey !== cautionSignature) {
-    const proceed = await showDialog({
-      title: t("cautionTitle"),
+  const stagedList = Object.values(stagedFittingRecords);
+  const emptyNotes = [];
+
+  if (stagedList.length === 0) {
+    if (!clientOnlySaveRequested) emptyNotes.push(t("emptyNoGarmentStaged"));
+  } else {
+    for (const rec of stagedList) {
+      if (rec.garmentType === "Custom") {
+        const vals = rec.values || {};
+        if (Object.keys(vals).length === 0) {
+          emptyNotes.push(`${garmentName("Custom")}${rec.customTitle ? ` (${rec.customTitle})` : ""}`);
+        } else if ((rec.emptyCount || 0) > 0) {
+          emptyNotes.push(`${garmentName("Custom")}: ${t("emptyFieldsCountLabel", { n: rec.emptyCount })}`);
+        }
+      } else {
+        const expectedFields = GARMENT_TEMPLATES[rec.garmentType] || [];
+        const vals = rec.values || {};
+        const missingInSheet = expectedFields.filter(f => {
+          const v = resolveMeasurementValue(vals, f);
+          return v === undefined || v === null || String(v).trim() === "";
+        });
+        if (missingInSheet.length > 0) {
+          emptyNotes.push(
+            `${garmentName(rec.garmentType)}: ${missingInSheet.map(f => fieldLabel(f)).join(", ")}`
+          );
+        }
+      }
+    }
+  }
+
+  if (emptyNotes.length > 0) {
+    const confirmEmpty = await showDialog({
+      title: t("emptyMeasurementsTitle"),
       bodyHtml: `
-        <p>${escapeHtml(t("cautionBody"))}</p>
+        <p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyNotes.join(" • ") }))}</p>
         <ul>
-          ${lowValueCautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}
+          ${emptyNotes.map(note => `<li>${escapeHtml(note)}</li>`).join("")}
         </ul>
       `,
       badgeType: "warn",
       buttons: [
-        { label: t("btnConfirmSave"), value: true, primary: true },
+        { label: t("btnConfirmEmptySave"), value: true, primary: true },
         { label: t("btnNoCancel"), value: false, primary: false }
       ]
     });
-    if (!proceed) return;
-    pendingCautionBypassKey = cautionSignature;
+    if (!confirmEmpty) return;
   }
 
   const isBrandNewCustomer = !editingCustomerId;
   const isEditingExistingRecord = Boolean(editingCustomerId && editingMeasurementId);
 
-  if (isEditingExistingRecord) {
-    const detailLabel = garmentType === "Custom" ? (customTitle || garmentName("Custom")) : garmentName(garmentType);
+  if (isEditingExistingRecord && stagedList.length > 0) {
+    const primaryStaged = stagedList[0];
+    const detailLabel = primaryStaged.garmentType === "Custom"
+      ? (primaryStaged.customTitle || garmentName("Custom"))
+      : garmentName(primaryStaged.garmentType);
     const confirmedEditSave = await showDialog({
       title: t("confirmSaveEditTitle"),
       bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
@@ -2749,36 +4171,14 @@ async function handleSaveFitting(e) {
   }
 
   pendingCautionBypassKey = "";
+  pendingEmptyBypassKey = "";
   const now = new Date().toISOString();
   const customerId = editingCustomerId || crypto.randomUUID();
   const existingCustomer = editingCustomerId ? await db.customers.get(customerId) : null;
 
-  let targetRecordId = editingMeasurementId;
-  let originalCreatedAt = now;
-
-  if (garmentType === "Custom") {
-    if (targetRecordId) {
-      const existingCustom = await db.customMeasurements.get(targetRecordId);
-      if (existingCustom) originalCreatedAt = existingCustom.createdAt || now;
-    } else {
-      targetRecordId = crypto.randomUUID();
-    }
-  } else {
-    const existingForType = await db.measurements
-      .where("customerId").equals(customerId)
-      .filter(m => m.garmentType === garmentType)
-      .first();
-
-    if (existingForType) {
-      targetRecordId = existingForType.id;
-      originalCreatedAt = existingForType.createdAt || now;
-    } else if (!targetRecordId) {
-      targetRecordId = crypto.randomUUID();
-    }
-  }
-
   await db.transaction("rw", db.customers, db.measurements, db.customMeasurements, db.customerLinks, async () => {
     await db.customers.put({
+      ...(existingCustomer || {}),
       id: customerId,
       firstName,
       lastName,
@@ -2787,6 +4187,8 @@ async function handleSaveFitting(e) {
       email,
       address,
       zipCode,
+      gender,
+      birthYear: ageParsed.birthYear,
       photoUrl: newClientPhotoDataUrl || "",
       createdAt: existingCustomer?.createdAt || now,
       updatedAt: now,
@@ -2794,29 +4196,43 @@ async function handleSaveFitting(e) {
       syncStatus: "pending"
     });
 
-    if (garmentType === "Custom") {
-      await db.customMeasurements.put({
-        id: targetRecordId,
-        customerId,
-        title: customTitle,
-        unit: currentUnit,
-        fields: values,
-        createdAt: originalCreatedAt,
-        updatedAt: now,
-        syncStatus: "pending"
-      });
-    } else {
-      await db.measurements.put({
-        id: targetRecordId,
-        customerId,
-        garmentType,
-        recordKey: `${customerId}:${garmentType}`,
-        unit: currentUnit,
-        values,
-        createdAt: originalCreatedAt,
-        updatedAt: now,
-        syncStatus: "pending"
-      });
+    for (const rec of stagedList) {
+      if (rec.garmentType === "Custom") {
+        const targetRecordId = editingMeasurementId && editingIsCustomRecord
+          ? editingMeasurementId
+          : crypto.randomUUID();
+        const existingCustom = editingMeasurementId && editingIsCustomRecord
+          ? await db.customMeasurements.get(targetRecordId)
+          : null;
+
+        await db.customMeasurements.put({
+          id: targetRecordId,
+          customerId,
+          title: rec.customTitle,
+          unit: rec.unit || currentUnit,
+          fields: rec.values || {},
+          notes: rec.notes !== undefined ? rec.notes : (existingCustom?.notes || ""),
+          createdAt: existingCustom?.createdAt || now,
+          updatedAt: now,
+          syncStatus: "pending"
+        });
+      } else {
+        const existingForType = await findLatestMeasurementForType(customerId, rec.garmentType);
+        const targetRecordId = existingForType ? existingForType.id : crypto.randomUUID();
+
+        await db.measurements.put({
+          id: targetRecordId,
+          customerId,
+          garmentType: rec.garmentType,
+          recordKey: `${customerId}:${rec.garmentType}`,
+          unit: rec.unit || currentUnit,
+          values: rec.values || {},
+          notes: rec.notes !== undefined ? rec.notes : (existingForType?.notes || ""),
+          createdAt: existingForType?.createdAt || now,
+          updatedAt: now,
+          syncStatus: "pending"
+        });
+      }
     }
 
     if (linkedParentId && linkedParentId !== customerId) {
@@ -2824,7 +4240,16 @@ async function handleSaveFitting(e) {
     }
   });
 
+  const firstSavedGarment = stagedList[0]?.garmentType || null;
+  clearFittingDraft();
+  stagedFittingRecords = {};
   activeCustomerId = customerId;
+  if (clientOnlySaveRequested) {
+    clientJustSavedId = customerId;
+    await updateQueueStatus();
+    scheduleBackgroundSync(100);
+    return;
+  }
   editingCustomerId = null;
   editingMeasurementId = null;
   editingIsCustomRecord = false;
@@ -2833,11 +4258,11 @@ async function handleSaveFitting(e) {
   await updateQueueStatus();
   scheduleBackgroundSync(100);
 
-  if (isBrandNewCustomer) {
+  if (isBrandNewCustomer && firstSavedGarment) {
     await promptRemainingMeasurementsDialog(
       customerId,
       `${firstName} ${lastName}`,
-      garmentType,
+      firstSavedGarment,
       formatDateTime(now)
     );
   } else {
@@ -2846,7 +4271,11 @@ async function handleSaveFitting(e) {
 }
 
 // ================= ARCHIVE & FLOATING EDIT MODAL =================
-async function openArchive() {
+async function openArchive(selectCustomerId = null) {
+  if (selectCustomerId) {
+    activeCustomerId = selectCustomerId;
+    window.currentSelectedCustomerId = selectCustomerId;
+  }
   await switchView("archiveView");
 }
 
@@ -2871,12 +4300,15 @@ async function renderArchiveDirectory() {
     const full = `${c.firstName || ""} ${c.lastName || ""}`.toLowerCase();
     const pref = (c.preferredName || "").toLowerCase();
     const phone = (c.phone || "").toLowerCase();
+    const queryDigits = query.replace(/\D+/g, "");
+    const phoneDigitsMatch = queryDigits.length >= 3 && phoneKey(c.phone).includes(queryDigits);
     const zip = (c.zipCode || "").toLowerCase();
     const addr = (c.address || "").toLowerCase();
     return (
       full.includes(query) ||
       pref.includes(query) ||
       phone.includes(query) ||
+      phoneDigitsMatch ||
       zip.includes(query) ||
       addr.includes(query)
     );
@@ -2929,6 +4361,8 @@ async function selectClientInArchive(customerId) {
 
 async function renderClientDetail(customerId) {
   const pane = document.getElementById("clientDetailPane");
+  pane.dataset.customerId = customerId;
+  window.currentSelectedCustomerId = customerId;
   const cust = await db.customers.get(customerId);
   if (!cust || cust.deletedAt) {
     pane.innerHTML = `<p style="color:var(--muted);">${escapeHtml(t("noClientSelected"))}</p>`;
@@ -2989,79 +4423,126 @@ async function renderClientDetail(customerId) {
     </div>
   `;
 
+  // Measurements in the standard tailoring order for the garment (custom records keep theirs).
+  const orderedEntries = (m) => {
+    const vals = parseMeasurementMap(m.values);
+    const template = GARMENT_TEMPLATES[m.garmentType] || [];
+    const seen = new Set();
+    const out = [];
+    template.forEach(f => {
+      const v = resolveMeasurementValue(vals, f);
+      if (v !== undefined && v !== "" && v !== null) {
+        out.push([f, v]);
+        Object.keys(vals).forEach(k => { if (normalizeCustomFieldKey(k) === normalizeCustomFieldKey(f)) seen.add(k); });
+        seen.add(f);
+      }
+    });
+    Object.entries(vals).forEach(([k, v]) => { if (!seen.has(k) && v !== "" && v !== null) out.push([k, v]); });
+    return out;
+  };
+
+  const savedGarments = new Set(measurements.filter(m => !m.isCustomRecord && m.garmentType !== "Custom").map(m => m.garmentType));
+  const lastUpdated = measurements.length ? measurements[0].updatedAt || measurements[0].createdAt : null;
+
   const measurementsHtml = measurements.length === 0
-    ? `<p style="color:var(--muted); margin-top:16px;">${escapeHtml(t("noFittingsForClient"))}</p>`
+    ? `<div class="detail-empty">${escapeHtml(t("noFittingsForClient"))}</div>`
     : measurements.map(m => {
-        const entries = Object.entries(m.values || {});
+        const entries = orderedEntries(m);
         const unitLabel = m.unit || "in";
         const isCustom = Boolean(m.isCustomRecord || m.garmentType === "Custom");
         const headingText = isCustom
           ? `${garmentName("Custom")}${m.customTitle ? ` — ${m.customTitle}` : ""}`
           : garmentName(m.garmentType);
+        const total = isCustom ? entries.length : (GARMENT_TEMPLATES[m.garmentType] || []).length;
+        const countText = isCustom
+          ? t("measuredCountCustom", { n: entries.length })
+          : t("measuredCount", { n: entries.length, total });
 
         return `
-          <div class="record-card">
-            <div class="record-card-head">
+          <article class="record-card garment-card">
+            <div class="garment-card-head">
               <div>
                 <h4>${escapeHtml(headingText)}</h4>
-                <div class="timestamp-tag tabular-nums">${escapeHtml(t("lastEditedLabel"))}: ${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</div>
+                <div class="garment-card-meta tabular-nums">
+                  <span class="garment-pill">${escapeHtml(countText)}</span>
+                  <span class="garment-pill">${escapeHtml(unitLabel)}</span>
+                  <span>${escapeHtml(t("lastEditedLabel"))}: ${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</span>
+                </div>
               </div>
-              <button
-                type="button"
-                class="icon-btn"
-                style="padding:7px 14px; font-size:0.8rem;"
-                onclick="startEditMeasurement('${m.id}', ${isCustom})"
-              >
+              <button type="button" class="icon-btn garment-edit-btn" onclick="startEditMeasurement('${m.id}', ${isCustom})">
                 ${escapeHtml(t("editRecord"))}
               </button>
             </div>
-            <div class="spec-tags">
-              ${entries.length === 0
-                ? `<span style="color:var(--muted); font-size:0.85rem;">${escapeHtml(t("noMeasurementValues"))}</span>`
-                : entries.map(([k, v]) => {
+            ${entries.length === 0
+              ? `<p class="garment-empty">${escapeHtml(t("noMeasurementValues"))}</p>`
+              : `<dl class="measure-list">
+                  ${entries.map(([k, v]) => {
                     const displayVal = typeof v === "number" ? `${v} ${unitLabel}` : `${v}`;
-                    return `<div class="spec-tag"><strong>${escapeHtml(fieldLabel(k))}</strong> <span class="tabular-nums">${escapeHtml(displayVal)}</span></div>`;
-                  }).join("")
-              }
-            </div>
-          </div>
+                    return `<div class="measure-row"><dt>${escapeHtml(fieldLabel(k))}</dt><dd class="tabular-nums">${escapeHtml(displayVal)}</dd></div>`;
+                  }).join("")}
+                </dl>`}
+            ${m.notes ? `<div class="record-notes"><span>${escapeHtml(t("recordNotesLabel"))}</span>${escapeHtml(m.notes)}</div>` : ""}
+          </article>
         `;
       }).join("");
 
+  const ICON = {
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm8 7.2L4.9 7.5v.1L12 12.6l7.1-5V7.5z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>'
+  };
+  const addressText = [cust.address, cust.zipCode].filter(Boolean).join(" — ");
+  const garmentChip = (g) => {
+    const has = savedGarments.has(g);
+    return `<button type="button" class="garment-chip${has ? " has-record" : ""}" onclick="startQuickAddGarment('${cust.id}', '${g}')"
+              title="${escapeHtml(has ? t("chipOpenSaved") : t("chipAddNew"))}">
+              <span aria-hidden="true">${has ? "✓" : "+"}</span> ${escapeHtml(garmentName(g))}
+            </button>`;
+  };
+
   pane.innerHTML = `
-    <div class="detail-top-bar">
-      <div style="display:flex; align-items:flex-start; gap:16px;">
+    <div class="detail-top-bar detail-hero">
+      <div class="detail-hero-main">
         <div class="client-avatar-thumb lg">${detailLgThumb}</div>
-        <div>
-          <h3 style="font-size:1.5rem; font-weight:800;">${escapeHtml(clientFullName)}</h3>
-          ${cust.preferredName ? `<div style="margin-top:4px;"><span class="client-mini-pref">${escapeHtml(t("preferredLabel"))}: ${escapeHtml(cust.preferredName)}</span></div>` : ""}
-          <div class="detail-meta-line tabular-nums">
-            ${escapeHtml(cust.phone)}
-            ${cust.email ? ` • ${escapeHtml(cust.email)}` : ""}
-            ${cust.address ? `<br>${escapeHtml(cust.address)}` : ""}
-            ${cust.zipCode ? `${cust.address ? " — " : "<br>"}${escapeHtml(cust.zipCode)}` : ""}
-          </div>
-          <div class="timestamp-tag tabular-nums">${escapeHtml(t("profileLastEditedLabel"))}: ${escapeHtml(formatDateTime(cust.updatedAt))}</div>
+        <div class="detail-hero-text">
+          <h3>${escapeHtml(clientFullName)}</h3>
+          ${cust.preferredName ? `<span class="client-mini-pref">${escapeHtml(t("preferredLabel"))}: ${escapeHtml(cust.preferredName)}</span>` : ""}
+          ${(() => {
+            const bits = [genderLabel(cust.gender), ageFromBirthYear(cust.birthYear) !== "" ? t("ageYears", { n: ageFromBirthYear(cust.birthYear) }) : ""].filter(Boolean);
+            return bits.length ? `<div class="detail-demographics">${escapeHtml(bits.join(" · "))}</div>` : "";
+          })()}
+          <div class="detail-meta-line tabular-nums">${escapeHtml(cust.phone || "")}</div>
+          <ul class="detail-contact">
+            ${cust.phone ? `<li>${ICON.phone}<span class="tabular-nums">${escapeHtml(cust.phone)}</span></li>` : ""}
+            ${cust.email ? `<li>${ICON.mail}<span>${escapeHtml(cust.email)}</span></li>` : ""}
+            ${addressText ? `<li>${ICON.pin}<span>${escapeHtml(addressText)}</span></li>` : ""}
+          </ul>
         </div>
+      </div>
+      <div class="detail-hero-stats tabular-nums">
+        <span><strong>${measurements.length}</strong> ${escapeHtml(t("statGarmentsLabel", { n: measurements.length }))}</span>
+        ${lastUpdated ? `<span>${escapeHtml(t("statLastFitting"))}: ${escapeHtml(formatDateTime(lastUpdated))}</span>` : ""}
+        <span>${escapeHtml(t("profileLastEditedLabel"))}: ${escapeHtml(formatDateTime(cust.updatedAt))}</span>
       </div>
       <div class="detail-actions-row">
         <button type="button" class="icon-btn" onclick="startEditClientProfile('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
-        <button type="button" class="remove-row-btn" onclick="deleteCustomer('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
+        <button type="button" class="detail-delete-btn" onclick="deleteCustomer('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
       </div>
     </div>
 
-    <div class="quick-add-row">
-      <button type="button" class="icon-btn" onclick="startQuickAddGarment('${cust.id}', 'Frock')">+ ${escapeHtml(garmentName("Frock"))}</button>
-      <button type="button" class="icon-btn" onclick="startQuickAddGarment('${cust.id}', 'Blouse')">+ ${escapeHtml(garmentName("Blouse"))}</button>
-      <button type="button" class="icon-btn" onclick="startQuickAddGarment('${cust.id}', 'Dress')">+ ${escapeHtml(garmentName("Dress"))}</button>
-      <button type="button" class="icon-btn" onclick="startQuickAddGarment('${cust.id}', 'Pant')">+ ${escapeHtml(garmentName("Pant"))}</button>
-      <button type="button" class="icon-btn" onclick="startQuickAddGarment('${cust.id}', 'Lehanga')">+ ${escapeHtml(garmentName("Lehanga"))}</button>
-      <button type="button" class="icon-btn" onclick="startQuickAddGarment('${cust.id}', 'Tops')">+ ${escapeHtml(garmentName("Tops"))}</button>
-      <button type="button" class="icon-btn" onclick="startQuickAddGarment('${cust.id}', 'Custom')">+ ${escapeHtml(garmentName("Custom"))}</button>
-    </div>
+    <section class="detail-section">
+      <div class="detail-section-head">
+        <h4>${escapeHtml(t("garmentsHeading"))}</h4>
+        <span class="detail-section-hint">${escapeHtml(t("garmentsHint"))}</span>
+      </div>
+      <div class="quick-add-row">
+        ${["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops"].map(garmentChip).join("")}
+        <button type="button" class="garment-chip" onclick="startQuickAddGarment('${cust.id}', 'Custom')"><span aria-hidden="true">+</span> ${escapeHtml(garmentName("Custom"))}</button>
+      </div>
+    </section>
 
-    ${linkedMembersHtml}
     ${measurementsHtml}
+    ${linkedMembersHtml}
   `;
 }
 
@@ -3169,15 +4650,15 @@ async function startEditClientProfile(customerId) {
         <div class="form-grid-3" style="margin-bottom:14px;">
           <div class="floating-field">
             <label for="modalEditFirstName">${escapeHtml(t("lblFirstName"))}</label>
-            <input type="text" id="modalEditFirstName" class="lux-input" value="${escapeHtml(cust.firstName || "")}" oninput="clearFieldHighlight(this)" />
+            <input type="text" id="modalEditFirstName" class="lux-input" data-suggest="firstName" value="${escapeHtml(cust.firstName || "")}" oninput="clearFieldHighlight(this)" />
           </div>
           <div class="floating-field">
             <label for="modalEditLastName">${escapeHtml(t("lblLastName"))}</label>
-            <input type="text" id="modalEditLastName" class="lux-input" value="${escapeHtml(cust.lastName || "")}" oninput="clearFieldHighlight(this)" />
+            <input type="text" id="modalEditLastName" class="lux-input" data-suggest="lastName" value="${escapeHtml(cust.lastName || "")}" oninput="clearFieldHighlight(this)" />
           </div>
           <div class="floating-field">
             <label for="modalEditPhone">${escapeHtml(t("lblPhone"))}</label>
-            <input type="tel" id="modalEditPhone" class="lux-input" value="${escapeHtml(cust.phone || "")}" oninput="clearFieldHighlight(this)" />
+            <input type="tel" id="modalEditPhone" class="lux-input tabular-nums" data-phone value="${escapeHtml(cust.phone || "")}" oninput="clearFieldHighlight(this)" />
           </div>
         </div>
 
@@ -3188,17 +4669,31 @@ async function startEditClientProfile(customerId) {
           </div>
           <div class="floating-field">
             <label for="modalEditEmail">${escapeHtml(t("lblEmail"))}</label>
-            <input type="email" id="modalEditEmail" class="lux-input" value="${escapeHtml(cust.email || "")}" />
+            <input type="email" id="modalEditEmail" class="lux-input" data-suggest="email" value="${escapeHtml(cust.email || "")}" />
           </div>
           <div class="floating-field">
             <label for="modalEditZip">${escapeHtml(t("lblZipCode"))}</label>
-            <input type="text" id="modalEditZip" inputmode="numeric" pattern="[0-9]*" maxlength="10" class="lux-input tabular-nums" value="${escapeHtml(String(cust.zipCode || "").replace(/\D+/g, ""))}" oninput="sanitizeDigitsOnly(this)" />
+            <input type="text" id="modalEditZip" inputmode="numeric" pattern="[0-9]*" maxlength="10" class="lux-input tabular-nums" data-pin value="${escapeHtml(String(cust.zipCode || "").replace(/\D+/g, ""))}" oninput="sanitizeDigitsOnly(this)" />
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-bottom:14px; grid-template-columns: 1fr 1fr;">
+          <div class="floating-field">
+            <label for="modalEditGender">${escapeHtml(t("lblGender"))}</label>
+            <select id="modalEditGender" class="lux-input">
+              <option value="">${escapeHtml(t("genderNone"))}</option>
+              ${GENDER_VALUES.map(g => `<option value="${g}" ${cust.gender === g ? "selected" : ""}>${escapeHtml(genderLabel(g))}</option>`).join("")}
+            </select>
+          </div>
+          <div class="floating-field">
+            <label for="modalEditAge">${escapeHtml(t("lblAge"))}</label>
+            <input type="text" id="modalEditAge" inputmode="numeric" maxlength="3" class="lux-input tabular-nums" placeholder="${escapeHtml(t("phAge"))}" value="${escapeHtml(String(ageFromBirthYear(cust.birthYear)))}" oninput="sanitizeDigitsOnly(this)" />
           </div>
         </div>
 
         <div class="floating-field" style="margin-bottom:20px;">
           <label for="modalEditAddress">${escapeHtml(t("lblAddress"))}</label>
-          <input type="text" id="modalEditAddress" class="lux-input" value="${escapeHtml(cust.address || "")}" />
+          <input type="text" id="modalEditAddress" class="lux-input" data-suggest="address" value="${escapeHtml(cust.address || "")}" />
         </div>
 
         <div class="modal-actions">
@@ -3218,13 +4713,18 @@ async function saveModalClientProfile(e, customerId) {
 
   const firstName = fnEl.value.trim();
   const lastName = lnEl.value.trim();
-  const phone = pnEl.value.trim();
+  const phone = getPhoneFieldValue(pnEl);
   const preferredName = document.getElementById("modalEditPref").value.trim();
   const email = document.getElementById("modalEditEmail").value.trim();
   const zipCode = document.getElementById("modalEditZip").value.replace(/\D+/g, "").trim();
   const address = document.getElementById("modalEditAddress").value.trim();
+  const genderVal = document.getElementById("modalEditGender")?.value || "";
+  const gender = GENDER_VALUES.includes(genderVal) ? genderVal : "";
+  const ageEl = document.getElementById("modalEditAge");
+  const ageParsed = birthYearFromAgeInput(ageEl?.value);
 
   const missing = [];
+  if (ageParsed.error) { ageEl.classList.add("field-error"); missing.push(t("ageInvalid")); }
   if (!firstName) { fnEl.classList.add("field-error"); missing.push(t("lblFirstName")); }
   if (!lastName) { lnEl.classList.add("field-error"); missing.push(t("lblLastName")); }
   if (!phone) { pnEl.classList.add("field-error"); missing.push(t("lblPhone")); }
@@ -3238,10 +4738,21 @@ async function saveModalClientProfile(e, customerId) {
     return;
   }
 
-  const dup = await findPotentialDuplicateCustomer(firstName, lastName, phone, customerId);
-  if (dup) {
-    await showDuplicateCustomerDialog(dup);
+  const phoneError = validatePhoneField(pnEl);
+  if (phoneError) {
+    pnEl.classList.add("field-error");
+    await showDialog({
+      title: t("phoneInvalidTitle"),
+      bodyHtml: `<p>${escapeHtml(phoneError)}</p>`,
+      badgeType: "err"
+    });
     return;
+  }
+
+  const dup = await findPotentialDuplicateCustomer(firstName, lastName, phone, email, customerId);
+  if (dup) {
+    const decision = await resolveDuplicateBeforeSave(dup, { allowFamilyLink: false });
+    if (decision.action === "stop") return;
   }
 
   const confirmed = await showDialog({
@@ -3271,6 +4782,8 @@ async function saveModalClientProfile(e, customerId) {
     email,
     zipCode,
     address,
+    gender,
+    birthYear: ageParsed.birthYear,
     photoUrl: modalClientPhotoDataUrl || "",
     updatedAt: now,
     syncStatus: "pending"
@@ -3299,7 +4812,10 @@ async function startEditMeasurement(measurementId, isCustom = false) {
   modalEditUnit = rec.unit || "in";
 
   if (isCustom) {
-    const rows = Object.entries(rec.fields || {}).map(([name, value]) => ({ name, value }));
+    const parsedFields = parseMeasurementMap(rec.fields);
+    const parsedValues = parseMeasurementMap(rec.values);
+    const fieldMap = Object.keys(parsedFields).length > 0 ? parsedFields : parsedValues;
+    const rows = Object.entries(fieldMap).map(([name, value]) => ({ name, value }));
     const initialRows = [...rows, { name: "", value: "" }];
 
     openEditEntityModal({
@@ -3309,7 +4825,7 @@ async function startEditMeasurement(measurementId, isCustom = false) {
       bodyHtml: `
         <form id="modalEditCustomForm" onsubmit="saveModalCustomMeasurement(event, '${rec.id}')">
           <div class="floating-field" style="margin-bottom:14px;">
-            <label for="modalCustomTitle">${escapeHtml(fieldLabel("Custom Title"))} *</label>
+            <label for="modalCustomTitle">${escapeHtml(fieldLabel("Custom Title"))}</label>
             <input type="text" id="modalCustomTitle" class="lux-input" value="${escapeHtml(rec.title || "")}" oninput="clearFieldHighlight(this)" />
           </div>
           <div class="custom-builder-toolbar">
@@ -3323,6 +4839,7 @@ async function startEditMeasurement(measurementId, isCustom = false) {
             <span class="sheet-count-pill tabular-nums" id="modalCustomFieldCounter"></span>
           </div>
           <div class="custom-rows-list" id="modalCustomRowsList" style="margin-bottom:20px;"></div>
+          ${garmentNotesFieldHtml("modalGarmentNotes", rec.notes)}
           <div class="modal-actions">
             <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnNoCancel"))}</button>
             <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnYesSaveChanges"))}</button>
@@ -3336,7 +4853,8 @@ async function startEditMeasurement(measurementId, isCustom = false) {
     return;
   }
 
-  const fields = GARMENT_TEMPLATES[rec.garmentType] || Object.keys(rec.values || {});
+  const parsedValues = parseMeasurementMap(rec.values);
+  const fields = GARMENT_TEMPLATES[rec.garmentType] || Object.keys(parsedValues);
   openEditEntityModal({
     badgeText: t("editRecord"),
     title: `${garmentName(rec.garmentType)} — ${clientLabel}`,
@@ -3345,17 +4863,18 @@ async function startEditMeasurement(measurementId, isCustom = false) {
       <form id="modalEditStandardForm" onsubmit="saveModalStandardMeasurement(event, '${rec.id}')">
         <div class="measure-grid" style="margin-bottom:20px;">
           ${fields.map((f, idx) => {
-            const presetVal = rec.values?.[f] !== undefined ? rec.values[f] : "";
+            const resolvedVal = resolveMeasurementValue(parsedValues, f);
+            const presetVal = resolvedVal !== undefined ? resolvedVal : "";
             const minVal = getMinThresholdForField(f, modalEditUnit);
             const displayField = fieldLabel(f);
             if (f === "Pant Style") {
               return `
                 <div class="measure-cell" data-field="${escapeHtml(f)}">
-                  <label for="mmf_${idx}">${escapeHtml(displayField)} *</label>
+                  <label for="mmf_${idx}">${escapeHtml(displayField)}</label>
                   <select data-input="true" id="mmf_${idx}" class="lux-input" style="padding:8px 10px;" onchange="clearFieldHighlight(this)">
                     <option value="" ${presetVal === "" ? "selected" : ""}>— Select —</option>
                     <option value="Dress" ${presetVal === "Dress" ? "selected" : ""}>Dress</option>
-                    <option value="Gore" ${presetVal === "Gore" ? "selected" : ""}>Gore</option>
+                    <option value="Gare" ${presetVal === "Gare" ? "selected" : ""}>Gare</option>
                     <option value="Loose" ${presetVal === "Loose" ? "selected" : ""}>Loose</option>
                   </select>
                 </div>
@@ -3363,9 +4882,9 @@ async function startEditMeasurement(measurementId, isCustom = false) {
             }
             return `
               <div class="measure-cell" data-field="${escapeHtml(f)}">
-                <label for="mmf_${idx}">${escapeHtml(displayField)} *</label>
+                <label for="mmf_${idx}">${escapeHtml(displayField)}</label>
                 <div class="measure-input-row">
-                  <input type="text" data-input="true" inputmode="decimal" id="mmf_${idx}" class="tabular-nums" value="${escapeHtml(presetVal)}" oninput="sanitizeDecimalInput(this)" />
+                  <input type="text" data-input="true" inputmode="decimal" id="mmf_${idx}" class="tabular-nums" value="${escapeHtml(presetVal)}" oninput="sanitizeDecimalInput(this, '#modalEditStandardForm')" />
                   <span class="unit-suffix">${modalEditUnit}</span>
                 </div>
                 <div class="measure-min-hint tabular-nums">
@@ -3375,6 +4894,7 @@ async function startEditMeasurement(measurementId, isCustom = false) {
             `;
           }).join("")}
         </div>
+        ${garmentNotesFieldHtml("modalGarmentNotes", rec.notes)}
         <div class="modal-actions">
           <button type="button" class="icon-btn" onclick="closeEditEntityModal()">${escapeHtml(t("btnNoCancel"))}</button>
           <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnYesSaveChanges"))}</button>
@@ -3393,7 +4913,8 @@ async function saveModalStandardMeasurement(e, measurementId) {
 
   const cells = Array.from(document.querySelectorAll("#modalEditStandardForm .measure-cell[data-field]"));
   const values = {};
-  const missing = [];
+  const emptyFields = [];
+  const invalidFields = [];
   const cautions = [];
 
   for (const cell of cells) {
@@ -3401,8 +4922,7 @@ async function saveModalStandardMeasurement(e, measurementId) {
     const inp = cell.querySelector("input[data-input='true'], select[data-input='true']");
     const rawStr = (inp ? inp.value : "").trim();
     if (!rawStr) {
-      cell.classList.add("field-error");
-      missing.push(`${garmentName(existing.garmentType)}: ${fieldLabel(fieldName)}`);
+      emptyFields.push(fieldLabel(fieldName));
       continue;
     }
     if (fieldName === "Pant Style") {
@@ -3410,30 +4930,47 @@ async function saveModalStandardMeasurement(e, measurementId) {
       continue;
     }
     const numVal = Number(rawStr);
-    if (!Number.isFinite(numVal) || numVal <= 0) {
+    if (!Number.isFinite(numVal) || numVal < 0) {
       cell.classList.add("field-error");
-      missing.push(`${garmentName(existing.garmentType)}: ${fieldLabel(fieldName)}`);
+      invalidFields.push(`${garmentName(existing.garmentType)}: ${fieldLabel(fieldName)}`);
       continue;
     }
-    values[fieldName] = numVal;
-    const minLimit = getMinThresholdForField(fieldName, modalEditUnit);
-    if (typeof minLimit === "number" && numVal < minLimit) {
-      cell.classList.add("field-caution");
-      cautions.push({
-        fieldName: fieldLabel(fieldName),
-        entered: `${numVal} ${modalEditUnit}`,
-        minRecommended: `${minLimit} ${modalEditUnit}`
-      });
+    if (numVal > 0) {
+      values[fieldName] = numVal;
+      const minLimit = getMinThresholdForField(fieldName, modalEditUnit);
+      if (typeof minLimit === "number" && numVal < minLimit) {
+        cell.classList.add("field-caution");
+        cautions.push({
+          fieldName: fieldLabel(fieldName),
+          entered: `${numVal} ${modalEditUnit}`,
+          minRecommended: `${minLimit} ${modalEditUnit}`
+        });
+      }
+    } else {
+      emptyFields.push(fieldLabel(fieldName));
     }
   }
 
-  if (missing.length > 0) {
+  if (invalidFields.length > 0) {
     await showDialog({
       title: t("missingFieldsTitle"),
-      bodyHtml: `<ul>${missing.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`,
+      bodyHtml: `<ul>${invalidFields.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`,
       badgeType: "err"
     });
     return;
+  }
+
+  if (emptyFields.length > 0) {
+    const okEmpty = await showDialog({
+      title: t("emptyMeasurementsTitle"),
+      bodyHtml: `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnConfirmEmptySave"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!okEmpty) return;
   }
 
   if (cautions.length > 0) {
@@ -3464,11 +5001,13 @@ async function saveModalStandardMeasurement(e, measurementId) {
   if (!confirmed) return;
 
   const now = new Date().toISOString();
+  const modalNotes = readNotesField("modalGarmentNotes");
   await db.transaction("rw", db.measurements, db.customers, async () => {
     await db.measurements.put({
       ...existing,
       unit: modalEditUnit,
       values,
+      notes: modalNotes,
       updatedAt: now,
       syncStatus: "pending"
     });
@@ -3492,12 +5031,8 @@ async function saveModalCustomMeasurement(e, customId) {
   const clientLabel = cust ? `${cust.firstName} ${cust.lastName}` : "";
 
   const titleEl = document.getElementById("modalCustomTitle");
-  const title = (titleEl?.value || "").trim();
-  const missing = [];
-  if (!title) {
-    titleEl?.classList.add("field-error");
-    missing.push(`${t("garmentCustom")}: ${fieldLabel("Custom Title")}`);
-  }
+  const title = (titleEl?.value || "").trim() || garmentName("Custom");
+  const invalidFields = [];
 
   const rowEls = Array.from(document.querySelectorAll("#modalCustomRowsList .custom-row"));
   const nonEmptyRows = rowEls.filter(r => {
@@ -3506,21 +5041,22 @@ async function saveModalCustomMeasurement(e, customId) {
     return n.length > 0 || v.length > 0;
   });
 
-  if (nonEmptyRows.length === 0) {
-    missing.push(`${t("garmentCustom")}: ${t("btnAddCustomField")}`);
-  }
-
   const fields = {};
   const seenKeys = new Set();
+  let emptyCount = 0;
+
   for (let i = 0; i < nonEmptyRows.length; i++) {
     const r = nonEmptyRows[i];
     const n = (r.querySelector(".custom-field-name")?.value || "").trim();
     const v = (r.querySelector(".custom-field-value")?.value || "").trim();
-    if (!n || !v || Number.isNaN(Number(v)) || Number(v) <= 0) {
+    if (!n && !v) continue;
+
+    if (!n) {
       r.classList.add("field-error");
-      missing.push(`${t("garmentCustom")} #${i + 1}`);
+      invalidFields.push(`${t("garmentCustom")} #${i + 1} (${t("phCustomFieldName")})`);
       continue;
     }
+
     const normKey = normalizeCustomFieldKey(n);
     if (seenKeys.has(normKey)) {
       r.classList.add("field-error");
@@ -3532,16 +5068,45 @@ async function saveModalCustomMeasurement(e, customId) {
       return;
     }
     seenKeys.add(normKey);
-    fields[n] = Number(v);
+
+    if (!v) {
+      emptyCount++;
+      continue;
+    }
+
+    const numVal = Number(v);
+    if (!Number.isFinite(numVal) || numVal <= 0) {
+      r.classList.add("field-error");
+      invalidFields.push(`${t("garmentCustom")}: ${n}`);
+      continue;
+    }
+
+    fields[n] = numVal;
   }
 
-  if (missing.length > 0) {
+  if (invalidFields.length > 0) {
     await showDialog({
       title: t("missingFieldsTitle"),
-      bodyHtml: `<ul>${missing.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`,
+      bodyHtml: `<ul>${invalidFields.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`,
       badgeType: "err"
     });
     return;
+  }
+
+  if (emptyCount > 0 || Object.keys(fields).length === 0) {
+    const summaryText = Object.keys(fields).length === 0
+      ? title
+      : t("emptyFieldsCountLabel", { n: emptyCount });
+    const okEmpty = await showDialog({
+      title: t("emptyMeasurementsTitle"),
+      bodyHtml: `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: summaryText }))}</p>`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnConfirmEmptySave"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!okEmpty) return;
   }
 
   const confirmed = await showDialog({
@@ -3559,11 +5124,13 @@ async function saveModalCustomMeasurement(e, customId) {
   if (!confirmed) return;
 
   const now = new Date().toISOString();
+  const modalNotes = readNotesField("modalGarmentNotes");
   await db.transaction("rw", db.customMeasurements, db.customers, async () => {
     await db.customMeasurements.put({
       ...existing,
       title,
       fields,
+      notes: modalNotes,
       updatedAt: now,
       syncStatus: "pending"
     });
@@ -3583,10 +5150,7 @@ async function startQuickAddGarment(customerId, garmentType) {
   const cust = await db.customers.get(customerId);
   if (!cust) return;
   if (garmentType !== "Custom") {
-    const existingForType = await db.measurements
-      .where("customerId").equals(customerId)
-      .filter(m => m.garmentType === garmentType)
-      .first();
+    const existingForType = await findLatestMeasurementForType(customerId, garmentType);
     if (existingForType) {
       await startEditMeasurement(existingForType.id, false);
       return;
@@ -3662,6 +5226,10 @@ async function updateQueueStatus() {
     qEl.textContent = totalPending > 0 ? t("queued", { n: totalPending }) : t("localOnly");
     return;
   }
+  if (!navigator.onLine) {
+    qEl.textContent = totalPending > 0 ? `${t("offline")} · ${t("queued", { n: totalPending })}` : t("offline");
+    return;
+  }
   if (isSyncing) {
     qEl.textContent = t("syncing");
   } else if (lastSyncError) {
@@ -3673,215 +5241,445 @@ async function updateQueueStatus() {
   }
 }
 
-async function pullUsersFromCloud() {
-  if (!supabaseClient || !navigator.onLine) return;
-  const { data: cloudUsers, error } = await supabaseClient.from("boutique_users").select("*");
-  if (error || !Array.isArray(cloudUsers)) return;
+// ----- Sync helpers -----
+// Supabase returns at most 1000 rows per request by default, so every pull is paginated.
+const SYNC_PAGE_SIZE = 1000;
+// Incremental pulls re-read this much history to tolerate small clock differences between devices.
+const SYNC_PULL_OVERLAP_MS = 10 * 60 * 1000;
+// A complete (non-incremental) pull runs at least this often, and on every manual "Sync Now".
+const SYNC_FULL_PULL_INTERVAL_MS = 15 * 60 * 1000;
+const LAST_PULL_V2_KEY = "fitfolio_last_pull_v2";
+const LAST_FULL_PULL_KEY = "fitfolio_last_full_pull_v2";
 
-  for (const cu of cloudUsers) {
-    const local = await db.users.get(cu.id);
-    if (local && local.syncStatus === "pending") {
-      if (new Date(local.updatedAt || 0) >= new Date(cu.updated_at || 0)) continue;
-    }
-    await db.users.put({
-      id: cu.id,
-      email: normalizeIdentifier(cu.email),
-      displayName: cu.display_name || "",
-      avatarUrl: cu.avatar_url || "",
-      passwordHash: cu.password_hash || "",
-      passwordSalt: cu.password_salt || "",
-      deletedAt: cu.deleted_at || null,
-      updatedAt: cu.updated_at || new Date().toISOString(),
-      syncStatus: "synced"
+let syncRequestedWhileBusy = false;
+let syncRequestedFullPull = false;
+
+function tsValue(iso) {
+  const n = new Date(iso || 0).getTime();
+  return Number.isFinite(n) ? n : 0;
+}
+
+function isUniqueViolation(error) {
+  return !!error && (error.code === "23505" || /duplicate key|unique constraint/i.test(error.message || ""));
+}
+
+// Fetch every row of a table (optionally only rows changed since `sinceIso`), page by page.
+async function fetchAllCloudRows(table, sinceIso) {
+  const rows = [];
+  for (let from = 0; ; from += SYNC_PAGE_SIZE) {
+    let q = supabaseClient.from(table).select("*");
+    if (sinceIso) q = q.gte("updated_at", sinceIso);
+    const { data, error } = await q.order("id", { ascending: true }).range(from, from + SYNC_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < SYNC_PAGE_SIZE) break;
+  }
+  return rows;
+}
+
+// After a record has been pushed, mark it synced ONLY if nobody edited it locally while the
+// upload was in flight. Otherwise the newer local edit stays "pending" and is sent next round.
+// (Previously the stale snapshot was written back, silently discarding the newer edit.)
+async function markSyncedIfUnchanged(table, snapshot, patch = {}) {
+  let applied = false;
+  await db.transaction("rw", table, async () => {
+    const current = await table.get(snapshot.id);
+    if (!current) return;
+    if (current.syncStatus !== "pending") return;
+    if ((current.updatedAt || "") !== (snapshot.updatedAt || "")) return;
+    await table.put({ ...current, ...patch, syncStatus: "synced" });
+    applied = true;
+  });
+  return applied;
+}
+
+// Apply cloud rows to a local table. Returns how many local records actually changed.
+// `shouldKeepLocal(local, cloudRow)` decides whether a local record wins over the cloud copy.
+async function applyCloudRows(table, cloudRows, mapRow, shouldKeepLocal) {
+  if (!cloudRows.length) return 0;
+  let changed = 0;
+  for (let i = 0; i < cloudRows.length; i += 500) {
+    const chunk = cloudRows.slice(i, i + 500);
+    await db.transaction("rw", table, async () => {
+      const locals = await table.bulkGet(chunk.map(r => r.id));
+      const toPut = [];
+      chunk.forEach((row, idx) => {
+        const local = locals[idx];
+        if (local && shouldKeepLocal(local, row)) return;
+        const mapped = mapRow(row);
+        // Skip identical records so we don't rewrite the whole database every 10 seconds.
+        if (local && local.syncStatus === "synced" && (local.updatedAt || "") === (mapped.updatedAt || "") &&
+            (local.deletedAt || null) === (mapped.deletedAt || null)) {
+          return;
+        }
+        toPut.push(local ? { ...local, ...mapped } : mapped);
+      });
+      if (toPut.length) {
+        await table.bulkPut(toPut);
+        changed += toPut.length;
+      }
     });
   }
+  return changed;
+}
+
+const keepLocalIfPendingAndNewer = (local, row) =>
+  local.syncStatus === "pending" && tsValue(local.updatedAt) >= tsValue(row.updated_at);
+// Measurements: never overwrite an unsent local measurement edit with a cloud copy.
+const keepLocalIfPending = (local) => local.syncStatus === "pending";
+
+function mapCloudUser(cu) {
+  return {
+    id: cu.id,
+    email: normalizeIdentifier(cu.email),
+    displayName: cu.display_name || "",
+    avatarUrl: cu.avatar_url || "",
+    deletedAt: cu.deleted_at || null,
+    updatedAt: cu.updated_at || new Date().toISOString(),
+    syncStatus: "synced"
+  };
+}
+
+function mapCloudCustomer(cc) {
+  return {
+    id: cc.id,
+    firstName: cc.first_name,
+    lastName: cc.last_name,
+    preferredName: cc.preferred_name || "",
+    phone: cc.phone,
+    email: cc.email || "",
+    address: cc.address || "",
+    zipCode: cc.zip_code || "",
+    // Only when the cloud has these columns; otherwise keep what this device has.
+    ...(cc.gender !== undefined ? { gender: cc.gender || "" } : {}),
+    ...(cc.birth_year !== undefined ? { birthYear: cc.birth_year ?? null } : {}),
+    photoUrl: cc.photo_url || "",
+    createdAt: cc.created_at,
+    updatedAt: cc.updated_at,
+    deletedAt: cc.deleted_at || null,
+    syncStatus: "synced"
+  };
+}
+
+function mapCloudMeasurement(cm) {
+  return {
+    id: cm.id,
+    customerId: cm.customer_id,
+    garmentType: cm.garment_type,
+    recordKey: cm.record_key || `${cm.customer_id}:${cm.garment_type}`,
+    unit: cm.unit || "in",
+    values: parseMeasurementMap(cm.values),
+    // Only when the cloud has the column: otherwise keep whatever notes this device has.
+    ...(cm.notes !== undefined ? { notes: cm.notes || "" } : {}),
+    createdAt: cm.created_at,
+    updatedAt: cm.updated_at || cm.created_at,
+    syncStatus: "synced"
+  };
+}
+
+function mapCloudCustomMeasurement(ccm) {
+  const parsedFields = parseMeasurementMap(ccm.fields);
+  const parsedValues = parseMeasurementMap(ccm.values);
+  const resolvedMap = Object.keys(parsedFields).length > 0 ? parsedFields : parsedValues;
+  return {
+    id: ccm.id,
+    customerId: ccm.customer_id,
+    title: ccm.title || "",
+    unit: ccm.unit || "in",
+    fields: resolvedMap,
+    ...(ccm.notes !== undefined ? { notes: ccm.notes || "" } : {}),
+    createdAt: ccm.created_at,
+    updatedAt: ccm.updated_at || ccm.created_at,
+    syncStatus: "synced"
+  };
+}
+
+function mapCloudLink(cl) {
+  return {
+    id: cl.id,
+    customerAId: cl.customer_a_id,
+    relationAToB: cl.relation_a_to_b || "Relative",
+    customerBId: cl.customer_b_id,
+    relationBToA: cl.relation_b_to_a || "Relative",
+    updatedAt: cl.updated_at || new Date().toISOString(),
+    deletedAt: cl.deleted_at || null,
+    syncStatus: "synced"
+  };
+}
+
+function measurementToCloud(m) {
+  return {
+    id: m.id,
+    customer_id: m.customerId,
+    garment_type: m.garmentType,
+    record_key: m.recordKey || `${m.customerId}:${m.garmentType}`,
+    unit: m.unit || "in",
+    values: parseMeasurementMap(m.values),
+    notes: m.notes || "",
+    created_at: m.createdAt,
+    updated_at: m.updatedAt || m.createdAt
+  };
+}
+
+// Merge two measurement value maps: start from the older one, then overlay every non-empty
+// value from the newer one. Nothing that was measured on either device is thrown away.
+function mergeMeasurementValues(olderMap, newerMap) {
+  const merged = { ...parseMeasurementMap(olderMap) };
+  for (const [k, v] of Object.entries(parseMeasurementMap(newerMap))) {
+    if (v !== "" && v !== null && v !== undefined) merged[k] = v;
+  }
+  return merged;
+}
+
+// Two devices (or a remote-intake approval) created separate records for the same
+// client + garment. The cloud rejects the second one (unique record_key). Merge them into
+// the cloud's record instead of failing the whole sync forever.
+async function resolveMeasurementKeyConflict(localRec) {
+  const recordKey = localRec.recordKey || `${localRec.customerId}:${localRec.garmentType}`;
+  const { data: cloudRow, error } = await supabaseClient
+    .from("measurements").select("*").eq("record_key", recordKey).maybeSingle();
+  if (error) throw error;
+  if (!cloudRow || cloudRow.id === localRec.id) return false;
+
+  const localNewer = tsValue(localRec.updatedAt) >= tsValue(cloudRow.updated_at || cloudRow.created_at);
+  const mergedValues = localNewer
+    ? mergeMeasurementValues(cloudRow.values, localRec.values)
+    : mergeMeasurementValues(localRec.values, cloudRow.values);
+  const merged = {
+    ...mapCloudMeasurement(cloudRow),
+    unit: localNewer ? (localRec.unit || cloudRow.unit || "in") : (cloudRow.unit || "in"),
+    values: mergedValues,
+    createdAt: cloudRow.created_at || localRec.createdAt,
+    updatedAt: localNewer ? localRec.updatedAt : (cloudRow.updated_at || cloudRow.created_at)
+  };
+
+  const { error: upErr } = await supabaseClient.from("measurements").upsert(measurementToCloud(merged));
+  if (upErr) throw upErr;
+
+  await db.transaction("rw", db.measurements, async () => {
+    await db.measurements.delete(localRec.id);
+    await db.measurements.put({ ...merged, syncStatus: "synced" });
+  });
+  return true;
+}
+
+async function requeueMissingParents(rec) {
+  const parentIds = [rec.customerId, rec.customerAId, rec.customerBId].filter(Boolean);
+  for (const pid of parentIds) {
+    const parent = await db.customers.get(pid);
+    if (parent && parent.syncStatus !== "pending") {
+      await db.customers.put({ ...parent, syncStatus: "pending" });
+    }
+  }
+  if (parentIds.length) requestSync(false);
+}
+
+// Self-healing: after a complete download, any record this device believes is in the cloud
+// but that the cloud no longer has (for example after the database was reset or restored)
+// is queued for upload again. The device copy is never deleted because of a cloud loss.
+async function requeueRecordsMissingFromCloud(table, cloudRows, label) {
+  const cloudIds = new Set(cloudRows.map(r => r.id));
+  const missing = await table
+    .filter(r => r.syncStatus === "synced" && !cloudIds.has(r.id) && !(label === "boutique_users" && r.deletedAt))
+    .toArray();
+  if (!missing.length) return 0;
+  await table.bulkPut(missing.map(r => ({ ...r, syncStatus: "pending" })));
+  console.warn(`[FitFolio sync] ${missing.length} ${label} records were missing from the cloud; re-uploading them.`);
+  return missing.length;
+}
+
+// Newer optional columns (notes, gender, birth_year) may not exist in the cloud yet if
+// their SQL file hasn't been run. Instead of failing to sync, drop just that field and
+// remember it for this session. Required fields are never dropped.
+const OPTIONAL_CLOUD_COLUMNS = new Set(["notes", "gender", "birth_year"]);
+const cloudMissingColumns = {};
+function missingColumnFromError(error) {
+  const m = /'([a-z_]+)' column|column "?([a-z_]+)"? (?:of relation|does not exist)/i.exec((error && error.message) || "");
+  return m ? (m[1] || m[2]) : null;
+}
+
+async function pushPendingTable(table, label, toCloud, cloudTable, failures, onConflict) {
+  const pending = await table.where("syncStatus").equals("pending").toArray();
+  for (const rec of pending) {
+    try {
+      const payload = toCloud(rec);
+      const missing = cloudMissingColumns[cloudTable] || (cloudMissingColumns[cloudTable] = new Set());
+      missing.forEach(col => delete payload[col]);
+      let { error } = await supabaseClient.from(cloudTable).upsert(payload);
+      for (let tries = 0; error && tries < OPTIONAL_CLOUD_COLUMNS.size; tries++) {
+        const col = missingColumnFromError(error);
+        if (!col || !OPTIONAL_CLOUD_COLUMNS.has(col) || !(col in payload)) break;
+        missing.add(col);
+        console.warn(`[FitFolio sync] "${cloudTable}" has no "${col}" column yet — run the matching file in supabase/`);
+        delete payload[col];
+        ({ error } = await supabaseClient.from(cloudTable).upsert(payload));
+      }
+      if (error) {
+        if (onConflict && isUniqueViolation(error) && await onConflict(rec)) continue;
+        throw error;
+      }
+      if (cloudTable === "boutique_users" && rec.deletedAt) {
+        await db.transaction("rw", table, async () => {
+          const current = await table.get(rec.id);
+          if (current && (current.updatedAt || "") === (rec.updatedAt || "")) await table.delete(rec.id);
+        });
+      } else {
+        await markSyncedIfUnchanged(table, rec, label === "custom" ? { fields: toCloud(rec).fields } : {});
+      }
+    } catch (err) {
+      // The client this record belongs to is missing in the cloud: queue the client for
+      // upload again so this record goes through on the next pass.
+      if (err && err.code === "23503") {
+        await requeueMissingParents(rec);
+      }
+      // One bad record no longer blocks every other record from syncing.
+      failures.push(`${label} ${rec.id}: ${err.message || err}`);
+      console.warn("[FitFolio sync] push failed", label, rec.id, err);
+    }
+  }
+}
+
+async function pullUsersFromCloud() {
+  if (!supabaseClient || !navigator.onLine) return 0;
+  try {
+    const cloudUsers = await fetchAllCloudRows("boutique_users");
+    return await applyCloudRows(db.users, cloudUsers, mapCloudUser, keepLocalIfPendingAndNewer);
+  } catch (err) {
+    console.warn("[FitFolio sync] user pull failed", err);
+    return 0;
+  }
+}
+
+function requestSync(fullPull = false) {
+  if (fullPull) syncRequestedFullPull = true;
+  syncRequestedWhileBusy = true;
 }
 
 async function syncNow(showAlertWhenDone = false) {
   updateNetIndicator();
-  if (!supabaseClient || !navigator.onLine || isSyncing) {
+  if (!supabaseClient || !navigator.onLine) {
     await updateQueueStatus();
+    return;
+  }
+  if (!(await getCloudSession())) {
+    lastSyncError = "";
+    await updateQueueStatus();
+    return; // not signed in to the cloud yet; changes stay queued on this device
+  }
+  if (isSyncing) {
+    // Don't drop the request: run another pass as soon as the current one finishes.
+    requestSync(showAlertWhenDone);
     return;
   }
 
   isSyncing = true;
   lastSyncError = "";
+  syncRequestedWhileBusy = false;
   await updateQueueStatus();
 
+  const failures = [];
+  let pulledChanges = 0;
+  const syncStartedAt = new Date().toISOString();
+
   try {
-    // 1. Push pending users
-    const pendingUsers = await db.users.where("syncStatus").equals("pending").toArray();
-    for (const u of pendingUsers) {
-      const { error } = await supabaseClient.from("boutique_users").upsert({
-        id: u.id,
-        email: normalizeIdentifier(u.email),
-        display_name: u.displayName || "",
-        avatar_url: u.avatarUrl || "",
-        password_hash: u.passwordHash,
-        password_salt: u.passwordSalt,
-        deleted_at: u.deletedAt || null,
-        updated_at: u.updatedAt || new Date().toISOString()
-      });
-      if (error) throw error;
-      if (u.deletedAt) {
-        await db.users.delete(u.id);
-      } else {
-        await db.users.put({ ...u, syncStatus: "synced" });
+    // 1. Push local changes, in dependency order (customers before their measurements/links).
+    await pushPendingTable(db.users, "user", (u) => ({
+      id: u.id,
+      email: normalizeIdentifier(u.email),
+      display_name: u.displayName || "",
+      avatar_url: u.avatarUrl || "",
+      password_hash: "",
+      password_salt: "",
+      deleted_at: u.deletedAt || null,
+      updated_at: u.updatedAt || new Date().toISOString()
+    }), "boutique_users", failures);
+
+    await pushPendingTable(db.customers, "customer", (c) => ({
+      id: c.id,
+      first_name: c.firstName,
+      last_name: c.lastName,
+      preferred_name: c.preferredName || "",
+      phone: c.phone,
+      email: c.email || "",
+      address: c.address || "",
+      zip_code: c.zipCode || "",
+      gender: c.gender || "",
+      birth_year: Number.isInteger(c.birthYear) ? c.birthYear : null,
+      photo_url: c.photoUrl || "",
+      created_at: c.createdAt,
+      updated_at: c.updatedAt,
+      deleted_at: c.deletedAt || null
+    }), "customers", failures);
+
+    await pushPendingTable(db.measurements, "measurement", measurementToCloud, "measurements", failures,
+      resolveMeasurementKeyConflict);
+
+    await pushPendingTable(db.customMeasurements, "custom", (cm) => ({
+      id: cm.id,
+      customer_id: cm.customerId,
+      title: cm.title || "",
+      unit: cm.unit || "in",
+      fields: parseMeasurementMap(cm.fields || cm.values),
+      notes: cm.notes || "",
+      created_at: cm.createdAt,
+      updated_at: cm.updatedAt || cm.createdAt
+    }), "custom_measurements", failures);
+
+    await pushPendingTable(db.customerLinks, "link", (lnk) => ({
+      id: lnk.id,
+      customer_a_id: lnk.customerAId,
+      relation_a_to_b: lnk.relationAToB || "Relative",
+      customer_b_id: lnk.customerBId,
+      relation_b_to_a: lnk.relationBToA || "Relative",
+      updated_at: lnk.updatedAt || new Date().toISOString(),
+      deleted_at: lnk.deletedAt || null
+    }), "customer_links", failures);
+
+    // 2. Pull cloud changes. Incremental most of the time; a full, paginated pull on first run,
+    //    on manual "Sync Now", and every 15 minutes, so nothing can be missed for long.
+    const lastPull = localStorage.getItem(LAST_PULL_V2_KEY);
+    const lastFull = localStorage.getItem(LAST_FULL_PULL_KEY);
+    const wantFull = showAlertWhenDone || syncRequestedFullPull || !lastPull || !lastFull ||
+      (Date.now() - tsValue(lastFull)) > SYNC_FULL_PULL_INTERVAL_MS;
+    syncRequestedFullPull = false;
+    const sinceIso = wantFull ? null : new Date(tsValue(lastPull) - SYNC_PULL_OVERLAP_MS).toISOString();
+
+    const pulls = [
+      ["boutique_users", db.users, mapCloudUser, keepLocalIfPendingAndNewer],
+      ["customers", db.customers, mapCloudCustomer, keepLocalIfPendingAndNewer],
+      ["measurements", db.measurements, mapCloudMeasurement, keepLocalIfPending],
+      ["custom_measurements", db.customMeasurements, mapCloudCustomMeasurement, keepLocalIfPending],
+      ["customer_links", db.customerLinks, mapCloudLink, keepLocalIfPendingAndNewer]
+    ];
+    let pullFailed = false;
+    for (const [cloudTable, table, mapRow, keepLocal] of pulls) {
+      try {
+        const rows = await fetchAllCloudRows(cloudTable, sinceIso);
+        pulledChanges += await applyCloudRows(table, rows, mapRow, keepLocal);
+        if (!sinceIso) {
+          const requeued = await requeueRecordsMissingFromCloud(table, rows, cloudTable);
+          if (requeued) requestSync(false);
+        }
+      } catch (err) {
+        pullFailed = true;
+        failures.push(`download ${cloudTable}: ${err.message || err}`);
+        console.warn("[FitFolio sync] pull failed", cloudTable, err);
       }
     }
 
-    // 2. Push pending customers
-    const pendingCusts = await db.customers.where("syncStatus").equals("pending").toArray();
-    for (const c of pendingCusts) {
-      const { error } = await supabaseClient.from("customers").upsert({
-        id: c.id,
-        first_name: c.firstName,
-        last_name: c.lastName,
-        preferred_name: c.preferredName || "",
-        phone: c.phone,
-        email: c.email || "",
-        address: c.address || "",
-        zip_code: c.zipCode || "",
-        photo_url: c.photoUrl || "",
-        created_at: c.createdAt,
-        updated_at: c.updatedAt,
-        deleted_at: c.deletedAt || null
-      });
-      if (error) throw error;
-      await db.customers.put({ ...c, syncStatus: "synced" });
+    if (!pullFailed) {
+      // Use the time the sync *started*, so rows written by others during this pass aren't skipped.
+      localStorage.setItem(LAST_PULL_V2_KEY, syncStartedAt);
+      localStorage.setItem(LAST_SYNC_STORAGE_KEY, new Date().toISOString());
+      if (wantFull) localStorage.setItem(LAST_FULL_PULL_KEY, syncStartedAt);
     }
 
-    // 3. Push pending standard measurements
-    const pendingMeas = await db.measurements.where("syncStatus").equals("pending").toArray();
-    for (const m of pendingMeas) {
-      const { error } = await supabaseClient.from("measurements").upsert({
-        id: m.id,
-        customer_id: m.customerId,
-        garment_type: m.garmentType,
-        record_key: m.recordKey || `${m.customerId}:${m.garmentType}`,
-        unit: m.unit || "in",
-        values: m.values || {},
-        created_at: m.createdAt,
-        updated_at: m.updatedAt || m.createdAt
-      });
-      if (error) throw error;
-      await db.measurements.put({ ...m, syncStatus: "synced" });
+    if (failures.length) {
+      lastSyncError = failures.length === 1
+        ? failures[0]
+        : `${failures.length} items could not sync. First: ${failures[0]}`;
     }
-
-    // 4. Push pending custom measurements
-    const pendingCustom = await db.customMeasurements.where("syncStatus").equals("pending").toArray();
-    for (const cm of pendingCustom) {
-      const { error } = await supabaseClient.from("custom_measurements").upsert({
-        id: cm.id,
-        customer_id: cm.customerId,
-        title: cm.title || "",
-        unit: cm.unit || "in",
-        fields: cm.fields || {},
-        created_at: cm.createdAt,
-        updated_at: cm.updatedAt || cm.createdAt
-      });
-      if (error) throw error;
-      await db.customMeasurements.put({ ...cm, syncStatus: "synced" });
-    }
-
-    // 5. Push pending customer family links
-    const pendingLinks = await db.customerLinks.where("syncStatus").equals("pending").toArray();
-    for (const lnk of pendingLinks) {
-      const { error } = await supabaseClient.from("customer_links").upsert({
-        id: lnk.id,
-        customer_a_id: lnk.customerAId,
-        relation_a_to_b: lnk.relationAToB || "Relative",
-        customer_b_id: lnk.customerBId,
-        relation_b_to_a: lnk.relationBToA || "Relative",
-        updated_at: lnk.updatedAt || new Date().toISOString(),
-        deleted_at: lnk.deletedAt || null
-      });
-      if (error) throw error;
-      await db.customerLinks.put({ ...lnk, syncStatus: "synced" });
-    }
-
-    // 6. Pull latest cloud updates
-    await pullUsersFromCloud();
-
-    const { data: cloudCusts, error: cErr } = await supabaseClient.from("customers").select("*");
-    if (cErr) throw cErr;
-    for (const cc of (cloudCusts || [])) {
-      const local = await db.customers.get(cc.id);
-      if (local && local.syncStatus === "pending") {
-        if (new Date(local.updatedAt || 0) >= new Date(cc.updated_at || 0)) continue;
-      }
-      await db.customers.put({
-        id: cc.id,
-        firstName: cc.first_name,
-        lastName: cc.last_name,
-        preferredName: cc.preferred_name || "",
-        phone: cc.phone,
-        email: cc.email || "",
-        address: cc.address || "",
-        zipCode: cc.zip_code || "",
-        photoUrl: cc.photo_url || "",
-        createdAt: cc.created_at,
-        updatedAt: cc.updated_at,
-        deletedAt: cc.deleted_at || null,
-        syncStatus: "synced"
-      });
-    }
-
-    const { data: cloudMeas, error: mErr } = await supabaseClient.from("measurements").select("*");
-    if (mErr) throw mErr;
-    for (const cm of (cloudMeas || [])) {
-      const local = await db.measurements.get(cm.id);
-      if (local && local.syncStatus === "pending") continue;
-      await db.measurements.put({
-        id: cm.id,
-        customerId: cm.customer_id,
-        garmentType: cm.garment_type,
-        recordKey: cm.record_key || `${cm.customer_id}:${cm.garment_type}`,
-        unit: cm.unit || "in",
-        values: cm.values || {},
-        createdAt: cm.created_at,
-        updatedAt: cm.updated_at || cm.created_at,
-        syncStatus: "synced"
-      });
-    }
-
-    const { data: cloudCustom, error: cmErr } = await supabaseClient.from("custom_measurements").select("*");
-    if (cmErr) throw cmErr;
-    for (const ccm of (cloudCustom || [])) {
-      const local = await db.customMeasurements.get(ccm.id);
-      if (local && local.syncStatus === "pending") continue;
-      await db.customMeasurements.put({
-        id: ccm.id,
-        customerId: ccm.customer_id,
-        title: ccm.title || "",
-        unit: ccm.unit || "in",
-        fields: ccm.fields || {},
-        createdAt: ccm.created_at,
-        updatedAt: ccm.updated_at || ccm.created_at,
-        syncStatus: "synced"
-      });
-    }
-
-    const { data: cloudLinks, error: lErr } = await supabaseClient.from("customer_links").select("*");
-    if (lErr) throw lErr;
-    for (const cl of (cloudLinks || [])) {
-      const local = await db.customerLinks.get(cl.id);
-      if (local && local.syncStatus === "pending") {
-        if (new Date(local.updatedAt || 0) >= new Date(cl.updated_at || 0)) continue;
-      }
-      await db.customerLinks.put({
-        id: cl.id,
-        customerAId: cl.customer_a_id,
-        relationAToB: cl.relation_a_to_b || "Relative",
-        customerBId: cl.customer_b_id,
-        relationBToA: cl.relation_b_to_a || "Relative",
-        updatedAt: cl.updated_at || new Date().toISOString(),
-        deletedAt: cl.deleted_at || null,
-        syncStatus: "synced"
-      });
-    }
-
-    localStorage.setItem(LAST_SYNC_STORAGE_KEY, new Date().toISOString());
 
     if (activeUser) {
       const refreshedUser = await db.users.get(activeUser.id);
@@ -3898,21 +5696,34 @@ async function syncNow(showAlertWhenDone = false) {
       }
     }
 
-    if (document.getElementById("hubView")?.classList.contains("active")) {
-      await refreshHubStats();
-    }
-    if (document.getElementById("archiveView")?.classList.contains("active")) {
-      await renderArchiveDirectory();
+    // Only redraw screens when something actually arrived from the cloud, so the list doesn't
+    // flicker or lose its scroll position every 10 seconds.
+    if (pulledChanges > 0) {
+      if (document.getElementById("hubView")?.classList.contains("active")) {
+        await refreshHubStats();
+      }
+      if (document.getElementById("archiveView")?.classList.contains("active") && !isEditModalOpen()) {
+        await renderArchiveDirectory();
+      }
     }
     if (showAlertWhenDone) {
-      await showDialog({
-        title: t("synced"),
-        bodyHtml: `<p>${escapeHtml(t("synced"))} — ${escapeHtml(formatDateTime(new Date().toISOString()))}</p>`,
-        badgeType: "ok"
-      });
+      if (failures.length) {
+        await showDialog({
+          title: t("syncError"),
+          bodyHtml: `<p>${escapeHtml(lastSyncError)}</p>`,
+          badgeType: "err"
+        });
+      } else {
+        await showDialog({
+          title: t("synced"),
+          bodyHtml: `<p>${escapeHtml(t("synced"))} — ${escapeHtml(formatDateTime(new Date().toISOString()))}</p>`,
+          badgeType: "ok"
+        });
+      }
     }
   } catch (err) {
     lastSyncError = err.message || "Sync failed";
+    console.warn("[FitFolio sync] failed", err);
     if (showAlertWhenDone) {
       await showDialog({
         title: t("syncError"),
@@ -3923,7 +5734,16 @@ async function syncNow(showAlertWhenDone = false) {
   } finally {
     isSyncing = false;
     await updateQueueStatus();
+    if (syncRequestedWhileBusy) {
+      syncRequestedWhileBusy = false;
+      setTimeout(() => triggerImmediateSync(), 50);
+    }
   }
+}
+
+function isEditModalOpen() {
+  const editBackdrop = document.getElementById("editEntityModalBackdrop");
+  return !!editBackdrop && editBackdrop.classList.contains("open");
 }
 
 function escapeHtml(str) {
@@ -3938,26 +5758,122 @@ function escapeJsSingle(str) {
   return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
+function parseMeasurementMap(raw) {
+  if (!raw) return {};
+
+  let obj = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  if (typeof obj !== "object" || Array.isArray(obj)) return {};
+
+  if (obj.values && typeof obj.values === "object" && !Array.isArray(obj.values)) {
+    obj = obj.values;
+  } else if (obj.fields && typeof obj.fields === "object" && !Array.isArray(obj.fields)) {
+    obj = obj.fields;
+  } else if (obj.measurements && typeof obj.measurements === "object" && !Array.isArray(obj.measurements)) {
+    obj = obj.measurements;
+  }
+
+  return obj;
+}
+
+function getFieldValueFlexible(mapObj, fieldName) {
+  if (!mapObj || typeof mapObj !== "object") return "";
+  if (Object.prototype.hasOwnProperty.call(mapObj, fieldName)) {
+    return mapObj[fieldName] ?? "";
+  }
+  const target = String(fieldName).trim().toLowerCase();
+  const matchedKey = Object.keys(mapObj).find(k => String(k).trim().toLowerCase() === target);
+  if (matchedKey !== undefined) {
+    return mapObj[matchedKey] ?? "";
+  }
+  return "";
+}
+
+function resolveMeasurementValue(mapObj, fieldName) {
+  if (!mapObj || typeof mapObj !== "object") return "";
+
+  const direct = getFieldValueFlexible(mapObj, fieldName);
+  if (direct !== "" && direct !== undefined && direct !== null) {
+    return direct;
+  }
+
+  const aliases = MEASUREMENT_FIELD_ALIASES[fieldName] || [];
+  for (const alias of aliases) {
+    const val = getFieldValueFlexible(mapObj, alias);
+    if (val !== "" && val !== undefined && val !== null) {
+      return val;
+    }
+  }
+
+  const normTarget = String(fieldName).toLowerCase().replace(/[^a-z0-9]/g, "");
+  for (const [k, v] of Object.entries(mapObj)) {
+    if (v === "" || v === undefined || v === null) continue;
+    const normKey = String(k).toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (normKey === normTarget) return v;
+  }
+
+  return "";
+}
+
 window.addEventListener("online", () => {
   updateNetIndicator();
   syncNow(false);
 });
 window.addEventListener("offline", updateNetIndicator);
+// Ask the browser to keep FitFolio's offline database permanently, so client measurements
+// that haven't synced yet can't be evicted when the device runs low on storage.
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted().then((already) => {
+    if (!already) navigator.storage.persist().catch(() => {});
+  }).catch(() => {});
+}
 
 (async function initApp() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
   setupProfileMenuListeners();
+  setupCloudAuthListeners();
   applyLanguage();
   updateNetIndicator();
+  // Client measurement link: only the client form runs (remote-intake.js). Skip staff
+  // sign-in, routing and sync so nothing swaps the screen or flashes the login page.
+  if (document.documentElement.classList.contains("intake-mode")) return;
   await updateQueueStatus();
   applyRememberedAutofillOnLoad();
-  setAuthMode("signin");
-  if (window.history && window.history.replaceState) {
+  // Remember which screen this tab was on, so a reload comes back to the same place.
+  const resumeView = (window.location.hash.match(/^#(hubView|newView|archiveView)$/) || [])[1] || "";
+  const resumeCustomerId = (window.history.state && window.history.state.customerId) || null;
+  const savedAuthMode = sessionStorage.getItem("fitfolio_auth_mode");
+  setAuthMode(savedAuthMode === "register" || savedAuthMode === "forgot" ? savedAuthMode : "signin");
+  setForgotFormMode(false);
+  showAuthLinkErrorIfAny();
+  if (/type=recovery/.test(window.location.hash) || sessionStorage.getItem(AUTH_RECOVERY_FLAG)) {
+    setAuthMode("forgot");
+    setForgotFormMode(true);
+  }
+  // Leave sign-in links from emails (confirm / reset) in the address bar until Supabase reads them.
+  const hasAuthTokensInUrl = /access_token=|type=recovery|error_description=/.test(window.location.hash);
+  if (window.history && window.history.replaceState && !hasAuthTokensInUrl) {
     window.history.replaceState({ viewId: "loginView" }, "", "#loginView");
   }
   await switchView("loginView", { fromPopstate: true });
+  await tryRestoreSignedInSession();
+  if (activeUser && resumeView === "archiveView") {
+    await openArchive(resumeCustomerId);
+  } else if (activeUser && resumeView === "newView") {
+    await startNewFitting();
+  }
   startBackgroundSyncLoop();
   triggerImmediateSync();
+  if (supabaseClient) {
+    window._fitfolioSupabase = supabaseClient;
+  }
 })();

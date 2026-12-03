@@ -1,0 +1,1218 @@
+/* ==========================================================================
+   FitFolio — Client Remote Measurement Intake Module (remote-intake.js)
+   Uses existing Rich Romance palette variables, Supabase client, and Dexie DB.
+   ========================================================================== */
+
+(function () {
+  const REMOTE_GARMENT_FIELDS = {
+    Frock: [
+      { key: "fullLength", label: "Full Length" },
+      { key: "yokeLength", label: "Yoke / Body Length" },
+      { key: "shoulder", label: "Shoulder" },
+      { key: "chest", label: "Chest / Bust" },
+      { key: "waist", label: "Waist" },
+      { key: "hip", label: "Hip" },
+      { key: "sleeveLength", label: "Sleeve Length" },
+      { key: "sleeveRound", label: "Sleeve Loose / Round" },
+      { key: "armhole", label: "Armhole" },
+      { key: "frontNeck", label: "Front Neck Deep" },
+      { key: "backNeck", label: "Back Neck Deep" }
+    ],
+    Blouse: [
+      { key: "fullLength", label: "Blouse Length" },
+      { key: "shoulder", label: "Shoulder" },
+      { key: "chest", label: "Upper Chest" },
+      { key: "bust", label: "Bust / Point Chest" },
+      { key: "waist", label: "Waist" },
+      { key: "apexPoint", label: "Shoulder to Apex Point" },
+      { key: "sleeveLength", label: "Sleeve Length" },
+      { key: "sleeveRound", label: "Sleeve Round" },
+      { key: "armhole", label: "Armhole" },
+      { key: "frontNeck", label: "Front Neck Deep" },
+      { key: "backNeck", label: "Back Neck Deep" }
+    ],
+    Dress: [
+      { key: "fullLength", label: "Top / Kurti Length" },
+      { key: "shoulder", label: "Shoulder" },
+      { key: "chest", label: "Chest" },
+      { key: "waist", label: "Waist" },
+      { key: "hip", label: "Hip" },
+      { key: "slitOpen", label: "Side Slit Open" },
+      { key: "sleeveLength", label: "Sleeve Length" },
+      { key: "sleeveRound", label: "Sleeve Round" },
+      { key: "armhole", label: "Armhole" },
+      { key: "frontNeck", label: "Front Neck Deep" },
+      { key: "backNeck", label: "Back Neck Deep" }
+    ],
+    Pant: [
+      { key: "fullLength", label: "Pant Full Length" },
+      { key: "ankleLength", label: "Ankle Length" },
+      { key: "waist", label: "Pant Waist" },
+      { key: "hip", label: "Hip Round" },
+      { key: "thighRound", label: "Thigh Round" },
+      { key: "kneeRound", label: "Knee Round" },
+      { key: "ankleRound", label: "Ankle / Bottom Round" }
+    ],
+    Lehanga: [
+      { key: "fullLength", label: "Lehanga Full Length" },
+      { key: "waist", label: "Lehanga Waist" },
+      { key: "hip", label: "Hip Round" },
+      { key: "blouseLength", label: "Blouse / Crop Top Length" },
+      { key: "chest", label: "Blouse Chest" },
+      { key: "shoulder", label: "Shoulder" },
+      { key: "sleeveLength", label: "Sleeve Length" }
+    ],
+    Tops: [
+      { key: "shortTopLength", label: "Short Top Length" },
+      { key: "cropTopLength", label: "Crop Top Length" },
+      { key: "shoulder", label: "Shoulder" },
+      { key: "chest", label: "Chest" },
+      { key: "waist", label: "Waist" },
+      { key: "sleeveLength", label: "Sleeve Length" },
+      { key: "armhole", label: "Armhole" }
+    ]
+  };
+
+  const REMOTE_TO_TEMPLATE_KEY = {
+    fullLength: "Full Length",
+    yokeLength: "Yoke",
+    shoulder: "Shoulder",
+    chest: "Chest",
+    bust: "Chest",
+    waist: "Waist",
+    hip: "Hip",
+    sleeveLength: "Sleeve",
+    sleeveRound: "Round",
+    armhole: "Armhole",
+    frontNeck: "Front Neck",
+    backNeck: "Back Neck",
+    apexPoint: "Front 1",
+    ankleLength: "Ankle Length",
+    thighRound: "Thigh Round",
+    ankleRound: "Ankle Round",
+    blouseLength: "Blouse Length",
+    shortTopLength: "Short Top Length",
+    cropTopLength: "Crop Top Length"
+  };
+
+  function normalizeRemoteValuesForTemplate(rawValues) {
+    const normalized = {};
+    if (!rawValues || typeof rawValues !== "object") return normalized;
+    for (const [k, v] of Object.entries(rawValues)) {
+      const targetKey = REMOTE_TO_TEMPLATE_KEY[k] || k;
+      if (normalized[targetKey] === undefined) {
+        normalized[targetKey] = v;
+      }
+    }
+    return normalized;
+  }
+
+  function getSupabaseClient() {
+    if (typeof supabaseClient !== "undefined" && supabaseClient) return supabaseClient;
+    if (window._fitfolioSupabase) return window._fitfolioSupabase;
+    return null;
+  }
+
+  const LINK_VALID_DAYS = 14;
+  const BOUTIQUE_NAME = "Aaswani Fashion Boutique"; // used in messages staff send (WhatsApp etc.)
+  const ZW = "\u200c"; // joins Telugu suffixes cleanly after the boutique name
+
+  /* ---------------- Client page text (English / Telugu) ---------------- */
+  const PORTAL_TEXT = {
+    en: {
+      opening: "Opening your measurement form…",
+      usedTitle: "Already submitted",
+      usedBody: "These measurements were sent to {b}. Each link works only once — if something needs changing, please contact the boutique.",
+      expiredTitle: "This link has expired",
+      expiredBody: "Links are valid for {d} days. Please ask {b} to send you a new one.",
+      invalidTitle: "This link isn't valid",
+      invalidBody: "It may be incomplete or an older link. Please ask {b} to send you a new one.",
+      errorTitle: "Couldn't open the form",
+      errorBody: "Please check your internet connection and try again.",
+      retry: "Try again",
+      badge: "Measurement form",
+      hello: "Hello",
+      intro: "Please enter your <strong>{g}</strong> measurements below and tap <strong>{send}</strong>. If you're not sure of a measurement, leave it blank.",
+      send: "Send to {b}",
+      sheetTitle: "{g} measurements",
+      sheetSub: "Measure snugly over well-fitted clothing with a soft tape. Pick the unit your tape shows.",
+      unitGroup: "Measurement unit",
+      inches: "Inches (in)",
+      cms: "Centimetres (cm)",
+      email: "Your email *",
+      emailHint: "So the boutique can confirm it was you.",
+      notes: "Fit notes (optional)",
+      notesPh: "e.g., slightly loose sleeves, padded blouse",
+      notesFor: "Notes for your {g} (optional)",
+      emptyGarmentAll: "{g} — not filled in (it won't be sent)",
+      errBad: "Some measurements look wrong (they should be between 0 and {max} {u}). Please check the highlighted boxes.",
+      errNone: "Please enter at least one measurement before sending.",
+      errEmail: "Please enter a valid email address.",
+      errGeneric: "Something went wrong. Please try again.",
+      errServer: "Something went wrong on our side. Please try again in a moment, or contact {b}.",
+      errOffline: "Couldn't send — please check your internet connection and try again.",
+      sending: "Sending…",
+      emptyTitle: "Send with some boxes empty?",
+      emptyOne: "You haven't filled in this measurement:",
+      emptyMany: "You haven't filled in these {n} measurements:",
+      emptyNote: "That's fine if you're not sure — the boutique can take them at your fitting. This link can only be used once.",
+      sendAnyway: "Send anyway",
+      goBack: "Go back and fill in",
+      thanks: "Thank you",
+      sentBodyAt: "Your {g} measurements were sent to {b} on {when}. This is a copy for your reference — it can't be changed.",
+      sentBody: "Your {g} measurements were sent to {b}. This is a copy for your reference — it can't be changed.",
+      fitNotes: "Fit notes",
+      fineprint: "This copy stays visible for 24 hours after sending.",
+      corrDone: "✓ You've asked for a new link. {b} will get back to you.",
+      corrToggle: "Made a mistake? Ask for a new link",
+      corrExplain: "Measurements can't be changed after sending, because the boutique may already have started work. Tell them what's wrong and they'll send you a new link.",
+      corrPh: "e.g., Waist should be 30, not 32",
+      cancel: "Cancel",
+      corrSend: "Ask for a new link",
+      corrNeedNote: "Please tell the boutique what needs correcting.",
+      corrTooLate: "It's been more than 24 hours — please contact {b} directly.",
+      corrFail: "Couldn't send the request. Please try again.",
+      corrServer: "Couldn't send the request right now. Please contact {b} directly."
+    },
+    te: {
+      opening: "మీ కొలతల ఫారం తెరుస్తోంది…",
+      usedTitle: "ఇప్పటికే పంపారు",
+      usedBody: `ఈ కొలతలు ఇప్పటికే {b}${ZW}కు పంపబడ్డాయి. ప్రతి లింక్ ఒక్కసారి మాత్రమే పనిచేస్తుంది — ఏదైనా మార్చాలంటే దయచేసి బొటిక్‌ను సంప్రదించండి.`,
+      expiredTitle: "ఈ లింక్ గడువు ముగిసింది",
+      expiredBody: `లింక్‌లు {d} రోజులు మాత్రమే పనిచేస్తాయి. కొత్త లింక్ పంపమని దయచేసి {b}${ZW}ను అడగండి.`,
+      invalidTitle: "ఈ లింక్ చెల్లదు",
+      invalidBody: `ఇది అసంపూర్ణమైన లేదా పాత లింక్ కావచ్చు. కొత్త లింక్ పంపమని దయచేసి {b}${ZW}ను అడగండి.`,
+      errorTitle: "ఫారం తెరవలేకపోయాం",
+      errorBody: "దయచేసి మీ ఇంటర్నెట్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.",
+      retry: "మళ్ళీ ప్రయత్నించండి",
+      badge: "కొలతల ఫారం",
+      hello: "నమస్తే",
+      intro: "దయచేసి మీ <strong>{g}</strong> కొలతలను క్రింద నమోదు చేసి <strong>{send}</strong> నొక్కండి. ఏదైనా కొలత ఖచ్చితంగా తెలియకపోతే ఖాళీగా వదిలేయండి.",
+      send: `{b}${ZW}కు పంపండి`,
+      sheetTitle: "{g} కొలతలు",
+      sheetSub: "బాగా సరిపోయే దుస్తులపై మెత్తని టేప్‌తో కొలవండి. మీ టేప్‌లో ఉన్న యూనిట్‌ను ఎంచుకోండి.",
+      unitGroup: "కొలత యూనిట్",
+      inches: "అంగుళాలు (in)",
+      cms: "సెంటీమీటర్లు (cm)",
+      email: "మీ ఈమెయిల్ *",
+      emailHint: "మీరే పంపారని బొటిక్ నిర్ధారించుకోవడానికి.",
+      notes: "ఫిట్ గమనికలు (ఐచ్ఛికం)",
+      notesPh: "ఉదా: స్లీవ్స్ కొంచెం లూజ్‌గా, ప్యాడెడ్ బ్లౌజ్",
+      notesFor: "మీ {g} కోసం గమనికలు (ఐచ్ఛికం)",
+      emptyGarmentAll: "{g} — నింపలేదు (ఇది పంపబడదు)",
+      errBad: "కొన్ని కొలతలు తప్పుగా ఉన్నాయి (0 నుండి {max} {u} మధ్య ఉండాలి). దయచేసి గుర్తించిన బాక్సులను తనిఖీ చేయండి.",
+      errNone: "పంపే ముందు కనీసం ఒక కొలతను నమోదు చేయండి.",
+      errEmail: "దయచేసి సరైన ఈమెయిల్ చిరునామాను నమోదు చేయండి.",
+      errGeneric: "ఏదో తప్పు జరిగింది. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+      errServer: `మా వైపు ఏదో సమస్య వచ్చింది. కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి, లేదా {b}${ZW}ను సంప్రదించండి.`,
+      errOffline: "పంపలేకపోయాం — దయచేసి మీ ఇంటర్నెట్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.",
+      sending: "పంపుతోంది…",
+      emptyTitle: "కొన్ని బాక్సులు ఖాళీగా ఉన్నాయి — అలాగే పంపాలా?",
+      emptyOne: "ఈ కొలతను నింపలేదు:",
+      emptyMany: "ఈ {n} కొలతలను నింపలేదు:",
+      emptyNote: "ఖచ్చితంగా తెలియకపోతే పర్వాలేదు — ఫిట్టింగ్ సమయంలో బొటిక్ వాటిని కొలుస్తుంది. ఈ లింక్ ఒక్కసారి మాత్రమే పనిచేస్తుంది.",
+      sendAnyway: "అలాగే పంపండి",
+      goBack: "వెనక్కి వెళ్ళి నింపండి",
+      thanks: "ధన్యవాదాలు",
+      sentBodyAt: `మీ {g} కొలతలు {when}న {b}${ZW}కు పంపబడ్డాయి. ఇది మీ సూచన కోసం ఒక కాపీ — దీన్ని మార్చలేరు.`,
+      sentBody: `మీ {g} కొలతలు {b}${ZW}కు పంపబడ్డాయి. ఇది మీ సూచన కోసం ఒక కాపీ — దీన్ని మార్చలేరు.`,
+      fitNotes: "ఫిట్ గమనికలు",
+      fineprint: "పంపిన తర్వాత 24 గంటల వరకు ఈ కాపీ కనిపిస్తుంది.",
+      corrDone: "✓ మీరు కొత్త లింక్ కోసం అడిగారు. {b} మిమ్మల్ని సంప్రదిస్తుంది.",
+      corrToggle: "పొరపాటు జరిగిందా? కొత్త లింక్ అడగండి",
+      corrExplain: "పంపిన తర్వాత కొలతలను మార్చలేరు, ఎందుకంటే బొటిక్ ఇప్పటికే పని మొదలుపెట్టి ఉండవచ్చు. ఏది తప్పో తెలియజేయండి, వారు మీకు కొత్త లింక్ పంపుతారు.",
+      corrPh: "ఉదా: నడుము 32 కాదు, 30 ఉండాలి",
+      cancel: "రద్దు చేయండి",
+      corrSend: "కొత్త లింక్ అడగండి",
+      corrNeedNote: "ఏది సరిచేయాలో దయచేసి బొటిక్‌కు తెలియజేయండి.",
+      corrTooLate: `24 గంటలు దాటింది — దయచేసి నేరుగా {b}${ZW}ను సంప్రదించండి.`,
+      corrFail: "అభ్యర్థన పంపలేకపోయాం. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+      corrServer: `ప్రస్తుతం అభ్యర్థన పంపలేకపోయాం. దయచేసి నేరుగా {b}${ZW}ను సంప్రదించండి.`
+    }
+  };
+
+  // Telugu names for the measurements on the client form (keyed by the English label)
+  const FIELD_LABEL_TE = {
+    "Full Length": "పూర్తి పొడవు",
+    "Yoke / Body Length": "యోక్ / బాడీ పొడవు",
+    "Shoulder": "భుజం (షోల్డర్)",
+    "Chest / Bust": "ఛాతీ / బస్ట్",
+    "Waist": "నడుము",
+    "Hip": "తుంటి",
+    "Sleeve Length": "స్లీవ్ పొడవు",
+    "Sleeve Loose / Round": "స్లీవ్ లూజ్ / చుట్టుకొలత",
+    "Armhole": "చంక రంధ్రం (ఆర్మ్‌హోల్)",
+    "Front Neck Deep": "ముందు మెడ లోతు",
+    "Back Neck Deep": "వెనుక మెడ లోతు",
+    "Blouse Length": "బ్లౌజ్ పొడవు",
+    "Upper Chest": "పై ఛాతీ",
+    "Bust / Point Chest": "బస్ట్ / పాయింట్ ఛాతీ",
+    "Shoulder to Apex Point": "భుజం నుండి అపెక్స్ పాయింట్",
+    "Sleeve Round": "స్లీవ్ చుట్టుకొలత",
+    "Top / Kurti Length": "టాప్ / కుర్తీ పొడవు",
+    "Chest": "ఛాతీ",
+    "Side Slit Open": "సైడ్ స్లిట్ ఓపెన్",
+    "Pant Full Length": "ప్యాంట్ పూర్తి పొడవు",
+    "Ankle Length": "యాంకిల్ పొడవు",
+    "Pant Waist": "ప్యాంట్ నడుము",
+    "Hip Round": "తుంటి చుట్టుకొలత",
+    "Thigh Round": "తొడ చుట్టుకొలత",
+    "Knee Round": "మోకాలి చుట్టుకొలత",
+    "Ankle / Bottom Round": "యాంకిల్ / బాటమ్ చుట్టుకొలత",
+    "Lehanga Full Length": "లెహంగా పూర్తి పొడవు",
+    "Lehanga Waist": "లెహంగా నడుము",
+    "Blouse / Crop Top Length": "బ్లౌజ్ / క్రాప్ టాప్ పొడవు",
+    "Blouse Chest": "బ్లౌజ్ ఛాతీ",
+    "Short Top Length": "షార్ట్ టాప్ పొడవు",
+    "Crop Top Length": "క్రాప్ టాప్ పొడవు"
+  };
+
+  const portalLang = () => (typeof currentLang !== "undefined" && currentLang === "te" ? "te" : "en");
+  const boutiqueName = () => (typeof t === "function" ? t("brandName") : BOUTIQUE_NAME);
+  function pt(key, vars = {}) {
+    let s = (PORTAL_TEXT[portalLang()] || PORTAL_TEXT.en)[key] || PORTAL_TEXT.en[key] || key;
+    const all = { b: boutiqueName(), d: LINK_VALID_DAYS, ...vars };
+    Object.entries(all).forEach(([k, v]) => { s = s.split(`{${k}}`).join(String(v)); });
+    return s;
+  }
+  // Same as pt(), but HTML-escapes the substituted values (for strings that contain markup).
+  function ptHtml(key, vars = {}) {
+    const safe = {};
+    Object.entries({ b: boutiqueName(), ...vars }).forEach(([k, v]) => { safe[k] = k === "send" ? v : escapeHtml(String(v)); });
+    return pt(key, safe);
+  }
+  const fieldLabel_ = (label) => (portalLang() === "te" && FIELD_LABEL_TE[label]) || label;
+  const garmentLabel = (g) => (typeof garmentName === "function" ? garmentName(g) : g);
+  const spinnerHtml = () => `<div class="intake-state"><div class="intake-spinner" aria-hidden="true"></div><p>${escapeHtml(pt("opening"))}</p></div>`;
+
+  // Errors we wrote for the client. Anything else (database/server errors) is never shown
+  // to the client as-is: they get a plain message and the details go to the console.
+  class ClientMessage extends Error {}
+  function clientErrorText(err, fallback) {
+    if (err instanceof ClientMessage) return err.message;
+    if (err) console.warn("[FitFolio intake]", err);
+    if (!navigator.onLine || (err && /fetch|network|offline/i.test(err.message || ""))) return pt("errOffline");
+    return fallback;
+  }
+
+  function newIntakeCode() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    const b = new Uint8Array(16);
+    window.crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+
+  // A link only works for clients if the app is online at a public address.
+  function isLinkShareable() {
+    const host = window.location.hostname || "";
+    if (window.location.protocol === "file:") return false;
+    return !/^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) && !host.endsWith(".local");
+  }
+
+  /* ------------------------------------------------------------------------
+     1. CLIENT-FACING FORM (opened via ?intake=<one-time code>)
+     ------------------------------------------------------------------------ */
+  // What the client page is showing, so it can be re-drawn in the other language
+  // (EN / తెలుగు) without losing anything typed.
+  const portal = { view: null, token: null, info: null, status: null, justSent: false, correctionRequested: false };
+
+  function checkAndRenderClientPortal() {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("intake");
+    if (!token) return false;
+
+    // Hide studio chrome so the client only sees the form
+    ["navTabs", "syncNowBtn", "mobileBottomNav", "profileMenuRoot"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+    const syncPill = document.querySelector(".sync-pill");
+    if (syncPill) syncPill.style.display = "none";
+
+    // First visit on a Telugu phone: start in Telugu (the client can still switch).
+    try {
+      if (typeof LANG_STORAGE_KEY !== "undefined" && !localStorage.getItem(LANG_STORAGE_KEY)
+          && /^te\b/i.test(navigator.language || "") && typeof setLanguage === "function") {
+        setLanguage("te");
+      }
+    } catch (_) { /* storage blocked */ }
+
+    // Re-draw the client page whenever the language is switched.
+    if (typeof window.setLanguage === "function" && !window.setLanguage._portalHooked) {
+      const original = window.setLanguage;
+      window.setLanguage = function (lang) {
+        original(lang);
+        rerenderPortal();
+      };
+      window.setLanguage._portalHooked = true;
+    }
+
+    const main = document.querySelector("main.page-wrap");
+    if (!main) return true;
+    main.innerHTML = `
+      <section class="intake-portal" style="max-width:860px;margin:0 auto;">
+        <div class="sheet-card" id="intakePortalCard">${spinnerHtml()}</div>
+      </section>`;
+
+    portal.token = token;
+    loadClientPortal(token);
+    return true;
+  }
+
+  function rerenderPortal() {
+    if (portal.view === "form") {
+      renderPortalForm(portal.token, portal.info, captureFormDraft());
+    } else if (portal.view === "summary") {
+      const corrOpen = document.getElementById("corrForm") && !document.getElementById("corrForm").hidden;
+      const corrText = document.getElementById("corrNote")?.value || "";
+      renderSubmittedSummary(portal.token, { ...portal.info, correction_requested: portal.correctionRequested }, portal.justSent);
+      if (corrOpen) {
+        document.getElementById("corrToggle")?.click();
+        const note = document.getElementById("corrNote");
+        if (note) note.value = corrText;
+      }
+    } else if (portal.view === "message") {
+      renderPortalMessage(portal.status, portal.token);
+    } else if (portal.view === "loading") {
+      const card = document.getElementById("intakePortalCard");
+      if (card) card.innerHTML = spinnerHtml();
+    }
+  }
+
+  // Everything typed so far (used when switching language).
+  function captureFormDraft() {
+    const card = document.getElementById("intakePortalCard");
+    const draft = { values: {}, notes: {}, unit: card?.querySelector(".unit-btn.active")?.dataset.unit };
+    card?.querySelectorAll(".measure-cell input").forEach(inp => { draft.values[inp.id] = inp.value; });
+    card?.querySelectorAll("textarea[data-notes-for]").forEach(ta => { draft.notes[ta.dataset.notesFor] = ta.value; });
+    draft.email = document.getElementById("rm_email")?.value || "";
+    return draft;
+  }
+
+  async function loadClientPortal(token) {
+    portal.view = "loading";
+    const sb = getSupabaseClient();
+    if (!sb) return renderPortalMessage("error", token);
+    try {
+      const { data, error } = await sb.rpc("fitfolio_get_intake", { p_token: token });
+      if (error) throw error;
+      if (data && data.status === "used" && data.show) return renderSubmittedSummary(token, data, false);
+      if (!data || data.status !== "active") return renderPortalMessage((data && data.status) || "invalid", token);
+      renderPortalForm(token, data);
+    } catch (err) {
+      console.warn("[FitFolio intake]", err);
+      renderPortalMessage("error", token);
+    }
+  }
+
+  function renderPortalMessage(status, token) {
+    const card = document.getElementById("intakePortalCard");
+    if (!card) return;
+    const known = ["used", "expired", "invalid", "error"];
+    const st = known.includes(status) ? status : "invalid";
+    Object.assign(portal, { view: "message", status: st });
+    card.innerHTML = `
+      <div class="intake-state">
+        <div class="intake-state-icon ${st === "used" ? "is-ok" : ""}" aria-hidden="true">${st === "used" ? "✓" : "!"}</div>
+        <h3>${escapeHtml(pt(`${st}Title`))}</h3>
+        <p>${escapeHtml(pt(`${st}Body`))}</p>
+        ${st === "error" ? `<button type="button" class="btn-couture" id="intakeRetryBtn">${escapeHtml(pt("retry"))}</button>` : ""}
+      </div>`;
+    const retry = document.getElementById("intakeRetryBtn");
+    if (retry) retry.addEventListener("click", () => {
+      card.innerHTML = spinnerHtml();
+      loadClientPortal(token);
+    });
+  }
+
+  const listJoin = (items) => {
+    const and = portalLang() === "te" ? " మరియు " : " and ";
+    return items.length <= 1 ? (items[0] || "") : `${items.slice(0, -1).join(", ")}${and}${items[items.length - 1]}`;
+  };
+  const linkGarments = (info) => {
+    const list = Array.isArray(info.garments) && info.garments.length ? info.garments : [info.garment];
+    return list.filter(g => REMOTE_GARMENT_FIELDS[g]);
+  };
+
+  function renderPortalForm(token, info, draft = null) {
+    const card = document.getElementById("intakePortalCard");
+    const garments = linkGarments(info);
+    if (!garments.length) return renderPortalMessage("invalid", token);
+    let unit = (draft && draft.unit) || (info.unit === "cm" ? "cm" : "in");
+    const firstName = info.name || "";
+    const gList = listJoin(garments.map(garmentLabel));
+    Object.assign(portal, { view: "form", info });
+    const dv = (id) => escapeHtml((draft && draft.values && draft.values[id]) || "");
+
+    card.innerHTML = `
+      <div class="client-details-plum-panel" style="margin-bottom:26px;">
+        <span class="step-badge">${escapeHtml(pt("badge"))}</span>
+        <h2 style="font-size:1.75rem;font-weight:800;margin-bottom:6px;">${escapeHtml(pt("hello"))}${firstName ? `, ${escapeHtml(firstName)}` : ""}</h2>
+        <p style="opacity:0.92;font-size:0.95rem;">${ptHtml("intro", { g: gList, send: escapeHtml(pt("send")) })}</p>
+      </div>
+
+      <div class="intake-unit-bar">
+        <span class="atelier-sheet-sub">${escapeHtml(pt("sheetSub"))}</span>
+        <div class="unit-toggle" role="group" aria-label="${escapeHtml(pt("unitGroup"))}">
+          <button type="button" class="unit-btn ${unit === "in" ? "active" : ""}" data-unit="in">${escapeHtml(pt("inches"))}</button>
+          <button type="button" class="unit-btn ${unit === "cm" ? "active" : ""}" data-unit="cm">${escapeHtml(pt("cms"))}</button>
+        </div>
+      </div>
+
+      <form id="remoteClientIntakeForm" novalidate>
+        ${garments.map(g => `
+          <section class="intake-garment" data-garment="${g}">
+            <h3 class="intake-garment-title">${escapeHtml(pt("sheetTitle", { g: garmentLabel(g) }))}</h3>
+            <div class="measure-grid" style="margin-bottom:14px;">
+              ${REMOTE_GARMENT_FIELDS[g].map(f => {
+                const id = `rm_${g}_${f.key}`;
+                return `
+                <div class="measure-cell" data-key="${f.key}">
+                  <label for="${id}">${escapeHtml(fieldLabel_(f.label))}</label>
+                  <div class="measure-input-row">
+                    <input type="text" inputmode="decimal" id="${id}" name="${f.key}" placeholder="0.0" autocomplete="off" value="${dv(id)}" />
+                    <span class="unit-suffix remote-unit-label">${unit}</span>
+                  </div>
+                </div>`;
+              }).join("")}
+            </div>
+            <div class="floating-field">
+              <label for="rm_notes_${g}">${escapeHtml(pt("notesFor", { g: garmentLabel(g) }))}</label>
+              <textarea id="rm_notes_${g}" data-notes-for="${g}" class="lux-input" rows="2" maxlength="500"
+                        placeholder="${escapeHtml(pt("notesPh"))}">${escapeHtml((draft && draft.notes && draft.notes[g]) || "")}</textarea>
+            </div>
+          </section>`).join("")}
+
+        <div class="floating-field intake-email">
+          <label for="rm_email">${escapeHtml(pt("email"))}</label>
+          <input type="email" id="rm_email" class="lux-input" inputmode="email" autocomplete="email" autocapitalize="none"
+                 placeholder="you@example.com" value="${escapeHtml((draft && draft.email) || "")}" />
+          <div class="field-hint">${escapeHtml(pt("emailHint"))}</div>
+        </div>
+
+        <div class="field-hint is-error" id="remoteFormError" hidden></div>
+
+        <div class="form-footer-actions">
+          <button type="submit" id="remoteSubmitBtn" class="btn-couture">${escapeHtml(pt("send"))} →</button>
+        </div>
+      </form>`;
+
+    card.querySelectorAll(".unit-btn").forEach(btn => btn.addEventListener("click", () => {
+      unit = btn.dataset.unit;
+      card.querySelectorAll(".unit-btn").forEach(b => b.classList.toggle("active", b === btn));
+      card.querySelectorAll(".remote-unit-label").forEach(el => { el.textContent = unit; });
+    }));
+    card.querySelectorAll(".measure-cell input").forEach(inp => inp.addEventListener("input", () => {
+      inp.value = inp.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+      inp.closest(".measure-cell").classList.remove("field-error");
+    }));
+    document.getElementById("rm_email").addEventListener("input", e => e.target.classList.remove("field-error"));
+
+    const form = document.getElementById("remoteClientIntakeForm");
+    const errBox = document.getElementById("remoteFormError");
+    const showError = (msg) => {
+      errBox.textContent = msg || "";
+      errBox.hidden = !msg;
+      if (msg) errBox.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showError("");
+      const maxVal = unit === "cm" ? 300 : 120;
+      const items = [];
+      const emptyLines = [];
+      let bad = false;
+
+      garments.forEach(g => {
+        const values = {};
+        const emptyHere = [];
+        REMOTE_GARMENT_FIELDS[g].forEach(f => {
+          const inp = document.getElementById(`rm_${g}_${f.key}`);
+          const raw = (inp.value || "").trim();
+          if (!raw) { emptyHere.push(fieldLabel_(f.label)); return; }
+          const n = Number(raw);
+          if (!Number.isFinite(n) || n <= 0 || n > maxVal) { inp.closest(".measure-cell").classList.add("field-error"); bad = true; return; }
+          values[f.key] = n;
+        });
+        const notes = (document.getElementById(`rm_notes_${g}`)?.value || "").trim();
+        if (Object.keys(values).length) {
+          items.push({ garment: g, values, notes });
+          emptyHere.forEach(lbl => emptyLines.push(`${garmentLabel(g)}: ${lbl}`));
+        } else {
+          emptyLines.push(pt("emptyGarmentAll", { g: garmentLabel(g) }));
+        }
+      });
+
+      const emailEl = document.getElementById("rm_email");
+      const email = emailEl.value.trim();
+      if (bad) return showError(pt("errBad", { max: maxVal, u: unit }));
+      if (!items.length) return showError(pt("errNone"));
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        emailEl.classList.add("field-error");
+        emailEl.focus();
+        return showError(pt("errEmail"));
+      }
+      if (emptyLines.length) {
+        const ok = await confirmEmptyFields(emptyLines);
+        if (!ok) return;
+      }
+
+      const submitBtn = document.getElementById("remoteSubmitBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = pt("sending");
+      try {
+        const sb = getSupabaseClient();
+        if (!sb) throw new Error("offline");
+        let { data, error } = await sb.rpc("fitfolio_submit_intake_multi", {
+          p_token: token, p_items: items, p_unit: unit, p_email: email
+        });
+        // Database still on the older version (single garment only).
+        if (error && items.length === 1 && /submit_intake_multi|schema cache|function/i.test(error.message || "")) {
+          ({ data, error } = await sb.rpc("fitfolio_submit_intake", {
+            p_token: token, p_values: items[0].values, p_unit: unit, p_notes: items[0].notes, p_email: email
+          }));
+        }
+        if (error) throw error;
+        if (!data || !data.ok) {
+          const st = data && data.status;
+          if (st === "used" || st === "expired" || st === "invalid") return renderPortalMessage(st, token);
+          if (st === "bad_email") { emailEl.classList.add("field-error"); throw new ClientMessage(pt("errEmail")); }
+          throw new ClientMessage(pt("errGeneric"));
+        }
+        renderSubmittedSummary(token, {
+          name: firstName,
+          items: items.map(it => ({ ...it, unit })),
+          submitted_at: new Date().toISOString(),
+          correction_requested: false
+        }, true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = `${pt("send")} →`;
+        showError(clientErrorText(err, pt("errServer")));
+      }
+    });
+  }
+
+  // Read-only copy of what was sent (shown right after sending, and when the link is
+  // reopened within 24 hours). Clients can't edit — they can only ask for a new link.
+  function renderSubmittedSummary(token, info, justSent) {
+    const card = document.getElementById("intakePortalCard");
+    if (!card) return;
+    Object.assign(portal, { view: "summary", info, justSent, correctionRequested: Boolean(info.correction_requested) });
+    // Older single-garment responses have garment/values at the top level.
+    const items = Array.isArray(info.items) && info.items.length
+      ? info.items
+      : [{ garment: info.garment, unit: info.unit, values: info.values, notes: info.notes }];
+    const sentAt = info.submitted_at ? new Date(info.submitted_at) : null;
+    const sentText = sentAt && !isNaN(sentAt)
+      ? sentAt.toLocaleString(portalLang() === "te" ? "te-IN" : "en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+      : "";
+    const gList = listJoin(items.map(it => garmentLabel(it.garment)));
+
+    const sections = items.map(it => {
+      const unit = it.unit === "cm" ? "cm" : "in";
+      const values = it.values || {};
+      const rows = (REMOTE_GARMENT_FIELDS[it.garment] || []).map(f => {
+        const v = values[f.key];
+        return `<div class="intake-sum-row${v === undefined ? " is-empty" : ""}">
+          <span>${escapeHtml(fieldLabel_(f.label))}</span>
+          <strong>${v === undefined ? "—" : `${escapeHtml(String(v))} ${unit}`}</strong>
+        </div>`;
+      }).join("");
+      return `
+        <div class="intake-summary">
+          ${items.length > 1 ? `<h4 class="intake-sum-title">${escapeHtml(garmentLabel(it.garment))}</h4>` : ""}
+          <div class="intake-sum-grid">${rows}</div>
+          ${it.notes ? `<div class="intake-sum-notes"><span>${escapeHtml(pt("fitNotes"))}</span>${escapeHtml(it.notes)}</div>` : ""}
+        </div>`;
+    }).join("");
+
+    card.innerHTML = `
+      <div class="intake-state" style="padding-bottom:18px;">
+        <div class="intake-state-icon is-ok" aria-hidden="true">✓</div>
+        <h3>${justSent ? `${escapeHtml(pt("thanks"))}${info.name ? `, ${escapeHtml(info.name)}` : ""}!` : escapeHtml(pt("usedTitle"))}</h3>
+        <p>${escapeHtml(sentText ? pt("sentBodyAt", { g: gList, when: sentText }) : pt("sentBody", { g: gList }))}</p>
+      </div>
+      ${sections}
+      <div class="intake-correction" id="intakeCorrection"></div>
+      <p class="intake-fineprint">${escapeHtml(pt("fineprint"))}</p>`;
+
+    renderCorrectionBox(token, Boolean(info.correction_requested));
+  }
+
+  function renderCorrectionBox(token, alreadyRequested) {
+    const box = document.getElementById("intakeCorrection");
+    if (!box) return;
+    portal.correctionRequested = alreadyRequested;
+    if (alreadyRequested) {
+      box.innerHTML = `<div class="intake-corr-done">${escapeHtml(pt("corrDone"))}</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <button type="button" class="intake-corr-toggle" id="corrToggle" aria-expanded="false">${escapeHtml(pt("corrToggle"))}</button>
+      <div class="intake-corr-form" id="corrForm" hidden>
+        <p>${escapeHtml(pt("corrExplain"))}</p>
+        <textarea id="corrNote" class="lux-input" rows="3" maxlength="500" placeholder="${escapeHtml(pt("corrPh"))}"></textarea>
+        <div class="field-hint is-error" id="corrError" hidden></div>
+        <div class="intake-corr-actions">
+          <button type="button" class="icon-btn" id="corrCancel">${escapeHtml(pt("cancel"))}</button>
+          <button type="button" class="btn-couture" id="corrSend">${escapeHtml(pt("corrSend"))}</button>
+        </div>
+      </div>`;
+    const toggle = document.getElementById("corrToggle");
+    const form = document.getElementById("corrForm");
+    const err = document.getElementById("corrError");
+    toggle.addEventListener("click", () => {
+      form.hidden = false;
+      toggle.hidden = true;
+      toggle.setAttribute("aria-expanded", "true");
+      document.getElementById("corrNote").focus();
+    });
+    document.getElementById("corrCancel").addEventListener("click", () => {
+      form.hidden = true;
+      toggle.hidden = false;
+      toggle.setAttribute("aria-expanded", "false");
+    });
+    document.getElementById("corrSend").addEventListener("click", async () => {
+      const note = document.getElementById("corrNote").value.trim();
+      err.hidden = true;
+      if (note.length < 3) {
+        err.textContent = pt("corrNeedNote");
+        err.hidden = false;
+        return;
+      }
+      const btn = document.getElementById("corrSend");
+      btn.disabled = true;
+      btn.textContent = pt("sending");
+      try {
+        const sb = getSupabaseClient();
+        if (!sb) throw new Error("offline");
+        const { data, error } = await sb.rpc("fitfolio_request_correction", { p_token: token, p_note: note });
+        if (error) throw error;
+        if (data && (data.ok || data.status === "already")) return renderCorrectionBox(token, true);
+        if (data && data.status === "too_late") throw new ClientMessage(pt("corrTooLate"));
+        throw new ClientMessage(pt("corrFail"));
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = pt("corrSend");
+        err.textContent = clientErrorText(e, pt("corrServer"));
+        err.hidden = false;
+      }
+    });
+  }
+
+  async function confirmEmptyFields(emptyLabels) {
+    const list = emptyLabels.map(l => `<li>${escapeHtml(l)}</li>`).join("");
+    const lead = emptyLabels.length === 1 ? pt("emptyOne") : pt("emptyMany", { n: emptyLabels.length });
+    if (typeof showDialog === "function") {
+      return Boolean(await showDialog({
+        title: pt("emptyTitle"),
+        bodyHtml: `<p>${escapeHtml(lead)}</p>
+                   <ul>${list}</ul>
+                   <p style="margin-top:10px;">${escapeHtml(pt("emptyNote"))}</p>`,
+        badgeType: "warn",
+        buttons: [
+          { label: pt("sendAnyway"), value: true, primary: true },
+          { label: pt("goBack"), value: false, primary: false }
+        ]
+      }));
+    }
+    return window.confirm(`${lead} ${emptyLabels.join(", ")}`);
+  }
+
+  // Small confirmation at the bottom of the screen after a link is sent.
+  function showShareToast(text) {
+    let toast = document.getElementById("shareToast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "shareToast";
+      toast.className = "share-toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = `✓ ${text}`;
+    toast.classList.add("is-visible");
+    clearTimeout(showShareToast._t);
+    showShareToast._t = setTimeout(() => toast.classList.remove("is-visible"), 4500);
+  }
+
+  /* ------------------------------------------------------------------------
+     2. STUDIO: CREATE & SHARE A ONE-TIME LINK
+     ------------------------------------------------------------------------ */
+  const COPY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  const CHECK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+  window.openRemoteShareModal = function (customerId, customerName, customerPhone, initialGarment) {
+    const cleanName = customerName || "Client";
+    const firstName = cleanName.split(" ")[0];
+    const allGarments = Object.keys(REMOTE_GARMENT_FIELDS);
+    const canShareSheet = typeof navigator.share === "function";
+    const shareable = isLinkShareable();
+    const label = g => (typeof garmentName === "function" ? garmentName(g) : g);
+
+    const bodyHtml = `
+      <p style="margin-bottom:16px;color:var(--muted);">
+        Send <strong>${escapeHtml(cleanName)}</strong> a link to fill in their measurements. What they send shows up in their profile for you to approve.
+      </p>
+      ${shareable ? "" : `
+      <div class="share-warning" role="alert">
+        <strong>Clients can't open this link yet.</strong>
+        The app is running from this computer (${escapeHtml(window.location.protocol === "file:" ? "a file" : window.location.host)}), so the link only works here.
+        Put the app online first (for example on Netlify or GitHub Pages) and send links from there.
+      </div>`}
+      <div class="floating-field" style="margin-bottom:16px;">
+        <label id="shareGarmentsLabel">Garments <span class="share-label-hint">— choose one or more</span></label>
+        <div class="share-garment-chips" role="group" aria-labelledby="shareGarmentsLabel">
+          ${allGarments.map(g => `<button type="button" class="share-chip" data-garment="${g}" aria-pressed="false">${escapeHtml(label(g))}</button>`).join("")}
+        </div>
+      </div>
+      <div class="floating-field" style="margin-bottom:8px;">
+        <label for="generatedIntakeUrl">Link</label>
+        <div class="share-link-box">
+          <input type="text" id="generatedIntakeUrl" class="lux-input readonly-box" readonly value="" placeholder="Choose at least one garment" />
+          <button type="button" class="share-copy-btn" id="copyIntakeUrlBtn" aria-label="Copy link" title="Copy link" disabled>${COPY_ICON}</button>
+        </div>
+      </div>
+      <div class="field-hint" id="shareLinkNote" style="margin-bottom:18px;">Works once · expires in ${LINK_VALID_DAYS} days</div>
+      <div class="modal-actions share-actions">
+        <button type="button" class="icon-btn" onclick="closeEditEntityModal()">Close</button>
+        ${canShareSheet ? '<button type="button" class="icon-btn" id="shareViaBtn" disabled>Share via…</button>' : ""}
+        <button type="button" class="btn-couture share-wa-btn" id="shareWhatsAppBtn" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+          WhatsApp
+        </button>
+      </div>`;
+
+    const backdrop = document.getElementById("editEntityModalBackdrop");
+    document.getElementById("editEntityModalBadge").textContent = "Measurement link";
+    document.getElementById("editEntityModalTitle").textContent = "Ask client for measurements";
+    document.getElementById("editEntityModalSub").textContent = cleanName;
+    document.getElementById("editEntityModalBody").innerHTML = bodyHtml;
+    backdrop.classList.add("open");
+
+    const chips = Array.from(document.querySelectorAll(".share-chip"));
+    const urlInput = document.getElementById("generatedIntakeUrl");
+    const copyBtn = document.getElementById("copyIntakeUrlBtn");
+    const waBtn = document.getElementById("shareWhatsAppBtn");
+    const viaBtn = document.getElementById("shareViaBtn");
+    const note = document.getElementById("shareLinkNote");
+    const DEFAULT_NOTE = `Works once · expires in ${LINK_VALID_DAYS} days`;
+
+    // code: the link currently shown. shared: it has been copied/sent, so it must never be
+    // changed again — a different garment selection then gets a brand-new link.
+    let code = null;
+    let shared = false;
+    let busy = Promise.resolve();
+    let debounce = null;
+
+    // Use the phone number from the client's record. The text shown under the client's
+    // name also contains email, address and PIN, whose digits used to get mixed into the
+    // WhatsApp number. Looked up now (not on click) so the WhatsApp tab isn't popup-blocked.
+    let clientPhone = String(customerPhone || "").split(/•|\n/)[0].trim();
+    if (typeof db !== "undefined" && db.customers && customerId) {
+      db.customers.get(customerId).then(c => { if (c && c.phone) clientPhone = c.phone; }).catch(() => {});
+    }
+
+    const selected = () => chips.filter(c => c.getAttribute("aria-pressed") === "true").map(c => c.dataset.garment);
+    const setReady = (ready) => [copyBtn, waBtn, viaBtn].forEach(b => { if (b) b.disabled = !ready; });
+    const setNote = (text, isError = false) => { note.textContent = text; note.classList.toggle("is-error", isError); };
+    const linkUrl = () => {
+      const base = window.location.origin && window.location.origin !== "null"
+        ? window.location.origin + window.location.pathname
+        : window.location.href.split(/[?#]/)[0];
+      return `${base}?intake=${code}`;
+    };
+    const listText = (items) => items.length <= 1 ? (items[0] || "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+    const message = () =>
+      `Namaste ${firstName}! Please fill in your ${listText(selected())} measurements for ${BOUTIQUE_NAME} using this link (it works once):`;
+    const setupError = (err) => {
+      urlInput.value = "";
+      const missingSetup = err && /client_name|expires_at|garments|column|schema cache/i.test(err.message || "");
+      setNote(missingSetup
+        ? "Measurement links need a database update: run supabase/03-single-use-links.sql in Supabase (again if you ran an older version)."
+        : (!navigator.onLine ? "You're offline — connect to the internet to create a link." : "Couldn't create the link. Please try again."), true);
+    };
+
+    async function createLink(garments) {
+      const sb = getSupabaseClient();
+      if (!sb) throw new Error("offline");
+      const newCode = newIntakeCode();
+      const now = new Date();
+      const { error } = await sb.from("remote_intake_tokens").insert({
+        intake_id: newCode,
+        customer_id: customerId,
+        client_name: cleanName,
+        garment_type: garments[0],
+        garments,
+        unit: "in",
+        status: "active",
+        created_at: now.toISOString(),
+        expires_at: new Date(now.getTime() + LINK_VALID_DAYS * 86400000).toISOString()
+      });
+      if (error) throw error;
+      code = newCode;
+      shared = false;
+    }
+
+    async function syncLink() {
+      const garments = selected();
+      if (!garments.length) {
+        setReady(false);
+        urlInput.value = "";
+        setNote(code && shared ? "The link you already sent still works. Choose garments to make another link." : DEFAULT_NOTE);
+        return;
+      }
+      setReady(false);
+      urlInput.value = "Creating link…";
+      try {
+        if (code && !shared) {
+          // Not sent to anyone yet: just update what it asks for.
+          const { error } = await getSupabaseClient().from("remote_intake_tokens")
+            .update({ garments, garment_type: garments[0] }).eq("intake_id", code);
+          if (error) throw error;
+          setNote(DEFAULT_NOTE);
+        } else {
+          const replacing = Boolean(code && shared);
+          await createLink(garments);
+          setNote(replacing
+            ? "New link for this selection. The link you already sent still works for what it asked for."
+            : DEFAULT_NOTE);
+        }
+        urlInput.value = linkUrl();
+        setReady(true);
+      } catch (err) {
+        console.warn("[FitFolio share]", err);
+        setupError(err);
+      }
+    }
+
+    chips.forEach(chip => chip.addEventListener("click", () => {
+      chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      setReady(false);
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { busy = busy.then(syncLink); }, 350);
+    }));
+
+    const markShared = () => { shared = true; };
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(urlInput.value);
+      } catch (_) {
+        urlInput.select();
+        document.execCommand("copy");
+      }
+      markShared();
+      copyBtn.innerHTML = CHECK_ICON;
+      copyBtn.classList.add("is-copied");
+      setNote("Link copied — it's now locked. Changing the garments will make a new link.");
+      setTimeout(() => {
+        copyBtn.innerHTML = COPY_ICON;
+        copyBtn.classList.remove("is-copied");
+      }, 1800);
+    });
+
+    const finishSharing = (how) => {
+      markShared();
+      if (typeof closeEditEntityModal === "function") closeEditEntityModal();
+      showShareToast(`${how} — the link works once and expires in ${LINK_VALID_DAYS} days.`);
+    };
+
+    waBtn.addEventListener("click", () => {
+      // wa.me needs the country code; old records were often saved as bare 10-digit numbers.
+      const digits = typeof window.phoneKey === "function"
+        ? window.phoneKey(clientPhone)
+        : (clientPhone || "").replace(/\D/g, "");
+      const msg = encodeURIComponent(`${message()}\n${urlInput.value}`);
+      const waUrl = digits ? `https://wa.me/${digits}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(waUrl, "_blank", "noopener");
+      finishSharing(`WhatsApp opened for ${firstName}`);
+    });
+
+    if (viaBtn) viaBtn.addEventListener("click", async () => {
+      try {
+        await navigator.share({ title: `${BOUTIQUE_NAME} — measurement form`, text: message(), url: urlInput.value });
+        finishSharing(`Link shared with ${firstName}`);
+      } catch (_) { /* share sheet closed without sharing: keep the pop-up open */ }
+    });
+
+    const preselect = (Array.isArray(initialGarment) ? initialGarment : [initialGarment]).filter(g => g && REMOTE_GARMENT_FIELDS[g]);
+    if (preselect.length) {
+      preselect.forEach(g => chips.find(c => c.dataset.garment === g)?.setAttribute("aria-pressed", "true"));
+      busy = busy.then(syncLink);
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     3. STUDIO INBOX: REVIEW & APPROVE REMOTE SUBMISSIONS
+     ------------------------------------------------------------------------ */
+  window.fetchPendingSubmissionsForCustomer = async function (customerId) {
+    const sb = getSupabaseClient();
+    if (!sb || !customerId) return [];
+    // Pending submissions + any open "please send me a new link" requests.
+    let { data, error } = await sb
+      .from("measurement_submissions")
+      .select("*")
+      .eq("customer_id", customerId)
+      .or("status.eq.pending,and(correction_requested_at.not.is.null,correction_handled_at.is.null)")
+      .order("submitted_at", { ascending: false });
+    if (error) {
+      // Database not updated yet (no correction columns): fall back to pending only.
+      ({ data, error } = await sb
+        .from("measurement_submissions")
+        .select("*")
+        .eq("customer_id", customerId)
+        .eq("status", "pending")
+        .order("submitted_at", { ascending: false }));
+    }
+    if (error) return [];
+    return (data || []).filter(sub => sub.status === "pending" || sub.status === "approved" || sub.status === "dismissed");
+  };
+
+  window.approveRemoteSubmission = async function (submissionId) {
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    const { data: sub, error } = await sb
+      .from("measurement_submissions")
+      .select("*")
+      .eq("id", submissionId)
+      .single();
+    if (error || !sub) return;
+
+    const now = new Date().toISOString();
+    const garmentType = sub.garment_type;
+    const unit = sub.unit || "in";
+    const values = normalizeRemoteValuesForTemplate(sub.values || {});
+
+    // Reuse the client's existing record for this garment instead of creating a duplicate.
+    // Duplicates broke sync (the cloud allows one record per client + garment) and could
+    // make the app show the older measurements.
+    let existing = null;
+    if (typeof findLatestMeasurementForType === "function") {
+      existing = await findLatestMeasurementForType(sub.customer_id, garmentType);
+    }
+    const recordId = existing ? existing.id : (crypto.randomUUID ? crypto.randomUUID() : "meas_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+    // Keep any previously recorded values the client left blank in the remote form.
+    const mergedValues = existing && typeof mergeMeasurementValues === "function"
+      ? mergeMeasurementValues(existing.values, values)
+      : values;
+
+    // The client's fit note goes into this garment's notes, dated, under any existing notes.
+    let notes = existing?.notes || "";
+    const clientNote = String(sub.client_notes || "").trim();
+    if (clientNote) {
+      const day = new Date(sub.submitted_at || now).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      const line = `Client (${day}): ${clientNote}`;
+      if (!notes.includes(line)) notes = notes ? `${notes}
+${line}` : line;
+    }
+
+    const dexieRecord = {
+      ...(existing || {}),
+      id: recordId,
+      customerId: sub.customer_id,
+      garmentType,
+      recordKey: `${sub.customer_id}:${garmentType}`,
+      unit,
+      values: mergedValues,
+      notes,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+      syncStatus: "pending"
+    };
+
+    if (typeof db !== "undefined" && db.measurements) {
+      await db.measurements.put(dexieRecord);
+      await applyClientEmail(sub, now);
+      if (typeof updateQueueStatus === "function") await updateQueueStatus();
+    }
+    // The regular sync engine uploads the record (and resolves any conflict safely).
+    const { error: statusErr } = await sb.from("measurement_submissions").update({ status: "approved" }).eq("id", submissionId);
+    if (statusErr) console.warn("[FitFolio] could not mark submission approved", statusErr);
+    if (typeof triggerImmediateSync === "function") triggerImmediateSync();
+
+    if (typeof openArchive === "function") {
+      await openArchive(sub.customer_id);
+    }
+  };
+
+  // Email the client typed on the form: fill it in if the profile has none; if it's
+  // different from the one on file, let staff choose (never overwrite silently).
+  async function applyClientEmail(sub, now) {
+    const newEmail = String(sub.client_email || "").trim().toLowerCase();
+    if (!newEmail || typeof db === "undefined" || !db.customers) return;
+    const cust = await db.customers.get(sub.customer_id);
+    if (!cust) return;
+    const oldEmail = String(cust.email || "").trim();
+    if (oldEmail.toLowerCase() === newEmail) return;
+    let useNew = !oldEmail;
+    if (oldEmail && typeof showDialog === "function" && typeof t === "function") {
+      useNew = await showDialog({
+        title: t("emailUpdateTitle"),
+        bodyHtml: `<p>${escapeHtml(t("emailUpdateBody", { newEmail, oldEmail }))}</p>`,
+        badgeType: "warn",
+        buttons: [
+          { label: t("btnUseNewEmail", { newEmail }), value: true, primary: true },
+          { label: t("btnKeepOldEmail", { oldEmail }), value: false, primary: false }
+        ]
+      });
+    }
+    if (useNew) await db.customers.put({ ...cust, email: newEmail, updatedAt: now, syncStatus: "pending" });
+  }
+
+  // "Send new link" on a correction request: mark it handled and open the share pop-up
+  // with the same garment selected.
+  // A correction request covers everything the client sent with that link, so handle
+  // all of those submissions together (and offer a new link for the same garments).
+  async function siblingsOf(submissionId) {
+    const sb = getSupabaseClient();
+    if (!sb) return { sb: null, rows: [] };
+    const { data: sub } = await sb.from("measurement_submissions").select("id, intake_id, garment_type").eq("id", submissionId).maybeSingle();
+    if (!sub) return { sb, rows: [] };
+    if (!sub.intake_id) return { sb, rows: [sub] };
+    const { data: rows } = await sb.from("measurement_submissions").select("id, intake_id, garment_type").eq("intake_id", sub.intake_id);
+    return { sb, rows: rows && rows.length ? rows : [sub] };
+  }
+  async function markHandled(sb, rows) {
+    if (!sb || !rows.length) return;
+    await sb.from("measurement_submissions")
+      .update({ correction_handled_at: new Date().toISOString() })
+      .in("id", rows.map(r => r.id));
+  }
+
+  window.sendCorrectionLink = async function (submissionId, customerId) {
+    const { sb, rows } = await siblingsOf(submissionId);
+    await markHandled(sb, rows);
+    const pane = document.getElementById("clientDetailPane");
+    const name = pane?.querySelector("h3")?.textContent.trim() || "Client";
+    rows.forEach(r => pane?.querySelector(`[data-sub-card="${r.id}"] .corr-banner`)?.remove());
+    const garments = [...new Set(rows.map(r => r.garment_type).filter(Boolean))];
+    openRemoteShareModal(customerId, name, "", garments);
+  };
+
+  window.markCorrectionHandled = async function (submissionId, customerId) {
+    const { sb, rows } = await siblingsOf(submissionId);
+    await markHandled(sb, rows);
+    if (typeof openArchive === "function") openArchive(customerId);
+  };
+
+  window.dismissRemoteSubmission = async function (submissionId, customerId) {
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    await sb.from("measurement_submissions").update({ status: "dismissed" }).eq("id", submissionId);
+    if (typeof openArchive === "function") {
+      openArchive(customerId);
+    }
+  };
+
+  // Inject "Share Measurement Link" button & Pending Submissions card into Client Detail Pane
+  function observeClientDetailPane() {
+    const pane = document.getElementById("clientDetailPane");
+    if (!pane) return;
+
+    const observer = new MutationObserver(async () => {
+      const actionsRow = pane.querySelector(".detail-actions-row");
+      if (!actionsRow || actionsRow.dataset.remoteHooked === "1") return;
+      actionsRow.dataset.remoteHooked = "1";
+
+      const selectedId =
+        (typeof currentSelectedCustomerId !== "undefined" && currentSelectedCustomerId) ||
+        pane.dataset.customerId;
+      if (!selectedId) return;
+
+      const nameEl = pane.querySelector("h3");
+      const metaEl = pane.querySelector(".detail-meta-line");
+      const customerName = nameEl ? nameEl.textContent.trim() : "Client";
+      const customerPhone = metaEl ? metaEl.textContent.trim() : "";
+
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "btn-couture detail-share-btn";
+      shareBtn.textContent = "Share measurement link";
+      shareBtn.onclick = () => openRemoteShareModal(selectedId, customerName, customerPhone);
+      actionsRow.prepend(shareBtn);
+
+      // Check for any pending submissions from this client
+      const pending = await fetchPendingSubmissionsForCustomer(selectedId);
+      if (pending.length > 0 && !pane.querySelector(".remote-inbox-wrap")) {
+        const inboxWrap = document.createElement("div");
+        inboxWrap.className = "remote-inbox-wrap";
+        inboxWrap.innerHTML = pending
+          .map((sub) => {
+            const unit = sub.unit || "in";
+            const labelFor = (k) => (REMOTE_GARMENT_FIELDS[sub.garment_type] || []).find(f => f.key === k)?.label || k;
+            const tags = Object.entries(sub.values || {})
+              .map(([k, v]) => `<div class="spec-tag"><strong>${escapeHtml(labelFor(k))}</strong><span>${escapeHtml(String(v))} ${escapeHtml(unit)}</span></div>`)
+              .join("");
+            const isPending = sub.status === "pending";
+            const wantsCorrection = sub.correction_requested_at && !sub.correction_handled_at;
+            const when = (iso) => (typeof formatDateTime === "function" ? formatDateTime(iso) : new Date(iso).toLocaleString());
+            const badge = isPending
+              ? `<span class="modal-badge warn" style="margin-bottom:6px;">Client submitted · Waiting for your review</span>`
+              : `<span class="modal-badge info" style="margin-bottom:6px;">${sub.status === "approved" ? "Approved" : "Dismissed"} · Client asked for a correction</span>`;
+            const corrBanner = wantsCorrection ? `
+              <div class="corr-banner">
+                <strong>Client says something is wrong</strong>
+                <span>“${escapeHtml(sub.correction_note || "")}” · ${escapeHtml(when(sub.correction_requested_at))}</span>
+                <div class="corr-banner-actions">
+                  <button type="button" class="icon-btn" onclick="markCorrectionHandled('${sub.id}', '${selectedId}')">Mark as handled</button>
+                  <button type="button" class="btn-couture" style="padding:9px 16px;font-size:0.84rem;" onclick="sendCorrectionLink('${sub.id}', '${selectedId}')">Send new link</button>
+                </div>
+              </div>` : "";
+            return `
+              <div class="record-card" data-sub-card="${sub.id}" style="border-color:var(--burgundy);background:var(--gold-tint);">
+                <div class="record-card-head">
+                  <div>
+                    ${badge}
+                    <h4>${escapeHtml(sub.garment_type)} (${escapeHtml(unit)})</h4>
+                    <div class="timestamp-tag">Sent ${escapeHtml(when(sub.submitted_at))}${sub.client_email ? ` · ${escapeHtml(sub.client_email)}` : ""}</div>
+                    ${sub.client_notes ? `<div class="timestamp-tag">Note: ${escapeHtml(sub.client_notes)}</div>` : ""}
+                  </div>
+                  ${isPending ? `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="icon-btn" onclick="dismissRemoteSubmission('${sub.id}', '${selectedId}')">Dismiss</button>
+                    <button type="button" class="btn-couture" style="padding:9px 18px;font-size:0.84rem;" onclick="approveRemoteSubmission('${sub.id}')">Approve &amp; Save</button>
+                  </div>` : ""}
+                </div>
+                ${corrBanner}
+                <div class="spec-tags">${tags}</div>
+              </div>
+            `;
+          })
+          .join("");
+
+        const topBar = pane.querySelector(".detail-top-bar");
+        if (topBar && topBar.parentNode) {
+          topBar.insertAdjacentElement("afterend", inboxWrap);
+        }
+      }
+    });
+
+    observer.observe(pane, { childList: true, subtree: true });
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function start() {
+    const isClientPortal = checkAndRenderClientPortal();
+    if (!isClientPortal) {
+      observeClientDetailPane();
+    }
+  }
+  // This script sits at the end of <body>, so the page structure is already there:
+  // start now rather than waiting for DOMContentLoaded, to show the client form sooner.
+  if (document.querySelector("main.page-wrap")) start();
+  else document.addEventListener("DOMContentLoaded", start);
+})();

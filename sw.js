@@ -1,10 +1,16 @@
-const CACHE_NAME = "fitfolio-rich-romance-v8";
+const CACHE_NAME = "fitfolio-rich-romance-v40";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./app.js",
+  "./client-fields.js",
+  "./remote-intake.js",
+  "./backup.js",
+  "./theme.css",
   "./manifest.json",
-  "./assets/logo.png",
+  "./assets/logo-login.png",
+  "./assets/favicon-32.png",
+  "./assets/icon-192.png",
   "https://unpkg.com/dexie@4.4.7/dist/dexie.min.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"
 ];
@@ -26,22 +32,28 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  const isAppShell =
-    url.origin === self.location.origin &&
-    (url.pathname.endsWith("/") ||
-      url.pathname.endsWith("/index.html") ||
-      url.pathname.endsWith("/app.js") ||
-      url.pathname.endsWith("/manifest.json"));
 
-  if (isAppShell) {
+  // Never cache database/API traffic: sync must always talk to the live database.
+  if (url.hostname.endsWith(".supabase.co")) return;
+
+  // All of the app's own code and pages: network first, so updates arrive immediately,
+  // falling back to the cached copy when offline. (Before, remote-intake.js was
+  // served from an old cache and could run outdated code.)
+  const isOwnCode =
+    url.origin === self.location.origin &&
+    (url.pathname.endsWith("/") || /\.(html|js|json|css)$/.test(url.pathname));
+
+  if (isOwnCode) {
     e.respondWith(
       fetch(e.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+          }
           return res;
         })
-        .catch(() => caches.match(e.request))
+        .catch(() => caches.match(e.request, { ignoreSearch: true }))
     );
     return;
   }
@@ -50,7 +62,7 @@ self.addEventListener("fetch", (e) => {
     caches.match(e.request).then((cached) => {
       if (cached) return cached;
       return fetch(e.request).then((res) => {
-        if (e.request.url.startsWith("https://fonts.")) {
+        if (res && res.ok && (e.request.url.startsWith("https://fonts.") || url.origin === self.location.origin)) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
         }

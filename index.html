@@ -2,9 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FitFolio" />
   <title>FitFolio — Aaswani Fashion Boutique</title>
+  <!-- Client measurement links (?intake=…): flag the page before anything is drawn so the
+       staff login screen never flashes up; theme.css hides it until the client form loads. -->
+  <script>if (/[?&]intake=/.test(location.search)) document.documentElement.classList.add("intake-mode");</script>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <meta name="theme-color" content="#7C233D" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -184,7 +193,6 @@
       align-items: center;
       gap: 4px;
       background: rgba(252, 250, 248, 0.84);
-      backdrop-filter: blur(12px);
       padding: 5px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -520,7 +528,6 @@
       display: grid;
       grid-template-columns: 0.9fr 1.1fr;
       background: var(--surface);
-      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 26px;
       overflow: hidden;
@@ -778,7 +785,6 @@
     }
     .stat-card {
       background: var(--surface);
-      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 18px 26px;
@@ -841,7 +847,6 @@
       gap: 24px;
       min-height: 196px;
       border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
     }
     .feature-tile.burgundy-tile {
       background: linear-gradient(150deg, rgba(166, 88, 100, 0.95) 0%, rgba(124, 35, 61, 0.98) 100%);
@@ -899,7 +904,6 @@
 
     .recent-section {
       background: var(--surface);
-      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 30px;
@@ -1019,7 +1023,6 @@
     /* Sheets & Forms */
     .sheet-card {
       background: var(--surface);
-      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 36px;
@@ -1057,7 +1060,6 @@
       text-transform: uppercase;
       color: var(--burgundy);
       background: rgba(252, 250, 248, 0.92);
-      backdrop-filter: blur(8px);
       border: 1px solid rgba(227, 223, 217, 0.55);
       padding: 7px 14px;
       border-radius: 999px;
@@ -1066,11 +1068,41 @@
       box-shadow: var(--shadow-xs), 0 0 14px -4px rgba(39, 39, 41, 0.22);
     }
 
+    /* Adding measurements to an existing client: collapse the full details form
+       into a compact summary card so the page reads as "this client", not "new fitting". */
+    #newView.is-adding-to-client .customer-fields { display: none; }
+    .fitting-client-summary {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      margin-bottom: 28px;
+      background: var(--bg-blush, #f6eef0);
+      border: 1px solid var(--border, #e3dfd9);
+      border-radius: var(--radius-lg, 16px);
+    }
+    .fitting-client-summary[hidden] { display: none; }
+    .fcs-avatar {
+      width: 48px; height: 48px; flex: 0 0 48px;
+      border-radius: 50%;
+      background: var(--burgundy, #7c233d) center/cover no-repeat;
+      color: #fcfaf8;
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 1rem; letter-spacing: 0.02em;
+    }
+    .fcs-text { flex: 1; min-width: 0; }
+    .fcs-name { font-weight: 700; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fcs-meta { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+    .fcs-edit {
+      background: none; border: 0; cursor: pointer; padding: 8px 4px;
+      color: var(--burgundy, #7c233d); font: inherit; font-weight: 700; font-size: 0.9rem;
+    }
+    .fcs-edit:hover { text-decoration: underline; }
+
     /* Swapped Section 01: Rich Dark Background (#1) with Light Avatar Circle (#2) */
     .client-details-plum-panel {
       background:
         linear-gradient(155deg, rgba(166, 88, 100, 0.96) 0%, rgba(124, 35, 61, 0.98) 100%);
-      backdrop-filter: blur(12px);
       color: #fcfaf8;
       border: 1px solid rgba(124, 35, 61, 0.65);
       border-radius: var(--radius-lg);
@@ -1159,7 +1191,6 @@
       border-radius: 50%;
       border: 1.5px solid var(--burgundy);
       background: var(--bg);
-      backdrop-filter: blur(8px);
       color: var(--burgundy);
       display: inline-flex;
       align-items: center;
@@ -1294,7 +1325,6 @@
 
     .client-details-plum-panel .family-link-box {
       background: rgba(252, 250, 248, 0.94);
-      backdrop-filter: blur(10px);
       color: var(--ink);
       border: 1px solid rgba(227, 223, 217, 0.55);
       border-radius: var(--radius-md);
@@ -1377,7 +1407,6 @@
     .garment-option {
       border: 1px solid var(--border);
       background: rgba(252, 250, 248, 0.82);
-      backdrop-filter: blur(10px);
       border-radius: var(--radius-md);
       padding: 20px 20px;
       cursor: pointer;
@@ -1444,7 +1473,6 @@
     /* Measurement Sheet */
     .atelier-sheet {
       background: rgba(252, 250, 248, 0.78);
-      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 28px;
@@ -1528,7 +1556,6 @@
     }
     .measure-cell {
       background: rgba(252, 250, 248, 0.9);
-      backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 16px 18px;
@@ -1856,7 +1883,6 @@
 
     .detail-pane {
       background: rgba(252, 250, 248, 0.80);
-      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 28px;
@@ -2161,12 +2187,13 @@
       .stat-card { flex: 1; }
     }
   </style>
+  <link rel="stylesheet" href="theme.css" />
 </head>
-<body>
+<body class="logged-out">
 
   <header class="site-header">
     <div class="brand-lockup" onclick="handleBrandClick()">
-      <img src="assets/logo.png" alt="Aaswani Logo" class="brand-emblem" onerror="this.style.display='none'" />
+      <img src="assets/icon-192.png" alt="" class="brand-emblem" onerror="this.style.display='none'" />
       <div>
         <div class="brand-name" data-i18n="brandName">Aaswani Fashion Boutique</div>
         <div class="brand-tagline" data-i18n="tagline">FitFolio Couture Atelier</div>
@@ -2175,8 +2202,8 @@
 
     <nav class="nav-tabs" id="navTabs">
       <button class="nav-tab" data-view="hubView" data-i18n="navHub" onclick="switchView('hubView')">Studio Hub</button>
-      <button class="nav-tab" data-view="newView" data-i18n="navNew" onclick="openNewEntry()">New Fitting</button>
-      <button class="nav-tab" data-view="archiveView" data-i18n="navArchive" onclick="openArchive()">Client Profiles</button>
+      <button class="nav-tab" data-view="newView" data-i18n="navNew" onclick="startNewFitting()">Add client</button>
+      <button class="nav-tab" data-view="archiveView" data-i18n="navArchive" onclick="openArchive()">Client records</button>
     </nav>
 
     <div class="header-actions">
@@ -2184,12 +2211,12 @@
         <button type="button" class="lang-opt-btn" id="langBtnEn" onclick="setLanguage('en')">EN</button>
         <button type="button" class="lang-opt-btn" id="langBtnTe" onclick="setLanguage('te')">తెలుగు</button>
       </div>
-      <div class="sync-pill tabular-nums">
+      <button type="button" class="sync-pill tabular-nums" onclick="syncNow(true)" title="Sync now" aria-label="Sync status. Tap to sync now.">
         <span class="status-dot online" id="netDot"></span>
         <span id="netText">Online</span>
-        <span style="opacity:0.35;">|</span>
         <span id="queueText">Synced</span>
-      </div>
+        <span class="sync-icon" aria-hidden="true">↻</span>
+      </button>
       <button class="icon-btn" id="syncNowBtn" onclick="syncNow(true)">Sync Now</button>
 
       <div class="profile-menu" id="profileMenuRoot" style="display:none;">
@@ -2202,22 +2229,19 @@
           <div class="profile-dropdown-header">
             <div id="profileMenuEmail" class="profile-dropdown-email"></div>
           </div>
-          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); document.getElementById('avatarFileInput').click()">
-            Set / Change Photo
-          </button>
-          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); removeProfilePhoto()">
-            Remove Photo
-          </button>
-          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openAccountSettingsFromMenu()">
-            Account &amp; Password
-          </button>
+          <div class="profile-menu-section">Account</div>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); document.getElementById('avatarFileInput').click()">Change photo</button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); removeProfilePhoto()">Remove photo</button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openAccountSettingsFromMenu()">Account &amp; password</button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openStaffAccess()">Staff access</button>
           <div class="profile-menu-divider"></div>
-          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); lockPortal()">
-            Lock / Sign Out
-          </button>
-          <button type="button" class="profile-menu-item danger" role="menuitem" onclick="closeProfileMenu(); deleteCurrentAccount()">
-            Delete Account
-          </button>
+          <div class="profile-menu-section">Backups</div>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); downloadFitfolioBackup()">Download backup</button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openRestoreBackupFile()">Restore from a backup file</button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openDeviceSnapshots()">Restore a device backup</button>
+          <div class="profile-menu-divider"></div>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); lockPortal()">Sign out</button>
+          <button type="button" class="profile-menu-item danger" role="menuitem" onclick="closeProfileMenu(); deleteCurrentAccount()">Delete account</button>
         </div>
       </div>
       <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
@@ -2233,7 +2257,7 @@
           <div class="atelier-showcase">
             <div class="couture-kicker" data-i18n="kickerTailoring">Bespoke Tailoring</div>
             <div class="showcase-center">
-              <img src="assets/logo.png" alt="Aaswani Fashion Boutique" onerror="this.style.display='none'" />
+              <img src="assets/logo-login.png" alt="Aaswani Fashion Boutique" onerror="this.style.display='none'" />
             </div>
             <div class="showcase-quote" data-i18n="quote">
               “Every silhouette begins with an exact measure.”
@@ -2241,60 +2265,67 @@
           </div>
 
           <div class="atelier-auth-panel">
-            <h1>FitFolio</h1>
-            <p class="sub" data-i18n="loginSub">Sign in with your email/username and password</p>
+            <img src="assets/logo-login.png" alt="" class="auth-mobile-logo" />
+            <h1 id="authTitle">Welcome back</h1>
+            <p class="sub" id="authSub">Sign in to see your clients and measurements.</p>
 
             <div class="auth-mode-switch" id="authModeSwitch" role="tablist">
-              <button type="button" id="modeSignInBtn" class="auth-mode-btn active" onclick="setAuthMode('signin')">Sign In</button>
-              <button type="button" id="modeRegisterBtn" class="auth-mode-btn" onclick="setAuthMode('register')">Create / Update</button>
+              <button type="button" id="modeSignInBtn" class="auth-mode-btn active" role="tab" onclick="setAuthMode('signin')">Sign in</button>
+              <button type="button" id="modeRegisterBtn" class="auth-mode-btn" role="tab" onclick="setAuthMode('register')">Create account</button>
             </div>
 
-            <form id="signInForm" onsubmit="handleLoginSubmit(event)">
+            <form id="signInForm" method="post" action="#" autocomplete="on" novalidate onsubmit="return withBusy(event, handleLoginSubmit)">
               <div class="auth-field">
-                <label for="loginEmail">Email or Username</label>
-                <input type="text" id="loginEmail" class="auth-input" placeholder="stylist@aaswani.com" required />
+                <label for="loginEmail">Email</label>
+                <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="you@example.com" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required />
               </div>
               <div class="auth-field">
                 <label for="loginPassword">Password</label>
                 <div class="password-input-wrap">
-                  <input type="password" id="loginPassword" class="auth-input" placeholder="••••••••" required />
+                  <input type="password" id="loginPassword" name="password" class="auth-input" placeholder="Your password" autocomplete="current-password" required />
                   <button type="button" class="eye-toggle-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('loginPassword', this)"></button>
                 </div>
               </div>
               <div class="remember-row">
                 <label>
                   <input type="checkbox" id="rememberDeviceCheck" />
-                  <span>Remember on this device</span>
+                  <span>Keep me signed in on this device</span>
                 </label>
-                <button type="button" style="background:none;border:none;color:var(--bg);font-size:0.86rem;cursor:pointer;text-decoration:underline;" onclick="setAuthMode('forgot')">Forgot password?</button>
+                <button type="button" class="auth-link" onclick="setAuthMode('forgot')">Forgot password?</button>
               </div>
-              <button type="submit" class="unlock-cta">Sign In to Atelier</button>
+              <button type="submit" class="unlock-cta">Sign in</button>
+              <p class="auth-footnote">New staff member? Choose <strong>Create account</strong>. The owner approves new accounts before they can see client records.</p>
             </form>
 
-            <form id="registerForm" style="display:none;" onsubmit="handleRegisterOrUpdateUser(event)">
+            <form id="registerForm" method="post" action="#" autocomplete="on" style="display:none;" novalidate onsubmit="return withBusy(event, handleRegisterOrUpdateUser)">
               <div class="auth-field">
-                <label for="regName">Display Name</label>
-                <input type="text" id="regName" class="auth-input" placeholder="Chaitanya Chava" />
+                <label for="regName">Your name</label>
+                <input type="text" id="regName" name="name" class="auth-input" placeholder="e.g., Chaitanya" autocomplete="name" />
               </div>
               <div class="auth-field">
-                <label for="regEmail">Email or Username (3–32 chars or valid email)</label>
+                <label for="regEmail">Email</label>
                 <input
-                  type="text"
-                  id="regEmail"
+                  type="email"
+                  id="regEmail" name="email"
                   class="auth-input"
-                  placeholder="stylist@aaswani.com"
+                  placeholder="you@example.com"
+                  autocomplete="email username"
+                  inputmode="email"
+                  autocapitalize="off"
+                  spellcheck="false"
                   oninput="renderPasswordChecklist('regPasswordRules', document.getElementById('regPassword').value, this.value)"
                   required
                 />
               </div>
               <div class="auth-field">
-                <label for="regPassword">Password (8+ chars, A–Z, a–z, 0–9, symbol)</label>
+                <label for="regPassword">Password</label>
                 <div class="password-input-wrap">
                   <input
                     type="password"
-                    id="regPassword"
+                    id="regPassword" name="new-password"
                     class="auth-input"
-                    placeholder="Create or update password"
+                    placeholder="Create a strong password"
+                    autocomplete="new-password"
                     oninput="renderPasswordChecklist('regPasswordRules', this.value, document.getElementById('regEmail').value)"
                     required
                   />
@@ -2302,29 +2333,35 @@
                 </div>
               </div>
               <ul class="pw-rules" id="regPasswordRules"></ul>
-              <button type="submit" class="unlock-cta">Save Account &amp; Enter</button>
+              <button type="submit" class="unlock-cta">Create account</button>
+              <p class="auth-footnote">We'll email you a link to confirm your address.</p>
             </form>
 
-            <form id="forgotPasswordForm" style="display:none;" onsubmit="handleForgotPasswordSubmit(event)">
+            <form id="forgotPasswordForm" method="post" action="#" autocomplete="on" style="display:none;" novalidate onsubmit="return withBusy(event, handleForgotPasswordSubmit)">
               <div class="auth-field">
-                <label for="forgotEmail">Account Email or Username</label>
+                <label for="forgotEmail">Email</label>
                 <input
-                  type="text"
-                  id="forgotEmail"
+                  type="email"
+                  id="forgotEmail" name="email"
                   class="auth-input"
-                  placeholder="stylist@aaswani.com"
+                  placeholder="you@example.com"
+                  autocomplete="username"
+                  inputmode="email"
+                  autocapitalize="off"
+                  spellcheck="false"
                   oninput="renderPasswordChecklist('forgotPasswordRules', document.getElementById('forgotNewPassword').value, this.value)"
                   required
                 />
               </div>
               <div class="auth-field">
-                <label for="forgotNewPassword">New Password</label>
+                <label for="forgotNewPassword">New password</label>
                 <div class="password-input-wrap">
                   <input
                     type="password"
-                    id="forgotNewPassword"
+                    id="forgotNewPassword" name="new-password"
                     class="auth-input"
-                    placeholder="Enter strong new password"
+                    placeholder="Create a strong password"
+                    autocomplete="new-password"
                     oninput="renderPasswordChecklist('forgotPasswordRules', this.value, document.getElementById('forgotEmail').value)"
                     required
                   />
@@ -2333,20 +2370,21 @@
               </div>
               <ul class="pw-rules" id="forgotPasswordRules"></ul>
               <div class="auth-field">
-                <label for="forgotConfirmPassword">Confirm New Password</label>
+                <label for="forgotConfirmPassword">Confirm new password</label>
                 <div class="password-input-wrap">
                   <input
                     type="password"
-                    id="forgotConfirmPassword"
+                    id="forgotConfirmPassword" name="confirm-password"
                     class="auth-input"
-                    placeholder="Re-enter new password"
+                    placeholder="Type it again"
+                    autocomplete="new-password"
                     required
                   />
                   <button type="button" class="eye-toggle-btn" aria-label="Show or hide password" onclick="togglePasswordVisibility('forgotConfirmPassword', this)"></button>
                 </div>
               </div>
-              <button type="submit" class="unlock-cta" style="margin-bottom:12px;">Reset Password &amp; Sign In</button>
-              <button type="button" style="width:100%;background:none;border:none;color:var(--bg);font-size:0.86rem;cursor:pointer;text-decoration:underline;" onclick="setAuthMode('signin')">Back to Sign In</button>
+              <button type="submit" class="unlock-cta">Email me a reset link</button>
+              <button type="button" class="auth-link auth-back" onclick="setAuthMode('signin')">← Back to sign in</button>
             </form>
           </div>
         </div>
@@ -2375,10 +2413,10 @@
 
       <div class="hub-workspace">
         <div class="studio-grid">
-          <div class="feature-tile burgundy-tile" onclick="openNewEntry()">
+          <div class="feature-tile burgundy-tile" onclick="startNewFitting()">
             <div>
               <div class="tile-eyebrow" data-i18n="createEyebrow">New / Edit Entry</div>
-              <h2 data-i18n="newFittingCardTitle">New Client Fitting</h2>
+              <h2 data-i18n="newFittingCardTitle">Add client</h2>
               <p data-i18n="newFittingCardDesc">Add a client, set an optional preferred name, and record garment measurements.</p>
             </div>
             <div class="tile-link"><span data-i18n="openSheetLink">Open Measurement Sheet</span> <span class="tile-arrow">→</span></div>
@@ -2387,7 +2425,7 @@
           <div class="feature-tile ivory-tile" onclick="openArchive()">
             <div>
               <div class="tile-eyebrow" data-i18n="archiveEyebrow">Saved Records</div>
-              <h2 data-i18n="archiveCardTitle">Client Profiles</h2>
+              <h2 data-i18n="archiveCardTitle">Client records</h2>
               <p data-i18n="archiveCardDesc">Search clients, review saved sheets, add custom records, and edit details.</p>
             </div>
             <div class="tile-link" style="color:var(--burgundy);"><span data-i18n="browseBookLink">Browse Client Profiles</span> <span class="tile-arrow">→</span></div>
@@ -2409,10 +2447,10 @@
       <div class="sheet-card">
         <div class="sheet-header">
           <div>
-            <h2 id="formHeading" data-i18n="newFittingCardTitle">New Client Fitting</h2>
-            <p id="formSubheading" data-i18n="formSubheading">Complete required client fields and measurements before saving.</p>
+            <h2 id="formHeading">Add client</h2>
+            <p id="formSubheading">Name and phone number are required. You can add or change measurements any time.</p>
           </div>
-          <button type="button" class="icon-btn" data-i18n="btnBackHub" onclick="switchView('hubView')">← Back to Hub</button>
+          <button type="button" class="icon-btn" id="fittingBackBtn" onclick="leaveFittingView()">← Back</button>
         </div>
 
         <form id="fittingForm" novalidate onsubmit="handleSaveFitting(event)">
@@ -2478,19 +2516,19 @@
                 <input type="file" id="newClientPhotoInput" accept="image/*" style="display:none;" onchange="handleNewClientPhotoUpload(event)" />
               </div>
 
-              <div>
+              <div class="client-fields-grid">
                 <div class="form-grid-3">
                   <div class="floating-field">
                     <label for="firstName" data-i18n="lblFirstName">First Name (FN) *</label>
-                    <input type="text" id="firstName" class="lux-input" data-i18n-placeholder="phFirstName" placeholder="Ananya" oninput="clearFieldHighlight(this); refreshClientCardInitials();" />
+                    <input type="text" id="firstName" class="lux-input" data-suggest="firstName" data-i18n-placeholder="phFirstName" placeholder="Ananya" oninput="clearFieldHighlight(this); refreshClientCardInitials();" />
                   </div>
                   <div class="floating-field">
                     <label for="lastName" data-i18n="lblLastName">Last Name (LN) *</label>
-                    <input type="text" id="lastName" class="lux-input" data-i18n-placeholder="phLastName" placeholder="Sharma" oninput="clearFieldHighlight(this); refreshClientCardInitials();" />
+                    <input type="text" id="lastName" class="lux-input" data-suggest="lastName" data-i18n-placeholder="phLastName" placeholder="Sharma" oninput="clearFieldHighlight(this); refreshClientCardInitials();" />
                   </div>
                   <div class="floating-field">
                     <label for="phone" data-i18n="lblPhone">Phone Number (PN) *</label>
-                    <input type="tel" id="phone" class="lux-input" data-i18n-placeholder="phPhone" placeholder="+91 98765 43210" oninput="clearFieldHighlight(this)" />
+                    <input type="tel" id="phone" class="lux-input tabular-nums" data-phone placeholder="98765 43210" oninput="clearFieldHighlight(this)" />
                   </div>
                 </div>
 
@@ -2500,21 +2538,37 @@
                     <input type="text" id="preferredName" class="lux-input" data-i18n-placeholder="phPreferredName" placeholder="e.g., Jyoti - Nirmal Latha Daughter" oninput="clearFieldHighlight(this)" />
                   </div>
                   <div class="floating-field">
-                    <label for="email" data-i18n="lblEmail">Email Address</label>
-                    <input type="email" id="email" class="lux-input" data-i18n-placeholder="phEmail" placeholder="client@example.com" oninput="clearFieldHighlight(this)" />
+                    <label for="clientGender" data-i18n="lblGender">Gender</label>
+                    <select id="clientGender" class="lux-input" onchange="clearFieldHighlight(this)">
+                      <option value="" data-i18n="genderNone">Not specified</option>
+                      <option value="female" data-i18n="genderFemale">Female</option>
+                      <option value="male" data-i18n="genderMale">Male</option>
+                      <option value="other" data-i18n="genderOther">Other</option>
+                    </select>
                   </div>
                   <div class="floating-field">
-                    <label for="address" data-i18n="lblAddress">Address</label>
-                    <input type="text" id="address" class="lux-input" data-i18n-placeholder="phAddress" placeholder="Street / Area" oninput="clearFieldHighlight(this)" />
+                    <label for="clientAge" data-i18n="lblAge">Age</label>
+                    <input type="text" id="clientAge" inputmode="numeric" maxlength="3" class="lux-input tabular-nums" data-i18n-placeholder="phAge" placeholder="e.g., 28" oninput="sanitizeDigitsOnly(this)" />
                   </div>
                 </div>
 
-                <div class="form-grid-2" style="margin-bottom:0;">
+                <div class="form-grid-2" style="grid-template-columns: 1.4fr 1fr;">
                   <div class="floating-field">
-                    <label for="zipCode" data-i18n="lblZipCode">Pincode / Zip Code</label>
-                    <input type="text" id="zipCode" inputmode="numeric" pattern="[0-9]*" maxlength="10" class="lux-input tabular-nums" data-i18n-placeholder="phZipCode" placeholder="500001" oninput="sanitizeDigitsOnly(this)" />
+                    <label for="email" data-i18n="lblEmail">Email Address</label>
+                    <input type="email" id="email" class="lux-input" data-suggest="email" data-i18n-placeholder="phEmail" placeholder="client@example.com" oninput="clearFieldHighlight(this)" />
                   </div>
                   <div class="floating-field">
+                    <label for="zipCode" data-i18n="lblZipCode">Pincode / Zip Code</label>
+                    <input type="text" id="zipCode" inputmode="numeric" pattern="[0-9]*" maxlength="10" class="lux-input tabular-nums" data-pin data-i18n-placeholder="phZipCode" placeholder="500001" oninput="sanitizeDigitsOnly(this)" />
+                  </div>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom:0; grid-template-columns: 1.4fr 1fr;">
+                  <div class="floating-field ff-address">
+                    <label for="address" data-i18n="lblAddress">Address</label>
+                    <input type="text" id="address" class="lux-input" data-suggest="address" data-i18n-placeholder="phAddress" placeholder="Street / Area" oninput="clearFieldHighlight(this)" />
+                  </div>
+                  <div class="floating-field ff-updated">
                     <label data-i18n="lblLastEdited">Last Edited</label>
                     <div id="formLastEditedDisplay" class="lux-input readonly-box tabular-nums">—</div>
                   </div>
@@ -2579,9 +2633,36 @@
             </div>
           </div>
 
+          <!-- COMPACT CLIENT SUMMARY (shown when adding measurements to an existing client) -->
+          <!-- Shown right after a new client is saved: confirms it and explains step 2 -->
+          <div class="fitting-saved-banner" id="fittingSavedBanner" role="status" hidden>
+            <div class="fsb-icon" aria-hidden="true">✓</div>
+            <div class="fsb-text">
+              <strong id="fsbTitle"></strong>
+              <span id="fsbSub"></span>
+            </div>
+          </div>
+
+          <div class="fitting-client-summary" id="fittingClientSummary" hidden>
+            <div class="fcs-avatar" id="fcsAvatar"></div>
+            <div class="fcs-text">
+              <div class="fcs-name" id="fcsName"></div>
+              <div class="fcs-meta tabular-nums" id="fcsMeta"></div>
+            </div>
+            <button type="button" class="fcs-edit" id="fcsEditBtn" onclick="expandFittingClientDetails()">Edit details</button>
+          </div>
+
+          <div class="client-quick-save" id="clientQuickSave">
+            <div class="cqs-actions">
+              <button type="button" class="icon-btn" data-i18n="btnCancel" onclick="handleCancelFitting()">Cancel</button>
+              <button type="button" class="btn-couture" data-i18n="btnSaveClientOnly" onclick="saveClientOnly()">Save client</button>
+            </div>
+          </div>
+
           <!-- 02 • SILHOUETTE OR CUSTOM RECORD -->
-          <span class="step-badge" data-i18n="stepGarment">02 • Silhouette or Custom Record</span>
+          <span class="step-badge" id="fittingGarmentStep">2 · Measurements (optional)</span>
           <input type="hidden" id="selectedGarment" value="" />
+          <p class="measurements-lock-note" id="measurementsLockNote" data-i18n="measurementsLockedNote">Save the client above to add measurements.</p>
           <div class="garment-cards" id="garmentCardsGrid">
             <div class="garment-option" data-garment="Frock" onclick="selectGarment('Frock')">
               <div>
@@ -2610,7 +2691,7 @@
             <div class="garment-option" data-garment="Pant" onclick="selectGarment('Pant')">
               <div>
                 <h4 data-i18n="garmentPant">Pant (3 Styles)</h4>
-                <span data-i18n="descPant">Full length, ankle length, thigh round, ankle round • Dress, Gore &amp; Loose</span>
+                <span data-i18n="descPant">Full length, ankle length, thigh round, ankle round • Dress, gare &amp; Loose</span>
               </div>
               <div class="garment-badge" id="badge-Pant">3 Types</div>
             </div>
@@ -2626,7 +2707,7 @@
             <div class="garment-option" data-garment="Tops" onclick="selectGarment('Tops')">
               <div>
                 <h4 data-i18n="garmentTops">Short Top &amp; Crop Top</h4>
-                <span data-i18n="descTops">Short top length, crop top length, waist-to-feet, gore loose &amp; asymmetric length</span>
+                <span data-i18n="descTops">Short top length, crop top length, waist-to-feet, gare loose &amp; asymmetric length</span>
               </div>
               <div class="garment-badge" id="badge-Tops">Tops &amp; Lengths</div>
             </div>
@@ -2643,8 +2724,8 @@
           <div id="dynamicSheetWrap"></div>
 
           <div class="form-footer-actions">
-            <button type="button" class="icon-btn" style="padding:13px 22px;" data-i18n="btnCancel" onclick="handleCancelFitting()">Cancel</button>
-            <button type="submit" id="saveFittingBtn" class="btn-couture" data-i18n="btnSaveRecord">Save Fitting Record</button>
+            <button type="button" class="icon-btn" style="padding:13px 22px;" id="fittingCancelBtn" onclick="handleCancelFitting()">Cancel</button>
+            <button type="submit" id="saveFittingBtn" class="btn-couture">Save client</button>
           </div>
         </form>
       </div>
@@ -2655,10 +2736,10 @@
       <div class="sheet-card">
         <div class="sheet-header">
           <div>
-            <h2 data-i18n="archiveHeading">Client Profiles</h2>
+            <h2 data-i18n="archiveHeading">Client records</h2>
             <p data-i18n="archiveSub">Search by first name, last name, preferred name, or phone number.</p>
           </div>
-          <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.88rem;" data-i18n="btnNewClient" onclick="openNewEntry()">+ New Client</button>
+          <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.88rem;" data-i18n="btnNewClient" onclick="startNewFitting()">+ New Client</button>
         </div>
 
         <div class="archive-toolbar">
@@ -2683,8 +2764,8 @@
 
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Quick Navigation">
     <button type="button" class="mobile-nav-btn" data-view="hubView" data-i18n="navHub" onclick="switchView('hubView')">Studio Hub</button>
-    <button type="button" class="mobile-nav-btn" data-view="newView" data-i18n="navNew" onclick="openNewEntry()">New Fitting</button>
-    <button type="button" class="mobile-nav-btn" data-view="archiveView" data-i18n="navArchive" onclick="openArchive()">Client Profiles</button>
+    <button type="button" class="mobile-nav-btn" data-view="newView" data-i18n="navNew" onclick="startNewFitting()">Add client</button>
+    <button type="button" class="mobile-nav-btn" data-view="archiveView" data-i18n="navArchive" onclick="openArchive()">Client records</button>
   </nav>
 
   <!-- FLOATING MODAL FOR EDITING EXISTING PROFILE OR MEASUREMENT RECORD -->
@@ -2739,6 +2820,7 @@
     }
 
     function setAuthMode(mode) {
+      try { sessionStorage.setItem("fitfolio_auth_mode", mode); } catch (e) {}
       const isRegister = mode === "register";
       const isForgot = mode === "forgot";
       document.getElementById("signInForm").style.display = (!isRegister && !isForgot) ? "block" : "none";
@@ -2746,6 +2828,21 @@
       document.getElementById("forgotPasswordForm").style.display = isForgot ? "block" : "none";
       document.getElementById("modeSignInBtn").classList.toggle("active", !isRegister && !isForgot);
       document.getElementById("modeRegisterBtn").classList.toggle("active", isRegister);
+      document.getElementById("authModeSwitch").style.display = isForgot ? "none" : "";
+      const titleEl = document.getElementById("authTitle");
+      const subEl = document.getElementById("authSub");
+      if (titleEl && subEl) {
+        if (isRegister) {
+          titleEl.textContent = "Create your account";
+          subEl.textContent = "Use your own email. The owner will approve your access.";
+        } else if (isForgot) {
+          titleEl.textContent = "Reset your password";
+          subEl.textContent = "Enter your email and we'll send you a link to choose a new password.";
+        } else {
+          titleEl.textContent = "Welcome back";
+          subEl.textContent = "Sign in to see your clients and measurements.";
+        }
+      }
 
       if (isRegister && typeof renderPasswordChecklist === "function") {
         renderPasswordChecklist(
@@ -2767,5 +2864,10 @@
     initPasswordEyeButtons();
   </script>
   <script src="app.js"></script>
+  <script src="client-fields.js"></script>
+  <script src="remote-intake.js"></script>
+  <script src="backup.js"></script>
+</body>
+</html>
 </body>
 </html>

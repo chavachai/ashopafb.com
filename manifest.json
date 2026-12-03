@@ -3,13 +3,24 @@
   "short_name": "FitFolio",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#E3DDD8",
-  "theme_color": "#882C47",
+  "background_color": "#F7F4F1",
+  "theme_color": "#7C233D",
   "icons": [
     {
-      "src": "assets/logo.png",
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

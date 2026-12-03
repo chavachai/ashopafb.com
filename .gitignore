@@ -1,0 +1,34 @@
+# ---------------------------------------------------------------
+# Not part of the website — never publish these
+# ---------------------------------------------------------------
+
+# Database setup scripts (run by hand in Supabase; include the owner email
+# and describe how the database is protected)
+supabase/
+
+# Google Apps Script for the weekly Drive backup (lives in script.google.com)
+tools/
+
+# Backup files contain all client data — keep them in Google Drive, not here
+fitfolio-backup-*.json
+*.backup.json
+
+# Secrets / local settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# Old copies and scratch files
+_backup*/
+*.bak
+*.orig
+
+# Editor and OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
