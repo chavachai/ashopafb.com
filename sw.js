@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitfolio-rich-romance-v55";
+const CACHE_NAME = "fitfolio-rich-romance-v62";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -49,7 +49,9 @@ self.addEventListener("fetch", (e) => {
 
   if (isOwnCode) {
     e.respondWith(
-      fetch(e.request)
+      // cache: "no-cache" — always check with the server, so a short-lived browser HTTP cache
+      // can't hand back yesterday's app.js after an update
+      fetch(e.request, { cache: "no-cache" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

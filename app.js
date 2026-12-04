@@ -300,6 +300,11 @@ const I18N = {
     placardStyle: "Card style",
     placardStyleList: "List",
     placardStyleDiagram: "Diagram",
+    diagramFront: "FRONT",
+    diagramSleeve: "SLEEVE",
+    btnViewDiagram: "View diagram",
+    diagramViewTitle: "{garment} diagram",
+    diagramBack: "BACK",
     btnSendCards: "Send…",
     btnShareCards: "Share cards",
     secBody: "Body",
@@ -420,6 +425,7 @@ const I18N = {
     dialogOkBadge: "Saved",
     fields: {
       "Full Length": "Full Length",
+      "Waist Belt Width": "Waist Belt Width",
       "Yoke": "Yoke",
       "Shoulder": "Shoulder",
       "Chest": "Chest",
@@ -688,6 +694,11 @@ const I18N = {
     placardStyle: "కార్డ్ రకం",
     placardStyleList: "జాబితా",
     placardStyleDiagram: "చిత్రం",
+    diagramFront: "ముందు",
+    diagramSleeve: "స్లీవ్",
+    btnViewDiagram: "చిత్రం చూడండి",
+    diagramViewTitle: "{garment} చిత్రం",
+    diagramBack: "వెనుక",
     btnSendCards: "పంపండి…",
     btnShareCards: "కార్డ్‌లు పంపండి",
     secBody: "శరీరం",
@@ -846,6 +857,7 @@ const I18N = {
       "Lehenga 3/4 Length": "లెహంగా 3/4 పొడవు",
       "Lehenga Short Length": "లెహంగా పొట్టి పొడవు",
       "Waist Round": "నడుము చుట్టు",
+      "Waist Belt Width": "నడుము బెల్ట్ వెడల్పు",
       "Short Kurti Length": "పొట్టి కుర్తీ పొడవు",
       "Jeans Top Length": "జీన్స్ టాప్ పొడవు",
       "Long Shrug Length": "పొడవైన ష్రగ్ పొడవు",
@@ -930,7 +942,7 @@ const GARMENT_SECTIONS = {
   ],
   Pant: [
     ["secPantLengths", ["Salwar Pant Length", "Ankle Pant Length", "Churidar Pant Length"]],
-    ["secPantRounds", ["Waist", "Thigh Round", "Knee Round", "Ankle Round", "Feet Round"]]
+    ["secPantRounds", ["Waist", "Hip", "Thigh Round", "Knee Round", "Ankle Round", "Feet Round"]]
   ],
   Frock: [
     ["secBody", ["Full Frock Length", "3/4 Frock Length", "Short Frock Length", "Asymmetric Length (Frock)", "Yoke Length", "Chest", "Waist", "Hip"]],
@@ -945,10 +957,12 @@ const GARMENT_SECTIONS = {
     ["secTopLengths", ["Short Kurti Length", "Jeans Top Length", "Umbrella Top Length", "Anarkali Length", "Long Shrug Length", "Short Shrug Length", "3/4 Shrug Length", "Asymmetric Length (Top)"]]
   ],
   CropTop: [
-    ["secBody", ["Full Length", "Shoulder", "Chest", "Waist", "Hip"]]
+    ["secBody", ["Full Length", "Shoulder", "Chest", "Upper Chest", "Lower Chest Round", "Waist", "Hip"]],
+    ["secSleeves", SLEEVES],
+    ["secOther", ["Armhole Round", "Front Neck Depth", "Back Neck Depth"]]
   ],
   Lehanga: [
-    ["secLehenga", ["Lehenga Full Length", "Lehenga 3/4 Length", "Lehenga Short Length", "Asymmetric Length (Lehenga)", "Waist Round"]]
+    ["secLehenga", ["Lehenga Full Length", "Lehenga 3/4 Length", "Lehenga Short Length", "Asymmetric Length (Lehenga)", "Waist Round", "Waist Belt Width"]]
   ],
   // ----- Men -----
   Kurta: [
@@ -1043,6 +1057,7 @@ const MIN_LIMITS_IN = {
   "Lehenga 3/4 Length": 14,
   "Lehenga Short Length": 10,
   "Waist Round": 14,
+  "Waist Belt Width": 0.5,
   "Short Kurti Length": 14,
   "Jeans Top Length": 12,
   "Long Shrug Length": 20,
@@ -1288,7 +1303,8 @@ function setupProfileMenuListeners() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeProfileMenu();
-      if (isEditModalOpen()) dismissEditModal();
+      if (isAppDialogOpen()) closeDialog(false);
+      else if (isEditModalOpen()) dismissEditModal();
     }
   });
 }
@@ -2537,11 +2553,13 @@ async function switchView(viewId, options = {}) {
       customerId: viewId === "archiveView" ? activeCustomerId : null
     };
     const hash = `#${viewId}`;
-    if (replaceHistory) {
-      window.history.replaceState(historyState, "", hash);
-    } else if (!window.history.state || window.history.state.viewId !== viewId || window.history.state.customerId !== historyState.customerId) {
-      window.history.pushState(historyState, "", hash);
-    }
+    whenHistoryReady(() => {
+      if (replaceHistory) {
+        window.history.replaceState(historyState, "", hash);
+      } else if (!window.history.state || window.history.state.viewId !== viewId || window.history.state.customerId !== historyState.customerId) {
+        window.history.pushState(historyState, "", hash);
+      }
+    });
   }
 
   if (viewId === "hubView") await refreshHubStats();
@@ -4055,35 +4073,22 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     return;
   }
 
-  if (emptyFields.length > 0) {
-    const emptySig = `${garmentType}:${JSON.stringify(values)}:${emptyFields.join("|")}`;
-    if (pendingEmptyBypassKey !== emptySig) {
-      const confirmEmpty = await showDialog({
-        title: t("emptyMeasurementsTitle"),
-        bodyHtml: `
-          <p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>
-          <ul>${emptyFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>
-        `,
-        badgeType: "warn",
-        buttons: [
-          { label: t("btnConfirmEmptySave"), value: true, primary: true },
-          { label: t("btnNoCancel"), value: false, primary: false }
-        ]
-      });
-      if (!confirmEmpty) return;
-      pendingEmptyBypassKey = emptySig;
-    }
-  }
-
+  // Empty fields and unusually small values share one warning (asked once, not twice).
+  const emptySig = `${garmentType}:${JSON.stringify(values)}:${emptyFields.join("|")}`;
   const cautionSignature = `${garmentType}:${lowValueCautions.map(c => `${c.fieldName}=${c.entered}`).join("|")}`;
-  if (lowValueCautions.length > 0 && pendingCautionBypassKey !== cautionSignature) {
+  const askEmpty = emptyFields.length > 0 && pendingEmptyBypassKey !== emptySig;
+  const askCaution = lowValueCautions.length > 0 && pendingCautionBypassKey !== cautionSignature;
+  let warningAccepted = false;
+  if (askEmpty || askCaution) {
     const proceed = await showDialog({
-      title: t("cautionTitle"),
+      title: askCaution ? t("cautionTitle") : t("emptyMeasurementsTitle"),
       bodyHtml: `
-        <p>${escapeHtml(t("cautionBody"))}</p>
+        ${askCaution ? `<p>${escapeHtml(t("cautionBody"))}</p>
         <ul>
           ${lowValueCautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}
-        </ul>
+        </ul>` : ""}
+        ${askEmpty ? `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>
+        <ul>${emptyFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>` : ""}
       `,
       badgeType: "warn",
       buttons: [
@@ -4092,7 +4097,9 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
       ]
     });
     if (!proceed) return;
-    pendingCautionBypassKey = cautionSignature;
+    if (askEmpty) pendingEmptyBypassKey = emptySig;
+    if (askCaution) pendingCautionBypassKey = cautionSignature;
+    warningAccepted = true;
   }
 
   pendingCautionBypassKey = "";
@@ -4104,7 +4111,8 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     values,
     notes: readNotesField("popupGarmentNotes"),
     emptyCount: emptyFields.length,
-    emptyConfirmed: true // checked (and accepted) in this pop-up: the final save won't ask again
+    emptyConfirmed: true, // checked (and accepted) in this pop-up: the final save won't ask again
+    warningAccepted       // "Save anyway" chosen here: the final save won't ask "Save changes?" either
   };
   document.getElementById("selectedGarment").value = garmentType;
   closeEditEntityModal();
@@ -4199,6 +4207,7 @@ async function savePopupCustomFitting(e) {
   }
 
   const hasNoValues = Object.keys(values).length === 0;
+  let customWarningAccepted = false;
   if (emptyFieldLabels.length > 0 || hasNoValues) {
     const summaryText = hasNoValues
       ? (customTitle || garmentName("Custom"))
@@ -4219,6 +4228,7 @@ async function savePopupCustomFitting(e) {
       });
       if (!confirmEmpty) return;
       pendingEmptyBypassKey = emptySig;
+      customWarningAccepted = true;
     }
   }
 
@@ -4230,7 +4240,8 @@ async function savePopupCustomFitting(e) {
     values,
     notes: readNotesField("popupGarmentNotes"),
     emptyCount: emptyFieldLabels.length + (hasNoValues ? 1 : 0),
-    emptyConfirmed: true
+    emptyConfirmed: true,
+    warningAccepted: customWarningAccepted
   };
   document.getElementById("selectedGarment").value = "Custom";
   closeEditEntityModal();
@@ -4604,11 +4615,14 @@ async function handleSaveFitting(e) {
     });
     if (!confirmEmpty) return;
   }
+  // One question per save: if "Save anyway" was already answered (here or in the garment
+  // pop-up), that is the confirmation — don't follow it with "Save changes?".
+  const saveAlreadyConfirmed = emptyNotes.length > 0 || stagedList.some(r => r.warningAccepted);
 
   const isBrandNewCustomer = !editingCustomerId;
   const isEditingExistingRecord = Boolean(editingCustomerId && editingMeasurementId);
 
-  if (isEditingExistingRecord && stagedList.length > 0) {
+  if (isEditingExistingRecord && stagedList.length > 0 && !saveAlreadyConfirmed) {
     const primaryStaged = stagedList[0];
     const detailLabel = primaryStaged.garmentType === "Custom"
       ? (primaryStaged.customTitle || garmentName("Custom"))
@@ -4900,9 +4914,12 @@ function setMobileDetailOpen(open) {
 function openMobileClientDetail() {
   if (!isPhoneLayout() || currentViewId !== "archiveView" || !activeCustomerId) return;
   setMobileDetailOpen(true);
-  if (!history.state?.clientDetail) {
-    history.pushState({ viewId: "archiveView", customerId: activeCustomerId, clientDetail: true }, "", "#archiveView");
-  }
+  const customerId = activeCustomerId;
+  whenHistoryReady(() => {
+    if (!history.state?.clientDetail) {
+      history.pushState({ viewId: "archiveView", customerId, clientDetail: true }, "", "#archiveView");
+    }
+  });
 }
 
 function closeMobileClientDetail() {
@@ -4973,6 +4990,8 @@ const GARMENT_ICON_PATHS = {
 };
 const garmentIconSvg = (type) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GARMENT_ICON_PATHS[type] || GARMENT_ICON_PATHS.Custom}</svg>`;
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg>';
+// A top with a measuring line across it: opens the garment's measurement diagram
+const DIAGRAM_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6l4.5 3.2-2 3.3-2-1V20.5h-7V9l-2 1-2-3.3z"/><path d="M10 13.5h4" stroke-dasharray="1.5 2.2"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 // Unit written out ("in" alone read like a LinkedIn badge)
 const unitWord = (u) => u === "cm"
@@ -5288,6 +5307,9 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
             ${escapeHtml(t("btnTrashGarment"))}</button>
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
+          ${!isCustom && entries.length && window.garmentHasDiagram?.(rec.garmentType) ? `<button type="button" class="icon-btn placard-open-btn" onclick="openGarmentDiagram('${rec.id}', () => openGarmentView('${rec.id}', false, ${fromProfileId ? `'${fromProfileId}'` : "null"}))">
+            ${DIAGRAM_ICON.replace('width="15" height="15"', 'width="16" height="16"')}
+            ${escapeHtml(t("btnViewDiagram"))}</button>` : ""}
           ${entries.length ? `<button type="button" class="icon-btn placard-open-btn" onclick="openPlacard('${rec.id}', ${isCustom}, ${fromProfileId ? `'${fromProfileId}'` : "null"})">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
             ${escapeHtml(t("btnShareCard"))}</button>` : ""}
@@ -5454,8 +5476,12 @@ async function renderClientDetail(customerId) {
             </span>
             <span class="gtile-foot">
               <span class="gtile-date tabular-nums">${escapeHtml(formatShortDateTime(when))}</span>
-              <button type="button" class="gtile-edit" aria-label="${escapeHtml(`${t("editRecord")}: ${headingText}`)}" title="${escapeHtml(t("editRecord"))}"
+              <span class="gtile-actions">
+                ${!isCustom && entries.length && window.garmentHasDiagram?.(m.garmentType) ? `<button type="button" class="gtile-edit gtile-diagram" aria-label="${escapeHtml(`${t("btnViewDiagram")}: ${headingText}`)}" title="${escapeHtml(t("btnViewDiagram"))}"
+                      onclick="event.stopPropagation(); openGarmentDiagram('${m.id}')">${DIAGRAM_ICON}</button>` : ""}
+                <button type="button" class="gtile-edit" aria-label="${escapeHtml(`${t("editRecord")}: ${headingText}`)}" title="${escapeHtml(t("editRecord"))}"
                       onclick="event.stopPropagation(); startEditMeasurement('${m.id}', ${isCustom})">${EDIT_ICON}</button>
+              </span>
             </span>
           </div>
         `;
@@ -5559,6 +5585,50 @@ async function renderClientDetail(customerId) {
 // back one step instead of closing everything. Set right after opening the inner pop-up.
 let editModalBack = null;
 function setEditModalBack(fn) { editModalBack = typeof fn === "function" ? fn : null; }
+
+// The phone's back button (and the browser's) works on pop-ups too: an open pop-up has one
+// history entry, so Back steps back through pop-ups (diagram → garment → profile) and then
+// closes the last one, instead of changing the page underneath while the pop-up stays open.
+// Closing a pop-up with its own buttons removes that entry again. History changes made while
+// our own removal is still in flight wait for it (history.back() is asynchronous), so a
+// close-then-navigate never undoes the navigation.
+let modalHistoryEntry = false;
+let modalPopPending = false;
+const afterModalPop = [];
+function whenHistoryReady(fn) { if (modalPopPending) afterModalPop.push(fn); else fn(); }
+function ensureModalHistoryEntry() {
+  whenHistoryReady(() => {
+    if (modalHistoryEntry || !isEditModalOpen() || !window.history?.pushState) return;
+    history.pushState({ ...(history.state || {}), editModal: true }, "", location.hash || "#");
+    modalHistoryEntry = true;
+  });
+}
+function dropModalHistoryEntry() {
+  if (!modalHistoryEntry) return;
+  modalHistoryEntry = false;
+  if (history.state?.editModal) {
+    modalPopPending = true;
+    history.back();
+    // Safety net: never leave navigation waiting if the browser doesn't report the step back
+    setTimeout(() => { if (modalPopPending) { modalPopPending = false; afterModalPop.splice(0).forEach(fn => fn()); } }, 1000);
+  }
+}
+function isAppDialogOpen() { return Boolean(document.getElementById("appDialogBackdrop")?.classList.contains("open")); }
+window.addEventListener("popstate", (e) => {
+  if (modalPopPending) { // our own removal of the pop-up's entry: nothing else to do
+    modalPopPending = false; e.stopImmediatePropagation();
+    afterModalPop.splice(0).forEach(fn => fn());
+    return;
+  }
+  const dialogOpen = isAppDialogOpen();
+  if (dialogOpen) closeDialog(false); // Back answers an open question with "Cancel"
+  if (modalHistoryEntry && isEditModalOpen() && !e.state?.editModal) {
+    e.stopImmediatePropagation();
+    modalHistoryEntry = false;
+    if (dialogOpen) { ensureModalHistoryEntry(); return; } // only the question closes; the pop-up stays
+    dismissEditModal(); // one step back (re-adds the entry if a pop-up opens again), or close
+  }
+}, true);
 function dismissEditModal() {
   if (editModalBack) {
     const back = editModalBack;
@@ -5581,6 +5651,7 @@ function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bo
   document.getElementById("editEntityModalSub").textContent = subtitle;
   document.getElementById("editEntityModalBody").innerHTML = bodyHtml;
   backdrop.classList.add("open");
+  ensureModalHistoryEntry();
 }
 
 // Set when cloud changes arrived while a pop-up was open, so the list is redrawn once it closes.
@@ -5590,6 +5661,7 @@ function closeEditEntityModal() {
   editModalBack = null;
   const backdrop = document.getElementById("editEntityModalBackdrop");
   backdrop.classList.remove("open");
+  dropModalHistoryEntry();
   if (archiveRedrawPending) {
     archiveRedrawPending = false;
     if (document.getElementById("archiveView")?.classList.contains("active")) renderArchiveDirectory();
@@ -5997,45 +6069,36 @@ async function saveModalStandardMeasurement(e, measurementId) {
     return;
   }
 
-  if (emptyFields.length > 0) {
-    const okEmpty = await showDialog({
-      title: t("emptyMeasurementsTitle"),
-      bodyHtml: `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>`,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnConfirmEmptySave"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!okEmpty) return;
-  }
-
-  if (cautions.length > 0) {
-    const okCaution = await showDialog({
-      title: t("cautionTitle"),
-      bodyHtml: `<p>${escapeHtml(t("cautionBody"))}</p><ul>${cautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}</ul>`,
+  // Ask once. Empty fields and unusually small values share one warning, and choosing
+  // "Save anyway" there is the save: no second "Save changes?" question after it.
+  if (emptyFields.length > 0 || cautions.length > 0) {
+    const okWarn = await showDialog({
+      title: cautions.length ? t("cautionTitle") : t("emptyMeasurementsTitle"),
+      bodyHtml: `
+        ${cautions.length ? `<p>${escapeHtml(t("cautionBody"))}</p><ul>${cautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}</ul>` : ""}
+        ${emptyFields.length ? `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>` : ""}`,
       badgeType: "warn",
       buttons: [
         { label: t("btnConfirmSave"), value: true, primary: true },
         { label: t("btnNoCancel"), value: false, primary: false }
       ]
     });
-    if (!okCaution) return;
+    if (!okWarn) return;
+  } else {
+    const confirmed = await showDialog({
+      title: t("confirmSaveEditTitle"),
+      bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
+        clientName: clientLabel,
+        detail: garmentName(existing.garmentType)
+      }))}</p>`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnYesSaveChanges"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!confirmed) return;
   }
-
-  const confirmed = await showDialog({
-    title: t("confirmSaveEditTitle"),
-    bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-      clientName: clientLabel,
-      detail: garmentName(existing.garmentType)
-    }))}</p>`,
-    badgeType: "warn",
-    buttons: [
-      { label: t("btnYesSaveChanges"), value: true, primary: true },
-      { label: t("btnNoCancel"), value: false, primary: false }
-    ]
-  });
-  if (!confirmed) return;
 
   const now = new Date().toISOString();
   const modalNotes = readNotesField("modalGarmentNotes");
@@ -6054,7 +6117,7 @@ async function saveModalStandardMeasurement(e, measurementId) {
   });
 
   activeCustomerId = existing.customerId;
-  closeEditEntityModal();
+  dismissEditModal(); // back to the garment view it was opened from (shows the saved values), else close
   await updateQueueStatus();
   await renderArchiveDirectory();
   scheduleBackgroundSync(100);
@@ -6144,21 +6207,22 @@ async function saveModalCustomMeasurement(e, customId) {
       ]
     });
     if (!okEmpty) return;
+  } else {
+    // Asked once: "Save anyway" above already is the confirmation
+    const confirmed = await showDialog({
+      title: t("confirmSaveEditTitle"),
+      bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
+        clientName: clientLabel,
+        detail: title || garmentName("Custom")
+      }))}</p>`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnYesSaveChanges"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!confirmed) return;
   }
-
-  const confirmed = await showDialog({
-    title: t("confirmSaveEditTitle"),
-    bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-      clientName: clientLabel,
-      detail: title || garmentName("Custom")
-    }))}</p>`,
-    badgeType: "warn",
-    buttons: [
-      { label: t("btnYesSaveChanges"), value: true, primary: true },
-      { label: t("btnNoCancel"), value: false, primary: false }
-    ]
-  });
-  if (!confirmed) return;
 
   const now = new Date().toISOString();
   const modalNotes = readNotesField("modalGarmentNotes");
@@ -6177,7 +6241,7 @@ async function saveModalCustomMeasurement(e, customId) {
   });
 
   activeCustomerId = existing.customerId;
-  closeEditEntityModal();
+  dismissEditModal(); // back to the garment view it was opened from (shows the saved values), else close
   await updateQueueStatus();
   await renderArchiveDirectory();
   scheduleBackgroundSync(100);

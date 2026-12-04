@@ -2384,3 +2384,11 @@ input[type="checkbox"]:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45
 }
 .placard-style-btn[aria-pressed="true"] { background: var(--burgundy, #7c233d); color: #fff; box-shadow: 0 4px 10px -4px rgba(124, 35, 61, 0.5); }
 @media (hover: hover) { .placard-style-btn[aria-pressed="false"]:hover { background: rgba(124, 35, 61, 0.1); } }
+
+/* Garment tile buttons: Diagram + Edit side by side, in the slot the Edit button had */
+.gtile-actions { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.gtile-grid > .gtile .gtile-actions { grid-area: edit; justify-self: end; }
+
+/* Diagram viewer: the card picture, scrollable when tall */
+.diagram-viewer { max-height: min(70vh, 900px); overflow-y: auto; border-radius: 16px; }
+.diagram-viewer img { display: block; width: 100%; height: auto; }
