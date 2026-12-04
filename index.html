@@ -2229,8 +2229,14 @@
         </button>
         <div class="notif-panel" id="notifPanel" role="dialog" aria-label="Notifications">
           <div class="notif-panel-head">
-            <strong>Notifications</strong>
-            <span class="notif-panel-sub" id="notifPanelSub"></span>
+            <div class="notif-head-text">
+              <strong id="notifPanelTitle">Notifications</strong>
+              <span class="notif-panel-sub" id="notifPanelSub"></span>
+            </div>
+            <div class="notif-head-actions">
+              <button type="button" class="notif-clear-btn" id="notifClearBtn" hidden>Clear all</button>
+              <button type="button" class="notif-close-btn" id="notifCloseBtn" aria-label="Close">✕</button>
+            </div>
           </div>
           <div class="notif-list" id="notifList"></div>
         </div>

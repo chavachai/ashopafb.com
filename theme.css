@@ -1682,3 +1682,33 @@ button.sub-card .sub-card-summary { pointer-events: none; }
 .intake-sum-dl:active { transform: scale(0.94); }
 .intake-sum-dl:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
 .intake-sum-dl.is-done { border-color: rgba(31, 122, 69, 0.45); color: #1f7a45; background: #eef8f1; }
+
+/* Notification panel: header actions, grouped rows, cleared items */
+.notif-panel-head { align-items: center; }
+.notif-head-text { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.notif-head-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.notif-clear-btn {
+  border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--muted);
+  padding: 6px 10px; border-radius: 999px;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+@media (hover: hover) { .notif-clear-btn:hover { background: rgba(124, 35, 61, 0.08); color: var(--burgundy, #7c233d); } }
+.notif-clear-btn:active { transform: scale(0.95); }
+.notif-close-btn {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.7);
+  color: var(--ink); font-size: 0.9rem; cursor: pointer; display: inline-grid; place-items: center;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+}
+@media (hover: hover) { .notif-close-btn:hover { background: #fff; transform: rotate(90deg); } }
+.notif-close-btn:active { transform: scale(0.92); }
+.notif-clear-btn:focus-visible, .notif-close-btn:focus-visible, .notif-show-hidden:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+.notif-tag.is-count { min-width: 26px; text-align: center; background: var(--burgundy, #7c233d); color: #fff; }
+.notif-foot { display: flex; justify-content: center; padding: 6px 0 4px; border-top: 1px solid var(--border); margin-top: 4px; }
+.notif-show-hidden {
+  border: 0; background: transparent; cursor: pointer; padding: 6px 10px; border-radius: 999px;
+  font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--burgundy, #7c233d); text-decoration: underline; text-underline-offset: 2px;
+}
+.notif-empty .notif-show-hidden { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .notif-close-btn:hover { transform: none; } }

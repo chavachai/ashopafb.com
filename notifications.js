@@ -112,15 +112,44 @@
     if (typeof renderClientDetail === "function") renderClientDetail(cid);
   }
 
-  function itemText(it) {
-    const g = esc(garment(it.garment));
-    const n = `<strong>${esc(it.name)}</strong>`;
-    if (it.kind === "review") {
-      return te()
-        ? { title: `${n} ${g} కొలతలు పంపారు`, sub: "మీ సమీక్ష కోసం వేచి ఉంది" }
-        : { title: `${n} sent ${g} measurements`, sub: "Waiting for your review" };
+  // ---- Clear: hide from the bell on this device (the requests stay in each client's profile) ----
+  const HIDDEN_KEY = "fitfolio_notif_hidden";
+  let hidden = new Set();
+  try { hidden = new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]")); } catch { hidden = new Set(); }
+  const saveHidden = () => { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden])); } catch { /* storage full/blocked */ } };
+  const visibleItems = () => items.filter(it => !hidden.has(it.id));
+
+  // One row per client for measurement reviews (a client sending 6 garments is one to-do, not six).
+  function buildRows(list) {
+    const rows = [];
+    const byClient = new Map();
+    for (const it of list) {
+      if (it.kind !== "review") { rows.push({ kind: it.kind, items: [it], at: it.at }); continue; }
+      let row = byClient.get(it.customerId);
+      if (!row) { row = { kind: "review", items: [], at: it.at }; byClient.set(it.customerId, row); rows.push(row); }
+      row.items.push(it);
+      if (new Date(it.at || 0) > new Date(row.at || 0)) row.at = it.at;
     }
-    if (it.kind === "newLink") {
+    return rows.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+  }
+
+  function rowText(row) {
+    const it = row.items[0];
+    const n = `<strong>${esc(it.name)}</strong>`;
+    if (row.kind === "review") {
+      const names = row.items.map(x => esc(garment(x.garment)));
+      if (names.length === 1) {
+        return te()
+          ? { title: `${n} ${names[0]} కొలతలు పంపారు`, sub: "మీ సమీక్ష కోసం వేచి ఉంది" }
+          : { title: `${n} sent ${names[0]} measurements`, sub: "Waiting for your review" };
+      }
+      const list = names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ");
+      return te()
+        ? { title: `${n} ${names.length} దుస్తుల కొలతలు పంపారు`, sub: `${list} · సమీక్ష కోసం వేచి ఉంది` }
+        : { title: `${n} sent ${names.length} garments`, sub: `${list} · waiting for your review` };
+    }
+    const g = esc(garment(it.garment));
+    if (row.kind === "newLink") {
       return te()
         ? { title: `${n} కొత్త లింక్ అడిగారు (${g})`, sub: "ఏదో తప్పు ఉందని చెప్పారు" }
         : { title: `${n} asked for a new link (${g})`, sub: "Says something was wrong" };
@@ -130,42 +159,67 @@
       : { title: `${n} wants staff access`, sub: esc(it.email || "") };
   }
 
+  let rows = [];
   function render() {
-    const n = signedIn() ? items.length : 0;
-    countEl.hidden = n === 0;
-    countEl.textContent = n > 9 ? "9+" : String(n);
-    const label = te() ? "నోటిఫికేషన్లు" : "Notifications";
-    bell.setAttribute("aria-label", n ? `${label}: ${n}` : label);
-    bell.title = label;
-    panel.querySelector(".notif-panel-head strong").textContent = label;
-    subEl.textContent = n ? (te() ? `${n} చూడాల్సినవి` : `${n} to review`) : "";
+    // Forget hidden ids that are no longer waiting (handled or gone).
+    const live = new Set(items.map(i => i.id));
+    let pruned = false;
+    hidden.forEach(id => { if (!live.has(id) && items.length) { hidden.delete(id); pruned = true; } });
+    if (pruned) saveHidden();
 
-    if (!n) {
+    const vis = signedIn() ? visibleItems() : [];
+    const hiddenCount = signedIn() ? items.length - vis.length : 0;
+    rows = buildRows(vis);
+    const count = rows.length;
+    countEl.hidden = count === 0;
+    countEl.textContent = count > 9 ? "9+" : String(count);
+    const label = te() ? "నోటిఫికేషన్లు" : "Notifications";
+    bell.setAttribute("aria-label", count ? `${label}: ${count}` : label);
+    bell.title = label;
+    document.getElementById("notifPanelTitle").textContent = label;
+    subEl.textContent = count ? (te() ? `${count} చూడాల్సినవి` : `${count} to review`) : "";
+    const clearBtn = document.getElementById("notifClearBtn");
+    clearBtn.hidden = count === 0;
+    clearBtn.textContent = te() ? "అన్నీ క్లియర్ చేయండి" : "Clear all";
+    document.getElementById("notifCloseBtn").setAttribute("aria-label", typeof t === "function" ? t("btnClose") : "Close");
+
+    const showAgain = hiddenCount
+      ? `<button type="button" class="notif-show-hidden" id="notifShowHidden">${te()
+          ? `క్లియర్ చేసినవి ${hiddenCount} — మళ్ళీ చూపించు`
+          : `${hiddenCount} cleared — show again`}</button>`
+      : "";
+
+    if (!count) {
       list.innerHTML = `<div class="notif-empty">
         <span class="notif-empty-icon" aria-hidden="true">✓</span>
         <strong>${te() ? "అన్నీ పూర్తయ్యాయి" : "You're all caught up"}</strong>
-        <span>${te() ? "కస్టమర్లు కొలతలు పంపినప్పుడు ఇక్కడ కనిపిస్తాయి." : "When clients send measurements, they'll show up here."}</span>
+        <span>${hiddenCount
+          ? (te() ? "క్లియర్ చేసిన అభ్యర్థనలు ఇంకా ఆయా కస్టమర్ ప్రొఫైల్‌లో వేచి ఉన్నాయి." : "Cleared requests are still waiting in each client's profile.")
+          : (te() ? "కస్టమర్లు కొలతలు పంపినప్పుడు ఇక్కడ కనిపిస్తాయి." : "When clients send measurements, they'll show up here.")}</span>
+        ${showAgain}
       </div>`;
       return;
     }
-    list.innerHTML = items.map((it, i) => {
-      const { title, sub } = itemText(it);
-      const avatar = it.kind === "staff"
+    list.innerHTML = rows.map((row, i) => {
+      const it = row.items[0];
+      const { title, sub } = rowText(row);
+      const avatar = row.kind === "staff"
         ? `<span class="notif-avatar is-staff" aria-hidden="true">👤</span>`
         : it.photoUrl
           ? `<span class="notif-avatar"><img src="${it.photoUrl}" alt="" /></span>`
           : `<span class="notif-avatar">${esc(it.initials)}</span>`;
-      const tag = it.kind === "newLink" ? (te() ? "కొత్త లింక్" : "New link")
-        : it.kind === "staff" ? (te() ? "సిబ్బంది" : "Staff") : (te() ? "సమీక్ష" : "Review");
-      return `<button type="button" class="notif-item kind-${it.kind}" data-index="${i}">
+      const tag = row.kind === "newLink" ? (te() ? "కొత్త లింక్" : "New link")
+        : row.kind === "staff" ? (te() ? "సిబ్బంది" : "Staff")
+        : row.items.length > 1 ? String(row.items.length) : (te() ? "సమీక్ష" : "Review");
+      return `<button type="button" class="notif-item kind-${row.kind}" data-index="${i}">
         ${avatar}
         <span class="notif-text">
           <span class="notif-title">${title}</span>
-          <span class="notif-sub">${sub}${it.at ? ` · <span class="tabular-nums">${esc(when(it.at))}</span>` : ""}</span>
+          <span class="notif-sub">${sub}${row.at ? ` · <span class="tabular-nums">${esc(when(row.at))}</span>` : ""}</span>
         </span>
-        <span class="notif-tag">${esc(tag)}</span>
+        <span class="notif-tag${row.items.length > 1 ? " is-count" : ""}">${esc(tag)}</span>
       </button>`;
-    }).join("");
+    }).join("") + (showAgain ? `<div class="notif-foot">${showAgain}</div>` : "");
   }
 
   // ---- Open / close the panel ----
@@ -186,19 +240,32 @@
 
   // ---- Each notification opens its context ----
   list.addEventListener("click", async (e) => {
+    if (e.target.closest("#notifShowHidden")) {
+      hidden.clear(); saveHidden(); render();
+      return;
+    }
     const btn = e.target.closest(".notif-item");
     if (!btn) return;
-    const it = items[Number(btn.dataset.index)];
-    if (!it) return;
+    const row = rows[Number(btn.dataset.index)];
+    if (!row) return;
     setOpen(false);
-    if (it.kind === "staff") {
+    const it = row.items[0];
+    if (row.kind === "staff") {
       if (typeof openStaffAccess === "function") openStaffAccess();
       return;
     }
+    // One request: open it in its pop-up. Several from one client: open the client and mark them.
     window.__openReviewId = it.id;
+    window.__openReviewGroup = row.items.length > 1 ? row.items.map(x => x.id) : null;
     if (typeof openArchive === "function") await openArchive(it.customerId);
-    // If the request is already on screen (same client), open it right away.
     window.openPendingReviewCard();
+  });
+
+  document.getElementById("notifCloseBtn")?.addEventListener("click", () => { setOpen(false); bell.focus(); });
+  document.getElementById("notifClearBtn")?.addEventListener("click", () => {
+    visibleItems().forEach(it => hidden.add(it.id));
+    saveHidden();
+    render();
   });
 
   // Called when a client's requests are drawn (remote-intake.js): highlight the one asked for and open it.
@@ -207,17 +274,25 @@
     if (!id) return;
     const card = document.querySelector(`#clientDetailPane [data-sub-card="${CSS.escape(id)}"]`);
     if (!card) return;
+    const group = window.__openReviewGroup;
     window.__openReviewId = null;
+    window.__openReviewGroup = null;
+    const flash = (el) => {
+      el.classList.remove("is-highlighted"); void el.offsetWidth; el.classList.add("is-highlighted");
+      setTimeout(() => el.classList.remove("is-highlighted"), 2200);
+    };
+    if (group) {
+      group.forEach(gid => { const el = document.querySelector(`#clientDetailPane [data-sub-card="${CSS.escape(gid)}"]`); if (el) flash(el); });
+      card.closest(".remote-inbox-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     // Mark the request's row on the client page, then open the request in its pop-up.
-    card.classList.remove("is-highlighted");
-    void card.offsetWidth;
-    card.classList.add("is-highlighted");
-    setTimeout(() => card.classList.remove("is-highlighted"), 2200);
+    flash(card);
     card.scrollIntoView({ behavior: "smooth", block: "center" });
     if (typeof window.openSubmissionPopup === "function") window.openSubmissionPopup(id);
   };
   // A request that never shows up (already handled elsewhere) shouldn't open later by surprise.
-  setInterval(() => { window.__openReviewId = null; }, 15000);
+  setInterval(() => { window.__openReviewId = null; window.__openReviewGroup = null; }, 15000);
 
   // ---- Keep the count fresh ----
   // After handling a request, refresh right away.
