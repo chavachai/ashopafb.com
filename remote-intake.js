@@ -159,6 +159,15 @@
       sendAnyway: "Send anyway",
       goBack: "Go back and fill in",
       thanks: "Thank you",
+      downloadCopy: "Download a copy",
+      downloadAll: "Download all ({n})",
+      downloadOne: "Download {g}",
+      downloadMultiDone: "Saving {n} pictures to your downloads. If your browser asks, choose “Allow” for multiple downloads.",
+      cardTitle: "Your measurements",
+      cardName: "Name",
+      cardSent: "Sent",
+      cardSaved: "Saved",
+      downloadDone: "Saved to your downloads.",
       sentBodyAt: "Your {g} measurements were sent to {b} on {when}. This is a copy for your reference — it can't be changed.",
       sentBody: "Your {g} measurements were sent to {b}. This is a copy for your reference — it can't be changed.",
       fitNotes: "Fit notes",
@@ -214,6 +223,15 @@
       sendAnyway: "అలాగే పంపండి",
       goBack: "వెనక్కి వెళ్ళి నింపండి",
       thanks: "ధన్యవాదాలు",
+      downloadCopy: "కాపీ డౌన్‌లోడ్ చేయండి",
+      downloadAll: "అన్నీ డౌన్‌లోడ్ చేయండి ({n})",
+      downloadOne: "{g} డౌన్‌లోడ్ చేయండి",
+      downloadMultiDone: "{n} చిత్రాలు మీ డౌన్‌లోడ్స్‌లో సేవ్ అవుతున్నాయి. బ్రౌజర్ అడిగితే, ఎక్కువ డౌన్‌లోడ్‌లకు “అనుమతించు” ఎంచుకోండి.",
+      cardTitle: "మీ కొలతలు",
+      cardName: "పేరు",
+      cardSent: "పంపిన సమయం",
+      cardSaved: "సేవ్ చేసిన సమయం",
+      downloadDone: "మీ డౌన్‌లోడ్స్‌లో సేవ్ అయ్యింది.",
       sentBodyAt: `మీ {g} కొలతలు {when}న {b}${ZW}కు పంపబడ్డాయి. ఇది మీ సూచన కోసం ఒక కాపీ — దీన్ని మార్చలేరు.`,
       sentBody: `మీ {g} కొలతలు {b}${ZW}కు పంపబడ్డాయి. ఇది మీ సూచన కోసం ఒక కాపీ — దీన్ని మార్చలేరు.`,
       fitNotes: "ఫిట్ గమనికలు",
@@ -488,7 +506,7 @@
 
         <div class="floating-field intake-email">
           <label for="rm_email">${escapeHtml(pt("email"))}</label>
-          <input type="email" id="rm_email" class="lux-input" inputmode="email" autocomplete="email" autocapitalize="none"
+          <input type="email" id="rm_email" name="email" class="lux-input" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"
                  placeholder="you@example.com" value="${escapeHtml((draft && draft.email) || "")}" />
           <div class="field-hint">${escapeHtml(pt("emailHint"))}</div>
         </div>
@@ -614,7 +632,9 @@
       : "";
     const gList = listJoin(items.map(it => garmentLabel(it.garment)));
 
-    const sections = items.map(it => {
+    const canDownload = typeof window.drawMeasurementCardBlob === "function";
+    const DL_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>';
+    const sections = items.map((it, idx) => {
       const unit = it.unit === "cm" ? "cm" : "in";
       const values = it.values || {};
       const rows = (REMOTE_GARMENT_FIELDS[it.garment] || []).map(f => {
@@ -626,7 +646,10 @@
       }).join("");
       return `
         <div class="intake-summary">
-          ${items.length > 1 ? `<h4 class="intake-sum-title">${escapeHtml(garmentLabel(it.garment))}</h4>` : ""}
+          ${items.length > 1 ? `<div class="intake-sum-head">
+            <h4 class="intake-sum-title">${escapeHtml(garmentLabel(it.garment))}</h4>
+            ${canDownload ? `<button type="button" class="intake-sum-dl" data-idx="${idx}" aria-label="${escapeHtml(pt("downloadOne", { g: garmentLabel(it.garment) }))}" title="${escapeHtml(pt("downloadOne", { g: garmentLabel(it.garment) }))}">${DL_ICON}</button>` : ""}
+          </div>` : ""}
           <div class="intake-sum-grid">${rows}</div>
           ${it.notes ? `<div class="intake-sum-notes"><span>${escapeHtml(pt("fitNotes"))}</span>${escapeHtml(it.notes)}</div>` : ""}
         </div>`;
@@ -639,10 +662,55 @@
         <p>${escapeHtml(sentText ? pt("sentBodyAt", { g: gList, when: sentText }) : pt("sentBody", { g: gList }))}</p>
       </div>
       ${sections}
+      ${canDownload ? `
+      <div class="intake-download">
+        <button type="button" class="icon-btn intake-download-btn" id="intakeDownloadBtn">
+          ${DL_ICON}
+          ${escapeHtml(items.length > 1 ? pt("downloadAll", { n: items.length }) : pt("downloadCopy"))}</button>
+        <span class="intake-download-status" id="intakeDownloadStatus" role="status" aria-live="polite"></span>
+      </div>` : ""}
       <div class="intake-correction" id="intakeCorrection"></div>
       <p class="intake-fineprint">${escapeHtml(pt("fineprint"))}</p>`;
 
     renderCorrectionBox(token, Boolean(info.correction_requested));
+
+    // Download: each garment is its own picture card (like the boutique's measurement cards).
+    const labels = { brand: boutiqueName(), title: pt("cardTitle"), client: pt("cardName"), notes: pt("fitNotes"), updated: pt("cardSent"), created: pt("cardSaved") };
+    const stamp = (info.submitted_at || new Date().toISOString()).slice(0, 10);
+    const cardFile = async (it) => {
+      const unit = it.unit === "cm" ? "cm" : "in";
+      const values = it.values || {};
+      const blob = await window.drawMeasurementCardBlob({
+        clientName: info.name || "", nickname: "",
+        garment: garmentLabel(it.garment),
+        unitName: unit === "cm" ? (portalLang() === "te" ? "సెంటీమీటర్లు" : "centimetres") : (portalLang() === "te" ? "అంగుళాలు" : "inches"),
+        rows: (REMOTE_GARMENT_FIELDS[it.garment] || []).filter(f => values[f.key] !== undefined && values[f.key] !== "")
+          .map(f => [fieldLabel_(f.label), `${values[f.key]} ${unit}`]),
+        notes: it.notes || "",
+        updatedAt: info.submitted_at || new Date().toISOString(),
+        createdAt: new Date().toISOString()
+      }, labels);
+      const name = `measurements_${String(it.garment || "garment").toLowerCase()}_${stamp}.png`;
+      return { name, blob, file: new File([blob], name, { type: "image/png" }) };
+    };
+    const setDlStatus = (msg) => { const el = document.getElementById("intakeDownloadStatus"); if (el) el.textContent = msg; };
+
+    // One garment: its download icon saves just that card.
+    card.querySelectorAll(".intake-sum-dl").forEach(btn => btn.addEventListener("click", async () => {
+      const f = await cardFile(items[Number(btn.dataset.idx)]);
+      window.saveBlobAs(f.blob, f.name);
+      btn.classList.add("is-done");
+      setDlStatus(pt("downloadDone"));
+    }));
+
+    document.getElementById("intakeDownloadBtn")?.addEventListener("click", async () => {
+      const files = await Promise.all(items.map(cardFile));
+      if (files.length === 1) { window.saveBlobAs(files[0].blob, files[0].name); setDlStatus(pt("downloadDone")); return; }
+      // Each card as its own picture: share sheet on phones ("Save images"), separate downloads on computers.
+      const how = await window.saveImagesIndividually(files.map(f => ({ name: f.name, blob: f.blob })));
+      if (how === "shared") setDlStatus(pt("downloadDone"));
+      else if (how === "downloaded") setDlStatus(pt("downloadMultiDone", { n: files.length }));
+    });
   }
 
   function renderCorrectionBox(token, alreadyRequested) {

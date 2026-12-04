@@ -5,7 +5,7 @@
 // Each item opens its own context: the client's request (expanded and highlighted) or Staff access.
 // Items are to-dos, not messages: they disappear once handled, so there is no read/unread state.
 (function () {
-  const REFRESH_MS = 60 * 1000;
+  const REFRESH_MS = 30 * 1000;
   const root = document.getElementById("notifRoot");
   const bell = document.getElementById("notifBellBtn");
   const panel = document.getElementById("notifPanel");
@@ -80,9 +80,36 @@
       } finally {
         loading = null;
         render();
+        syncOpenClient();
       }
     })();
     return loading;
+  }
+
+  // The client on screen shows its requests only when it is drawn. If a request arrived (or was
+  // handled elsewhere) for that client, redraw it now instead of waiting for a re-select.
+  let syncTimer = null;
+  function syncOpenClient() {
+    const pane = document.getElementById("clientDetailPane");
+    const cid = pane?.dataset.customerId;
+    if (!cid || !document.getElementById("archiveView")?.classList.contains("active")) return;
+    const differs = () => {
+      const want = items.filter(i => i.kind !== "staff" && i.customerId === cid).map(i => i.id).sort().join(",");
+      const shown = [...pane.querySelectorAll("[data-sub-card]")].map(el => el.dataset.subCard).sort().join(",");
+      return want !== shown && pane.dataset.customerId === cid;
+    };
+    if (!differs()) return;
+    // The page may still be loading its requests (e.g. just redrawn after Approve): look again shortly.
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { if (differs()) redrawOpenClient(cid); }, 2500);
+  }
+  function redrawOpenClient(cid) {
+    if (typeof isEditModalOpen === "function" && isEditModalOpen()) {
+      // Don't redraw under an open pop-up; the client list redraws when it closes.
+      if (typeof archiveRedrawPending !== "undefined") archiveRedrawPending = true;
+      return;
+    }
+    if (typeof renderClientDetail === "function") renderClientDetail(cid);
   }
 
   function itemText(it) {

@@ -285,6 +285,37 @@ const I18N = {
     btnAddClientNotes: "+ Add client notes",
     btnEditNotes: "Edit notes",
     clientNotesEditorTitle: "Client notes — {name}",
+    btnShareCard: "Share card",
+    placardTitle: "Measurement card",
+    placardSub: "Send measurement cards to your tailors. Each card shows one garment's measurements and when they were taken.",
+    placardShowName: "Show client name on the card",
+    btnShareImage: "Share…",
+    btnCopyImage: "Copy image",
+    btnDownloadImage: "Download",
+    btnWhatsAppText: "Send the measurements as text instead",
+    btnSendWhatsApp: "Send on WhatsApp",
+    btnShareCards: "Share cards",
+    btnShareOther: "Share to another app",
+    placardTitleMulti: "Measurement cards",
+    placardChooseGarments: "Garments to send",
+    placardCountLabel: "· {n} cards",
+    placardNeedOne: "Choose at least one garment above.",
+    placardCopyOneOnly: "Copy works for one card at a time. Use Send or Download for several.",
+    placardHintShareMulti: "Sends {n} cards as pictures: choose WhatsApp, then the worker or group.",
+    placardHintDownloadMulti: "Saves {n} cards and opens WhatsApp Web: attach them in the chat (📎).",
+    placardSharedMulti: "{n} cards shared.",
+    placardDownloadedMulti: "{n} cards saved. If only one appears, click the download icon in the address bar and choose “Always allow” for multiple downloads.",
+    placardHintShare: "Sends this card as a picture: choose WhatsApp, then the worker or group.",
+    placardHintCopy: "Copies this card and opens WhatsApp Web: open the chat and paste (Ctrl+V).",
+    placardHintDownload: "Saves this card as a picture: attach it in WhatsApp from your downloads.",
+    placardCopiedWeb: "Card copied. In WhatsApp Web, open the chat and paste it (Ctrl+V).",
+    placardCopied: "Card copied — paste it into a WhatsApp chat.",
+    placardCopyFailed: "Copying images isn't available here. Use Download, then attach it in WhatsApp.",
+    placardDownloaded: "Card saved. Attach it in WhatsApp from your downloads.",
+    placardShared: "Card shared.",
+    placardUpdated: "Measured / updated",
+    placardCreated: "Card made",
+    placardClient: "Client",
     btnAddFamilyShort: "+ Add",
     familyChooserTitle: "Add a family member for {name}",
     familyChoiceNewTitle: "New person",
@@ -610,6 +641,37 @@ const I18N = {
     btnAddClientNotes: "+ కస్టమర్ నోట్స్ చేర్చండి",
     btnEditNotes: "నోట్స్ సవరించండి",
     clientNotesEditorTitle: "కస్టమర్ నోట్స్ — {name}",
+    btnShareCard: "కార్డ్ పంపండి",
+    placardTitle: "కొలతల కార్డ్",
+    placardSub: "కొలతల కార్డ్‌లను మీ టైలర్లకు పంపండి. ప్రతి కార్డ్‌లో ఒక దుస్తు కొలతలు, అవి తీసుకున్న సమయం ఉంటాయి.",
+    placardShowName: "కార్డ్‌పై కస్టమర్ పేరు చూపించు",
+    btnShareImage: "పంపండి…",
+    btnCopyImage: "చిత్రం కాపీ చేయండి",
+    btnDownloadImage: "డౌన్‌లోడ్",
+    btnWhatsAppText: "బదులుగా కొలతలను టెక్స్ట్‌గా పంపండి",
+    btnSendWhatsApp: "WhatsAppలో పంపండి",
+    btnShareCards: "కార్డ్‌లు పంపండి",
+    btnShareOther: "వేరే యాప్‌కు పంపండి",
+    placardTitleMulti: "కొలతల కార్డ్‌లు",
+    placardChooseGarments: "పంపాల్సిన దుస్తులు",
+    placardCountLabel: "· {n} కార్డ్‌లు",
+    placardNeedOne: "పైన కనీసం ఒక దుస్తు ఎంచుకోండి.",
+    placardCopyOneOnly: "కాపీ ఒకసారి ఒక కార్డ్‌కే పనిచేస్తుంది. ఎక్కువ కార్డ్‌లకు పంపండి లేదా డౌన్‌లోడ్ ఉపయోగించండి.",
+    placardHintShareMulti: "{n} కార్డ్‌లను చిత్రాలుగా పంపుతుంది: WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
+    placardHintDownloadMulti: "{n} కార్డ్‌లను సేవ్ చేసి WhatsApp Web తెరుస్తుంది: చాట్‌లో జత చేయండి (📎).",
+    placardSharedMulti: "{n} కార్డ్‌లు పంపబడ్డాయి.",
+    placardDownloadedMulti: "{n} కార్డ్‌లు సేవ్ అయ్యాయి. ఒక్కటే వస్తే, అడ్రస్ బార్‌లోని డౌన్‌లోడ్ గుర్తును నొక్కి, ఎక్కువ డౌన్‌లోడ్‌లకు “ఎల్లప్పుడూ అనుమతించు” ఎంచుకోండి.",
+    placardHintShare: "ఈ కార్డ్‌ను చిత్రంగా పంపుతుంది: WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
+    placardHintCopy: "ఈ కార్డ్‌ను కాపీ చేసి WhatsApp Web తెరుస్తుంది: చాట్ తెరిచి పేస్ట్ చేయండి (Ctrl+V).",
+    placardHintDownload: "ఈ కార్డ్‌ను చిత్రంగా సేవ్ చేస్తుంది: డౌన్‌లోడ్స్ నుండి WhatsAppలో జత చేయండి.",
+    placardCopiedWeb: "కార్డ్ కాపీ అయ్యింది. WhatsApp Webలో చాట్ తెరిచి పేస్ట్ చేయండి (Ctrl+V).",
+    placardCopied: "కార్డ్ కాపీ అయ్యింది — WhatsApp చాట్‌లో పేస్ట్ చేయండి.",
+    placardCopyFailed: "ఇక్కడ చిత్రం కాపీ చేయలేము. డౌన్‌లోడ్ చేసి WhatsAppలో జత చేయండి.",
+    placardDownloaded: "కార్డ్ సేవ్ అయ్యింది. డౌన్‌లోడ్స్ నుండి WhatsAppలో జత చేయండి.",
+    placardShared: "కార్డ్ పంపబడింది.",
+    placardUpdated: "కొలిచిన / మార్చిన సమయం",
+    placardCreated: "కార్డ్ తయారైన సమయం",
+    placardClient: "కస్టమర్",
     btnAddFamilyShort: "+ చేర్చండి",
     familyChooserTitle: "{name} కోసం కుటుంబ సభ్యుడిని చేర్చండి",
     familyChoiceNewTitle: "కొత్త వ్యక్తి",
@@ -4863,6 +4925,9 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
         ${rec.notes ? `<div class="record-notes"><span>${escapeHtml(t("recordNotesLabel"))}</span>${escapeHtml(rec.notes)}</div>` : ""}
         <div class="modal-actions" style="margin-top:18px;">
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
+          ${entries.length ? `<button type="button" class="icon-btn placard-open-btn" onclick="openPlacard('${rec.id}', ${isCustom}, ${fromProfileId ? `'${fromProfileId}'` : "null"})">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+            ${escapeHtml(t("btnShareCard"))}</button>` : ""}
           <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
                   onclick="editGarmentFromView('${rec.id}', ${isCustom}, ${fromProfileId ? `'${fromProfileId}'` : "null"})">${escapeHtml(t("editRecord"))}</button>
         </div>
@@ -5021,6 +5086,9 @@ async function renderClientDetail(customerId) {
     <section class="detail-section">
       <div class="detail-section-head">
         <h4>${escapeHtml(t("garmentsHeading"))}</h4>
+        ${measurements.length ? `<button type="button" class="section-share-btn" onclick="openClientPlacards('${cust.id}')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+          ${escapeHtml(t("btnShareCards"))}</button>` : ""}
       </div>
       ${measurementsHtml}
       <div class="garment-add-block">

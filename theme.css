@@ -1569,3 +1569,116 @@ button.sub-card .sub-card-summary { pointer-events: none; }
 .client-notes-add:active { transform: scale(0.96); }
 .client-notes-add:focus-visible, .client-notes-edit:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
 .client-notes-input { width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; font: inherit; line-height: 1.5; }
+
+/* =====================================================================
+   MEASUREMENT CARD (placard) — preview and send options
+   ===================================================================== */
+.placard-open-btn { display: inline-flex; align-items: center; gap: 7px; }
+.placard-preview {
+  display: grid; place-items: center;
+  padding: 14px; border-radius: 16px;
+  background: rgba(39, 39, 41, 0.05);
+  border: 1px solid var(--border);
+}
+.placard-preview img {
+  display: block; width: 100%; max-width: 420px; max-height: 56vh; object-fit: contain;
+  border-radius: 12px; background: #fff;
+  box-shadow: 0 2px 6px rgba(39, 39, 41, 0.08), 0 18px 40px -18px rgba(39, 39, 41, 0.45);
+}
+.placard-preview img:not([src]) { min-height: 260px; }
+.placard-option { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.9rem; font-weight: 600; color: var(--ink); cursor: pointer; }
+.placard-option input { width: 18px; height: 18px; accent-color: var(--burgundy, #7c233d); }
+.placard-status { min-height: 1.4em; margin-top: 8px; font-size: 0.86rem; font-weight: 600; color: #1f7a45; }
+.placard-status.is-error { color: #b42318; }
+.placard-actions { flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.placard-wa-btn { border-color: rgba(37, 211, 102, 0.45); color: #128c4a; }
+@media (hover: hover) { .placard-wa-btn:hover { border-color: #25d366; color: #0b6b37; box-shadow: 0 8px 18px -10px rgba(37, 211, 102, 0.6); } }
+@media (max-width: 520px) {
+  .placard-actions > * { flex: 1 1 calc(50% - 8px); }
+  .placard-actions .btn-couture { flex-basis: 100%; order: -1; }
+}
+/* Main action sends the card picture to WhatsApp; text is a quiet secondary link */
+.placard-send-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 22px; font-size: 0.9rem;
+  background: linear-gradient(155deg, #2fd16e 0%, #128c4a 100%);
+  box-shadow: 0 10px 22px -8px rgba(18, 140, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.placard-send-btn:hover { background: #0f7a40; box-shadow: 0 14px 28px -8px rgba(18, 140, 74, 0.6); }
+.placard-hint { margin-top: 12px; font-size: 0.82rem; color: var(--muted); line-height: 1.5; text-align: right; }
+.placard-text-link {
+  display: inline; margin-left: 4px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-weight: 700; color: var(--burgundy, #7c233d); text-decoration: underline; text-underline-offset: 2px;
+}
+.placard-text-link:hover { color: var(--burgundy-hover, #5e182d); }
+.placard-preview img { border-radius: 18px; }
+@media (max-width: 520px) {
+  .placard-actions .placard-send-btn { flex-basis: 100%; order: -1; justify-content: center; }
+  .placard-hint { text-align: left; }
+}
+
+/* Measurement cards: several garments at once */
+.section-share-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(124, 35, 61, 0.25); background: rgba(255, 255, 255, 0.7);
+  font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--burgundy, #7c233d); cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+}
+@media (hover: hover) { .section-share-btn:hover { background: #fff; border-color: rgba(124, 35, 61, 0.5); transform: translateY(-1px); } }
+.section-share-btn:active { transform: scale(0.96); }
+.placard-pick { margin-bottom: 14px; }
+.placard-pick-label { display: block; margin-bottom: 8px; font-size: 0.86rem; font-weight: 700; color: var(--ink); }
+.placard-count { color: var(--burgundy, #7c233d); }
+.placard-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Preview: one card centred; several cards side by side, swipeable */
+.placard-preview { min-height: 200px; }
+.placard-preview.is-multi {
+  display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+  justify-content: flex-start; align-items: flex-start; padding: 14px;
+}
+.placard-item { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.placard-preview.is-multi .placard-item { flex: 0 0 auto; width: min(300px, 72vw); scroll-snap-align: center; }
+.placard-preview.is-multi .placard-item img { max-height: 48vh; }
+.placard-item figcaption { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.placard-preview:not(.is-multi) .placard-item figcaption { display: none; }
+.placard-empty { color: var(--muted); font-size: 0.9rem; padding: 40px 0; text-align: center; }
+.placard-share-icon { width: 44px; height: 44px; padding: 0 !important; display: inline-grid; place-items: center; border-radius: 50%; color: var(--burgundy, #7c233d); }
+.placard-actions button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none; }
+@media (max-width: 520px) {
+  .placard-actions .placard-share-icon { flex: 0 0 44px; }
+}
+
+/* Every WhatsApp button is WhatsApp green (share-link pop-up included), same as the card's */
+.btn-couture.share-wa-btn,
+.btn-couture.placard-send-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(155deg, #2fd16e 0%, #128c4a 100%);
+  color: #fff;
+  box-shadow: 0 10px 22px -8px rgba(18, 140, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.btn-couture.share-wa-btn:hover:not(:disabled),
+.btn-couture.placard-send-btn:hover:not(:disabled) {
+  background: #0f7a40;
+  box-shadow: 0 14px 28px -8px rgba(18, 140, 74, 0.6);
+}
+.btn-couture.share-wa-btn:disabled { background: linear-gradient(155deg, #9fdcb8 0%, #7fbf9c 100%); box-shadow: none; }
+
+/* Client's measurement page: download a copy of what they sent */
+.intake-download { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 18px 0 4px; }
+.intake-download-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; font-size: 0.9rem; color: var(--burgundy, #7c233d); }
+.intake-download-status { min-height: 1.2em; font-size: 0.82rem; font-weight: 600; color: #1f7a45; }
+
+/* Client page: download icon on each garment */
+.intake-sum-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.intake-sum-head .intake-sum-title { margin: 0; }
+.intake-sum-dl {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%;
+  display: inline-grid; place-items: center;
+  border: 1px solid rgba(124, 35, 61, 0.25); background: #fff; color: var(--burgundy, #7c233d); cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+}
+@media (hover: hover) { .intake-sum-dl:hover { background: #fbf4f5; border-color: rgba(124, 35, 61, 0.5); transform: translateY(-1px); } }
+.intake-sum-dl:active { transform: scale(0.94); }
+.intake-sum-dl:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+.intake-sum-dl.is-done { border-color: rgba(31, 122, 69, 0.45); color: #1f7a45; background: #eef8f1; }
