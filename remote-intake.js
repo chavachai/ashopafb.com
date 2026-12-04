@@ -1135,16 +1135,17 @@
     // make the app show the older measurements.
     let existing = null;
     if (typeof findLatestMeasurementForType === "function") {
-      existing = await findLatestMeasurementForType(sub.customer_id, garmentType);
+      existing = await findLatestMeasurementForType(sub.customer_id, garmentType, { includeDeleted: true });
     }
     const recordId = existing ? existing.id : (crypto.randomUUID ? crypto.randomUUID() : "meas_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
     // Keep any previously recorded values the client left blank in the remote form.
-    const mergedValues = existing && typeof mergeMeasurementValues === "function"
+    const revived = Boolean(existing?.deletedAt); // garment was in the trash: start fresh
+    const mergedValues = existing && !revived && typeof mergeMeasurementValues === "function"
       ? mergeMeasurementValues(existing.values, values)
       : values;
 
     // The client's fit note goes into this garment's notes, dated, under any existing notes.
-    let notes = existing?.notes || "";
+    let notes = revived ? "" : (existing?.notes || "");
     const clientNote = String(sub.client_notes || "").trim();
     if (clientNote) {
       const day = new Date(sub.submitted_at || now).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -1164,6 +1165,7 @@ ${line}` : line;
       notes,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
+      deletedAt: null,
       syncStatus: "pending"
     };
 
@@ -1326,9 +1328,10 @@ ${line}` : line;
           })
           .join("");
 
-        const topBar = pane.querySelector(".detail-top-bar");
-        if (topBar && topBar.parentNode) {
-          topBar.insertAdjacentElement("afterend", inboxWrap);
+        // Below the client card and its family members (both sit at the top of the page).
+        const anchor = pane.querySelector(".linked-members-section") || pane.querySelector(".detail-top-bar");
+        if (anchor && anchor.parentNode) {
+          anchor.insertAdjacentElement("afterend", inboxWrap);
         }
       }
       // Opened from the notification bell: expand that request and bring it into view.

@@ -173,7 +173,7 @@ const I18N = {
     lblLinkCustomer: "Link to an existing client",
     noneOption: "— None —",
     lblRelation: "This client is their…",
-    phRelation: "e.g., Daughter, Mother, Sister, Spouse",
+    phRelation: "e.g., Mother",
     lblCopyFamilyContact: "Copy last name, phone, address and PIN code from this relative",
     missingRelationError: "Relationship (how this client is related to the linked client)",
     linkedMembersTitle: "Family members",
@@ -266,6 +266,9 @@ const I18N = {
     measuredCount: "{n} of {total} measured",
     measuredCountCustom: "{n} measurements",
     statGarmentsLabel: "garment records",
+    statGarmentOne: "Garment",
+    statGarmentMany: "Garments",
+    statUpdated: "Details updated",
     noGarmentsYet: "No garments yet",
     clientProfileBadge: "Client profile",
     viewFullProfile: "View full profile",
@@ -294,18 +297,29 @@ const I18N = {
     btnDownloadImage: "Download",
     btnWhatsAppText: "Send the measurements as text instead",
     btnSendWhatsApp: "Send on WhatsApp",
+    btnSendCards: "Send…",
     btnShareCards: "Share cards",
+    btnTrashGarment: "Delete",
+    phPickClient: "Search name, nickname or phone",
+    pickClientPrompt: "Choose a client…",
+    pickNoMatch: "No client matches that search.",
+    pickClientRequired: "Choose the client to link first.",
+    trashGarmentTitle: "Delete {garment} measurements?",
+    trashGarmentBody: "They'll be removed from {name}'s profile on every device. You can undo right after deleting.",
+    trashedToast: "{garment} measurements deleted.",
+    btnUndo: "Undo",
+    restoredToast: "{garment} measurements restored.",
     btnShareOther: "Share to another app",
     placardTitleMulti: "Measurement cards",
     placardChooseGarments: "Garments to send",
     placardCountLabel: "· {n} cards",
     placardNeedOne: "Choose at least one garment above.",
     placardCopyOneOnly: "Copy works for one card at a time. Use Send or Download for several.",
-    placardHintShareMulti: "Sends {n} cards as pictures: choose WhatsApp, then the worker or group.",
+    placardHintShareMulti: "Sends {n} cards: choose WhatsApp in the menu, then the worker or group.",
     placardHintDownloadMulti: "Saves {n} cards and opens WhatsApp Web: attach them in the chat (📎).",
     placardSharedMulti: "{n} cards shared.",
     placardDownloadedMulti: "{n} cards saved. If only one appears, click the download icon in the address bar and choose “Always allow” for multiple downloads.",
-    placardHintShare: "Sends this card as a picture: choose WhatsApp, then the worker or group.",
+    placardHintShare: "Choose WhatsApp in the menu, then the worker or group.",
     placardHintCopy: "Copies this card and opens WhatsApp Web: open the chat and paste (Ctrl+V).",
     placardHintDownload: "Saves this card as a picture: attach it in WhatsApp from your downloads.",
     placardCopiedWeb: "Card copied. In WhatsApp Web, open the chat and paste it (Ctrl+V).",
@@ -529,7 +543,7 @@ const I18N = {
     lblLinkCustomer: "ఇప్పటికే ఉన్న కస్టమర్‌తో లింక్ చేయండి",
     noneOption: "— ఏదీ లేదు —",
     lblRelation: "బంధుత్వం (ఈ కస్టమర్ వారికి ఏమవుతారు)",
-    phRelation: "ఉదా: కూతురు, తల్లి, సోదరి, భార్య",
+    phRelation: "ఉదా., అమ్మ",
     lblCopyFamilyContact: "బంధువు ఇంటి పేరు, ఫోన్, చిరునామా & పిన్ కాపీ చేయండి",
     missingRelationError: "బంధుత్వం (లింక్ చేసిన కస్టమర్‌తో సంబంధం నమోదు చేయండి)",
     linkedMembersTitle: "లింక్ అయిన కుటుంబ సభ్యులు & బంధువులు",
@@ -622,6 +636,9 @@ const I18N = {
     measuredCount: "{total}లో {n} కొలతలు",
     measuredCountCustom: "{n} కొలతలు",
     statGarmentsLabel: "దుస్తుల రికార్డులు",
+    statGarmentOne: "దుస్తు",
+    statGarmentMany: "దుస్తులు",
+    statUpdated: "వివరాలు మార్చినది",
     noGarmentsYet: "ఇంకా దుస్తుల కొలతలు లేవు",
     clientProfileBadge: "కస్టమర్ ప్రొఫైల్",
     viewFullProfile: "పూర్తి ప్రొఫైల్ చూడండి",
@@ -650,18 +667,29 @@ const I18N = {
     btnDownloadImage: "డౌన్‌లోడ్",
     btnWhatsAppText: "బదులుగా కొలతలను టెక్స్ట్‌గా పంపండి",
     btnSendWhatsApp: "WhatsAppలో పంపండి",
+    btnSendCards: "పంపండి…",
     btnShareCards: "కార్డ్‌లు పంపండి",
+    btnTrashGarment: "తొలగించండి",
+    phPickClient: "పేరు, ముద్దుపేరు లేదా ఫోన్ వెతకండి",
+    pickClientPrompt: "కస్టమర్‌ను ఎంచుకోండి…",
+    pickNoMatch: "ఆ వెతుకుకు ఏ కస్టమర్ సరిపోలలేదు.",
+    pickClientRequired: "ముందుగా లింక్ చేయాల్సిన కస్టమర్‌ను ఎంచుకోండి.",
+    trashGarmentTitle: "{garment} కొలతలు తొలగించాలా?",
+    trashGarmentBody: "{name} ప్రొఫైల్ నుండి అన్ని పరికరాల్లో తొలగించబడతాయి. తొలగించిన వెంటనే రద్దు చేయవచ్చు.",
+    trashedToast: "{garment} కొలతలు తొలగించబడ్డాయి.",
+    btnUndo: "రద్దు చేయండి",
+    restoredToast: "{garment} కొలతలు తిరిగి వచ్చాయి.",
     btnShareOther: "వేరే యాప్‌కు పంపండి",
     placardTitleMulti: "కొలతల కార్డ్‌లు",
     placardChooseGarments: "పంపాల్సిన దుస్తులు",
     placardCountLabel: "· {n} కార్డ్‌లు",
     placardNeedOne: "పైన కనీసం ఒక దుస్తు ఎంచుకోండి.",
     placardCopyOneOnly: "కాపీ ఒకసారి ఒక కార్డ్‌కే పనిచేస్తుంది. ఎక్కువ కార్డ్‌లకు పంపండి లేదా డౌన్‌లోడ్ ఉపయోగించండి.",
-    placardHintShareMulti: "{n} కార్డ్‌లను చిత్రాలుగా పంపుతుంది: WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
+    placardHintShareMulti: "{n} కార్డ్‌లు పంపుతుంది: మెనూలో WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
     placardHintDownloadMulti: "{n} కార్డ్‌లను సేవ్ చేసి WhatsApp Web తెరుస్తుంది: చాట్‌లో జత చేయండి (📎).",
     placardSharedMulti: "{n} కార్డ్‌లు పంపబడ్డాయి.",
     placardDownloadedMulti: "{n} కార్డ్‌లు సేవ్ అయ్యాయి. ఒక్కటే వస్తే, అడ్రస్ బార్‌లోని డౌన్‌లోడ్ గుర్తును నొక్కి, ఎక్కువ డౌన్‌లోడ్‌లకు “ఎల్లప్పుడూ అనుమతించు” ఎంచుకోండి.",
-    placardHintShare: "ఈ కార్డ్‌ను చిత్రంగా పంపుతుంది: WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
+    placardHintShare: "మెనూలో WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
     placardHintCopy: "ఈ కార్డ్‌ను కాపీ చేసి WhatsApp Web తెరుస్తుంది: చాట్ తెరిచి పేస్ట్ చేయండి (Ctrl+V).",
     placardHintDownload: "ఈ కార్డ్‌ను చిత్రంగా సేవ్ చేస్తుంది: డౌన్‌లోడ్స్ నుండి WhatsAppలో జత చేయండి.",
     placardCopiedWeb: "కార్డ్ కాపీ అయ్యింది. WhatsApp Webలో చాట్ తెరిచి పేస్ట్ చేయండి (Ctrl+V).",
@@ -2129,9 +2157,19 @@ async function setStaffAccess(userId, status) {
 // Stay signed in across reloads: reopen the app for the signed-in user when the cloud
 // session is still valid and they chose "Keep me signed in" (or just reloaded this tab).
 const ACTIVE_TAB_SESSION_KEY = "fitfolio_active_tab_session";
+// Set the moment someone signs out (before any network call), cleared on the next sign-in.
+// While set, a reload never signs the app back in, even if "Keep me signed in" was ticked or
+// the cloud sign-out hadn't finished yet. (The remembered email still pre-fills the form.)
+const SIGNED_OUT_KEY = "fitfolio_signed_out";
 async function tryRestoreSignedInSession() {
   if (passwordRecoveryActive || /type=recovery/.test(window.location.hash)) return;
   const session = await getCloudSession();
+  if (localStorage.getItem(SIGNED_OUT_KEY)) {
+    // Signed out on purpose. If the page was reloaded before the cloud sign-out finished,
+    // finish it now (on this device only; no network needed).
+    if (session && supabaseClient) supabaseClient.auth.signOut({ scope: "local" }).catch(() => {});
+    return;
+  }
   const remembered = !!localStorage.getItem(REMEMBERED_DEVICE_KEY);
   const sameTab = sessionStorage.getItem(ACTIVE_TAB_SESSION_KEY);
   const email = normalizeIdentifier(session?.user?.email || sameTab || "");
@@ -2204,6 +2242,7 @@ async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
   }
 
   sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, userRecord.email);
+  localStorage.removeItem(SIGNED_OUT_KEY);
   renderHeaderProfile();
   await switchView("hubView", { replaceHistory: true });
   triggerImmediateSync();
@@ -2212,6 +2251,7 @@ async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
 function lockPortal() {
   const wasSignedIn = !!activeUser;
   sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
+  if (wasSignedIn) localStorage.setItem(SIGNED_OUT_KEY, new Date().toISOString());
   activeUser = null;
   // Signing out also ends the cloud session. Any unsent changes stay safely on this
   // device and upload at the next sign-in.
@@ -2312,17 +2352,19 @@ async function getActiveCustomers() {
 
 // When duplicates exist for the same client + garment (e.g. created on two devices before
 // syncing), always use the most recently updated one.
-async function findLatestMeasurementForType(customerId, garmentType) {
+// includeDeleted: also consider a garment record that was moved to the trash (used when saving
+// the same garment again, so the old record is reused and revived instead of duplicated).
+async function findLatestMeasurementForType(customerId, garmentType, { includeDeleted = false } = {}) {
   const recs = await db.measurements
     .where("customerId").equals(customerId)
-    .filter(m => m.garmentType === garmentType)
+    .filter(m => m.garmentType === garmentType && (includeDeleted || !m.deletedAt))
     .toArray();
   if (!recs.length) return undefined;
   return recs.reduce((best, m) => (tsValue(m.updatedAt || m.createdAt) > tsValue(best.updatedAt || best.createdAt) ? m : best));
 }
 
 async function getAllRecordsForCustomer(customerId) {
-  const standardRaw = await db.measurements.where("customerId").equals(customerId).toArray();
+  const standardRaw = (await db.measurements.where("customerId").equals(customerId).toArray()).filter(m => !m.deletedAt);
   const latestByGarment = new Map();
   for (const rec of standardRaw) {
     const prev = latestByGarment.get(rec.garmentType);
@@ -2331,7 +2373,7 @@ async function getAllRecordsForCustomer(customerId) {
     }
   }
   const standard = [...latestByGarment.values()];
-  const custom = await db.customMeasurements.where("customerId").equals(customerId).toArray();
+  const custom = (await db.customMeasurements.where("customerId").equals(customerId).toArray()).filter(m => !m.deletedAt);
   const normalizedStandard = standard.map(rec => ({
     ...rec,
     values: parseMeasurementMap(rec.values)
@@ -2360,8 +2402,8 @@ async function getAllRecordsForCustomer(customerId) {
 async function refreshHubStats() {
   const customers = await getActiveCustomers();
   const activeIds = new Set(customers.map(c => c.id));
-  const allMeasurements = await db.measurements.toArray();
-  const allCustom = await db.customMeasurements.toArray();
+  const allMeasurements = (await db.measurements.toArray()).filter(m => !m.deletedAt);
+  const allCustom = (await db.customMeasurements.toArray()).filter(m => !m.deletedAt);
   const activeCount =
     allMeasurements.filter(m => activeIds.has(m.customerId)).length +
     allCustom.filter(cm => activeIds.has(cm.customerId)).length;
@@ -2472,8 +2514,17 @@ async function populateLinkCustomerDropdown(excludeCustomerId = null, preselectC
     options.map(c => {
       const pref = c.preferredName ? ` (${c.preferredName})` : "";
       const selected = preselectCustomerId && c.id === preselectCustomerId ? "selected" : "";
-      return `<option value="${escapeHtml(c.id)}" ${selected}>${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}${escapeHtml(pref)} — ${escapeHtml(c.phone)}</option>`;
+      return `<option value="${escapeHtml(c.id)}" ${selected} ${clientOptionData(c)}>${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}${escapeHtml(pref)} — ${escapeHtml(c.phone)}</option>`;
     }).join("");
+  // Searchable picker instead of the plain dropdown (client-picker.js); relation chips below.
+  if (typeof enhanceClientSelect === "function") enhanceClientSelect(selectEl);
+  if (typeof addRelationChips === "function") addRelationChips(document.getElementById("linkRelationType"));
+}
+
+// data-* for the searchable client picker rows
+function clientOptionData(c) {
+  const name = `${c.firstName || ""} ${c.lastName || ""}`.trim();
+  return `data-name="${escapeHtml(name)}" data-phone="${escapeHtml(c.phone || "")}" data-nick="${escapeHtml(c.preferredName || "")}" data-initials="${escapeHtml(getClientInitials(c))}"`;
 }
 
 async function handleLinkCustomerSelectChange() {
@@ -2581,12 +2632,12 @@ async function openLinkExistingCustomerDialog(baseCustomerId) {
     return;
   }
 
-  const optionsHtml = candidates.map(c => {
+  const optionsHtml = `<option value="" selected></option>` + candidates.map(c => {
     const pref = c.preferredName ? ` (${c.preferredName})` : "";
-    return `<option value="${escapeHtml(c.id)}">${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}${escapeHtml(pref)} — ${escapeHtml(c.phone)}</option>`;
+    return `<option value="${escapeHtml(c.id)}" ${clientOptionData(c)}>${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}${escapeHtml(pref)} — ${escapeHtml(c.phone)}</option>`;
   }).join("");
 
-  const saved = await showDialog({
+  const dialogDone = showDialog({
     title: t("linkExistingDialogTitle"),
     bodyHtml: `
       <p>${escapeHtml(t("linkExistingDialogBody", { client: `${baseCust.firstName} ${baseCust.lastName}` }))}</p>
@@ -2596,7 +2647,7 @@ async function openLinkExistingCustomerDialog(baseCustomerId) {
       </div>
       <div class="floating-field" style="margin-top:14px;">
         <label for="modalLinkRelationInput">${escapeHtml(t("lblRelation"))}</label>
-        <input type="text" id="modalLinkRelationInput" list="relationSuggestions" class="lux-input" placeholder="${escapeHtml(t("phRelation"))}" />
+        <input type="text" id="modalLinkRelationInput" class="lux-input" placeholder="${escapeHtml(t("phRelation"))}" />
       </div>
     `,
     badgeType: "info",
@@ -2605,11 +2656,18 @@ async function openLinkExistingCustomerDialog(baseCustomerId) {
       { label: t("btnNoCancel"), value: "cancel", primary: false }
     ]
   });
+  // Searchable list (with a ✓ on the chosen client) and one-tap relations, inside the pop-up
+  enhanceClientSelect(document.getElementById("modalLinkCustomerSelect"), { inline: true });
+  addRelationChips(document.getElementById("modalLinkRelationInput"));
+  const saved = await dialogDone;
 
   if (saved !== "save") return;
   const targetId = document.getElementById("modalLinkCustomerSelect")?.value;
   const relText = (document.getElementById("modalLinkRelationInput")?.value || "").trim() || "Relative";
-  if (!targetId) return;
+  if (!targetId) {
+    await showDialog({ title: t("linkExistingDialogTitle"), bodyHtml: `<p>${escapeHtml(t("pickClientRequired"))}</p>`, badgeType: "warn" });
+    return openLinkExistingCustomerDialog(baseCustomerId);
+  }
 
   await upsertCustomerLink(baseCustomerId, targetId, relText);
   await updateQueueStatus();
@@ -3422,7 +3480,7 @@ async function openNewEntry(options = {}) {
 
 async function refreshGarmentCardBadges(customerId, currentEditingMeasurement = null) {
   const existingSheets = customerId
-    ? await db.measurements.where("customerId").equals(customerId).toArray()
+    ? (await db.measurements.where("customerId").equals(customerId).toArray()).filter(m => !m.deletedAt)
     : [];
 
   ["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops", "Custom"].forEach(type => {
@@ -3825,14 +3883,27 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     unit: chosenUnit,
     values,
     notes: readNotesField("popupGarmentNotes"),
-    emptyCount: emptyFields.length
+    emptyCount: emptyFields.length,
+    emptyConfirmed: true // checked (and accepted) in this pop-up: the final save won't ask again
   };
   document.getElementById("selectedGarment").value = garmentType;
   closeEditEntityModal();
+  if (await commitQuickAddIfDirect()) return;
   await refreshGarmentCardBadges(editingCustomerId, null);
   renderStagedFittingsSummary();
   scheduleFittingDraftSave();
 }
+
+// Adding one garment straight from a client's page (the "+ Garment" chips): the pop-up's Save
+// is the save. No second "Save measurements" step and no second "save anyway" question.
+async function commitQuickAddIfDirect() {
+  if (!fittingViewContext.forced || fittingViewContext.mode === "new" || !editingCustomerId) return false;
+  quickAddCommitting = true;
+  try { await handleSaveFitting({ preventDefault() {} }); }
+  finally { quickAddCommitting = false; }
+  return true;
+}
+let quickAddCommitting = false;
 
 async function savePopupCustomFitting(e) {
   e.preventDefault();
@@ -3938,10 +4009,12 @@ async function savePopupCustomFitting(e) {
     unit: currentUnit,
     values,
     notes: readNotesField("popupGarmentNotes"),
-    emptyCount: emptyFieldLabels.length + (hasNoValues ? 1 : 0)
+    emptyCount: emptyFieldLabels.length + (hasNoValues ? 1 : 0),
+    emptyConfirmed: true
   };
   document.getElementById("selectedGarment").value = "Custom";
   closeEditEntityModal();
+  if (await commitQuickAddIfDirect()) return;
   await refreshGarmentCardBadges(editingCustomerId, null);
   renderStagedFittingsSummary();
   scheduleFittingDraftSave();
@@ -4061,7 +4134,7 @@ async function resolveDuplicateBeforeSave(dup, { newName = "", allowFamilyLink =
 }
 
 async function promptRemainingMeasurementsDialog(customerId, clientDisplayName, savedGarmentType, stampText) {
-  const existingStandard = await db.measurements.where("customerId").equals(customerId).toArray();
+  const existingStandard = (await db.measurements.where("customerId").equals(customerId).toArray()).filter(m => !m.deletedAt);
   const savedTypes = new Set(existingStandard.map(m => m.garmentType));
 
   const standardOrder = ["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops"];
@@ -4112,6 +4185,7 @@ async function promptRemainingMeasurementsDialog(customerId, clientDisplayName, 
     await openNewEntry({ prefillCustomer: cust, forcedGarment: decision.garment });
   } else {
     await switchView("archiveView");
+    if (quickAddCommitting || fittingReturnsToClient()) openMobileClientDetail();
   }
 }
 
@@ -4269,6 +4343,7 @@ async function handleSaveFitting(e) {
     if (!clientOnlySaveRequested) emptyNotes.push(t("emptyNoGarmentStaged"));
   } else {
     for (const rec of stagedList) {
+      if (rec.emptyConfirmed) continue; // already asked (and accepted) in the garment pop-up
       if (rec.garmentType === "Custom") {
         const vals = rec.values || {};
         if (Object.keys(vals).length === 0) {
@@ -4381,7 +4456,8 @@ async function handleSaveFitting(e) {
           syncStatus: "pending"
         });
       } else {
-        const existingForType = await findLatestMeasurementForType(customerId, rec.garmentType);
+        const existingForType = await findLatestMeasurementForType(customerId, rec.garmentType, { includeDeleted: true });
+        const revived = Boolean(existingForType?.deletedAt); // re-adding a garment that was in the trash
         const targetRecordId = existingForType ? existingForType.id : crypto.randomUUID();
 
         await db.measurements.put({
@@ -4391,9 +4467,10 @@ async function handleSaveFitting(e) {
           recordKey: `${customerId}:${rec.garmentType}`,
           unit: rec.unit || currentUnit,
           values: rec.values || {},
-          notes: rec.notes !== undefined ? rec.notes : (existingForType?.notes || ""),
+          notes: rec.notes !== undefined ? rec.notes : (revived ? "" : (existingForType?.notes || "")),
           createdAt: existingForType?.createdAt || now,
           updatedAt: now,
+          deletedAt: null,
           syncStatus: "pending"
         });
       }
@@ -4562,7 +4639,7 @@ async function selectClientInArchive(customerId) {
 // On wide screens list and details sit side by side and none of this applies.
 // Opening adds a history entry, so the phone's back button/gesture returns to the list.
 function isPhoneLayout() {
-  return window.matchMedia("(max-width: 599px)").matches;
+  return window.matchMedia("(max-width: 719px)").matches;
 }
 let mobileDetailCustomerId = null;
 
@@ -4613,7 +4690,7 @@ function closeMobileClientDetail() {
 }
 
 // Rotating or resizing into the two-pane layout: drop the full-screen view.
-window.matchMedia("(max-width: 599px)").addEventListener("change", (e) => {
+window.matchMedia("(max-width: 719px)").addEventListener("change", (e) => {
   if (!e.matches) setMobileDetailOpen(false);
 });
 
@@ -4633,6 +4710,51 @@ function orderedMeasurementEntries(m) {
   });
   Object.entries(vals).forEach(([k, v]) => { if (!seen.has(k) && v !== "" && v !== null) out.push([k, v]); });
   return out;
+}
+
+// "n of total measured". Total = the garment's standard fields plus any extra fields that were
+// actually recorded (e.g. from a client's link form), so it can never read "7 of 5".
+function measuredCounts(m, entries = orderedMeasurementEntries(m)) {
+  const isCustom = Boolean(m.isCustomRecord || m.garmentType === "Custom");
+  if (isCustom) return { n: entries.length, total: entries.length, isCustom };
+  const template = GARMENT_TEMPLATES[m.garmentType] || [];
+  const extras = entries.filter(([k]) => !template.includes(k)).length;
+  return { n: entries.length, total: template.length + extras, isCustom };
+}
+const measuredCountText = (c) => c.isCustom ? t("measuredCountCustom", { n: c.n }) : t("measuredCount", { n: c.n, total: c.total });
+
+// Garment line icons (24×24, drawn with the text colour)
+const GARMENT_ICON_PATHS = {
+  Frock:   '<path d="M9.5 3h5l.8 3.4L13.6 8l5.4 12.5H5L10.4 8 8.7 6.4z"/><path d="M10.4 8h3.2"/>',
+  Blouse:  '<path d="M8.5 4 4 7l2 3.4 2.2-1.1V19h7.6V9.3l2.2 1.1L20 7l-4.5-3c-.8 1.4-2 2.1-3.5 2.1S9.3 5.4 8.5 4z"/>',
+  Dress:   '<path d="M8.5 3 5 6l2 3 1.5-1V21h7V8L17 9l2-3-3.5-3c-.8 1.3-2 2-3.5 2s-2.7-.7-3.5-2z"/><path d="M12 14v7"/>',
+  Pant:    '<path d="M7 3h10l1.2 18h-4.4L12 10.5 10.2 21H5.8z"/><path d="M7 6h10"/>',
+  Lehanga: '<path d="M8.5 4h7v3l5.5 13.5H3L8.5 7z"/><path d="M8.5 7h7M10.5 7 8.5 20.5M13.5 7l2 13.5M12 7v13.5"/>',
+  Tops:    '<path d="M8 5 4 7.6l1.8 3.2 2-1V16h8.4V9.8l2 1 1.8-3.2L16 5c-.9 1.2-2.3 1.9-4 1.9S8.9 6.2 8 5z"/>',
+  Custom:  '<path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l1.8 1.8M9.8 10.2l1.8 1.8M12.6 7.4l1.8 1.8"/>'
+};
+const garmentIconSvg = (type) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GARMENT_ICON_PATHS[type] || GARMENT_ICON_PATHS.Custom}</svg>`;
+const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg>';
+const EDIT_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+// Unit written out ("in" alone read like a LinkedIn badge)
+const unitWord = (u) => u === "cm"
+  ? (currentLang === "te" ? "సెంటీమీటర్లు" : "centimetres")
+  : (currentLang === "te" ? "అంగుళాలు" : "inches");
+
+// Date only, with year: "Dec 4, 2026" (the exact time is shown on hover)
+function formatDateOnly(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleDateString(currentLang === "te" ? "te-IN" : "en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+// Short date for compact tiles: "Dec 4, 12:38 AM"
+function formatShortDateTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString(currentLang === "te" ? "te-IN" : "en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 const CLIENT_ICON = {
@@ -4839,7 +4961,7 @@ async function openClientProfileView(customerId, fromProfileId = null) {
                   const n = orderedMeasurementEntries(m).length;
                   return `<button type="button" class="profile-view-garment" onclick="openGarmentView('${m.id}', ${isCustom}, '${cust.id}')">
                     <strong>${escapeHtml(title)}</strong>
-                    <span>${escapeHtml(isCustom ? t("measuredCountCustom", { n }) : t("measuredCount", { n, total: (GARMENT_TEMPLATES[m.garmentType] || []).length }))}</span>
+                    <span>${escapeHtml(measuredCountText(measuredCounts(m)))}</span>
                     <span>${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</span>
                   </button>`;
                 }).join("")}
@@ -4905,7 +5027,7 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
   const garmentLabel = isCustom ? (rec.title || garmentName("Custom")) : garmentName(rec.garmentType);
   const entries = orderedMeasurementEntries(m);
   const unit = rec.unit || "in";
-  const total = isCustom ? entries.length : (GARMENT_TEMPLATES[rec.garmentType] || []).length;
+  const counts = measuredCounts({ ...m, isCustomRecord: isCustom }, entries);
 
   openEditEntityModal({
     badgeText: garmentLabel,
@@ -4914,7 +5036,7 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
     bodyHtml: `
       <div class="garment-view">
         <div class="garment-card-meta tabular-nums" style="margin-bottom:12px;">
-          <span class="garment-pill">${escapeHtml(isCustom ? t("measuredCountCustom", { n: entries.length }) : t("measuredCount", { n: entries.length, total }))}</span>
+          <span class="garment-pill">${escapeHtml(measuredCountText(counts))}</span>
           <span class="garment-pill">${escapeHtml(unit)}</span>
         </div>
         ${entries.length === 0
@@ -4923,7 +5045,10 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
               ${entries.map(([k, v]) => `<div class="measure-row"><dt>${escapeHtml(fieldLabel(k))}</dt><dd class="tabular-nums">${escapeHtml(typeof v === "number" ? `${v} ${unit}` : String(v))}</dd></div>`).join("")}
             </dl>`}
         ${rec.notes ? `<div class="record-notes"><span>${escapeHtml(t("recordNotesLabel"))}</span>${escapeHtml(rec.notes)}</div>` : ""}
-        <div class="modal-actions" style="margin-top:18px;">
+        <div class="modal-actions garment-view-actions" style="margin-top:18px;">
+          <button type="button" class="garment-trash-btn" onclick="trashGarmentRecord('${rec.id}', ${isCustom})">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+            ${escapeHtml(t("btnTrashGarment"))}</button>
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
           ${entries.length ? `<button type="button" class="icon-btn placard-open-btn" onclick="openPlacard('${rec.id}', ${isCustom}, ${fromProfileId ? `'${fromProfileId}'` : "null"})">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
@@ -4934,6 +5059,61 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
       </div>`
   });
   if (fromProfileId) setEditModalBack(() => openClientProfileView(fromProfileId));
+}
+
+// Move one garment's measurements to the trash (recoverable: the record is only marked deleted,
+// syncs to every device, and the cloud keeps it). An Undo notice appears for a few seconds.
+async function trashGarmentRecord(recordId, isCustom) {
+  const table = isCustom ? db.customMeasurements : db.measurements;
+  const rec = await table.get(recordId);
+  if (!rec) return;
+  const cust = await db.customers.get(rec.customerId);
+  const name = cust ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim() : "";
+  const garment = isCustom ? (rec.title || garmentName("Custom")) : garmentName(rec.garmentType);
+  const ok = await showDialog({
+    title: t("trashGarmentTitle", { garment }),
+    bodyHtml: `<p>${escapeHtml(t("trashGarmentBody", { name }))}</p>`,
+    badgeType: "warn",
+    buttons: [
+      { label: t("btnTrashGarment"), value: true, primary: true },
+      { label: t("btnNoCancel"), value: false, primary: false }
+    ]
+  });
+  if (!ok) return;
+  const setDeleted = async (deletedAt) => {
+    const cur = await table.get(recordId);
+    if (!cur) return;
+    await table.put({ ...cur, deletedAt, updatedAt: new Date().toISOString(), syncStatus: "pending" });
+    await updateQueueStatus();
+    scheduleBackgroundSync(100);
+    if (document.getElementById("archiveView")?.classList.contains("active")) await renderClientDetail(rec.customerId);
+  };
+  closeEditEntityModal();
+  await setDeleted(new Date().toISOString());
+  showUndoToast(t("trashedToast", { garment }), async () => {
+    await setDeleted(null);
+    showUndoToast(t("restoredToast", { garment }));
+  });
+}
+
+// Small notice at the bottom of the screen, optionally with an Undo button.
+let undoToastTimer = null;
+function showUndoToast(message, onUndo = null, ms = 7000) {
+  let toast = document.getElementById("undoToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "undoToast";
+    toast.className = "undo-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<span>${escapeHtml(message)}</span>${onUndo ? `<button type="button" class="undo-toast-btn">${escapeHtml(t("btnUndo"))}</button>` : ""}`;
+  const hide = () => toast.classList.remove("show");
+  if (onUndo) toast.querySelector(".undo-toast-btn").addEventListener("click", () => { clearTimeout(undoToastTimer); hide(); onUndo(); }, { once: true });
+  requestAnimationFrame(() => toast.classList.add("show"));
+  clearTimeout(undoToastTimer);
+  undoToastTimer = setTimeout(hide, onUndo ? ms : 3000);
 }
 
 // Edit from the garment pop-up: Cancel comes back to the garment view (and from there to the profile).
@@ -4977,26 +5157,22 @@ async function renderClientDetail(customerId) {
               const relCust = item.customer;
               const relFullName = `${relCust.firstName} ${relCust.lastName}`;
               return `
-                <div class="linked-member-card is-clickable" role="button" tabindex="0"
+                <div class="linked-member-card fm-card is-clickable" role="button" tabindex="0"
                      aria-label="${escapeHtml(t("viewProfileAria", { name: relFullName }))}"
                      onclick="if (!event.target.closest('button')) openClientProfileView('${relCust.id}')"
                      onkeydown="activateOnKey(event, () => openClientProfileView('${relCust.id}'))">
-                  <div>
-                    <span class="linked-rel-pill">${escapeHtml(item.relation)}</span>
-                    <div style="font-weight:700; font-size:0.94rem; color:var(--burgundy);">
-                      ${escapeHtml(relFullName)}
-                    </div>
-                    ${relCust.preferredName ? `<div style="font-size:0.78rem; color:var(--muted);">${escapeHtml(relCust.preferredName)}</div>` : ""}
-                    <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;" class="tabular-nums">${escapeHtml(relCust.phone || "")}</div>
-                  </div>
-                  <button
-                    type="button"
-                    class="remove-row-btn"
-                    style="padding:6px 10px; font-size:0.76rem;"
-                    onclick="removeCustomerLink('${item.linkId}', '${cust.id}', '${escapeJsSingle(relFullName)}')"
-                  >
-                    ${escapeHtml(t("btnUnlink"))}
-                  </button>
+                  <span class="fm-avatar" aria-hidden="true">${relCust.photoUrl ? `<img src="${relCust.photoUrl}" alt="" />` : escapeHtml(getClientInitials(relCust))}</span>
+                  <span class="fm-text">
+                    <span class="fm-name">${escapeHtml(relFullName)}</span>
+                    <span class="fm-meta">
+                      <span class="fm-rel">${escapeHtml(item.relation)}</span>
+                      ${relCust.preferredName ? `<span class="fm-nick">${escapeHtml(relCust.preferredName)}</span>` : ""}
+                    </span>
+                    ${relCust.phone ? `<span class="fm-phone tabular-nums">${CLIENT_ICON.phone}${escapeHtml(relCust.phone)}</span>` : ""}
+                  </span>
+                  <button type="button" class="fm-unlink"
+                          title="${escapeHtml(t("btnUnlink"))}"
+                          onclick="removeCustomerLink('${item.linkId}', '${cust.id}', '${escapeJsSingle(relFullName)}')">${escapeHtml(t("btnUnlink"))}</button>
                 </div>
               `;
             }).join("")}
@@ -5009,35 +5185,41 @@ async function renderClientDetail(customerId) {
   const savedGarments = new Set(measurements.filter(m => !m.isCustomRecord && m.garmentType !== "Custom").map(m => m.garmentType));
   const lastUpdated = measurements.length ? measurements[0].updatedAt || measurements[0].createdAt : null;
 
-  // Saved garments as one compact row each (~56px), so even many garments stay a short,
-  // scannable list. Tapping a row opens the full measurements in the garment pop-up.
+  // Saved garments as tiles (2–3 per row): garment icon, name, unit, notes, how complete, when.
+  // Tapping a tile opens the measurements; the ✎ button opens them straight in edit mode.
   const measurementsHtml = measurements.length === 0
     ? `<div class="detail-empty">${escapeHtml(t("noFittingsForClient"))}</div>`
-    : `<div class="garment-list">${measurements.map(m => {
+    : `<div class="gtile-grid">${measurements.map(m => {
         const entries = orderedMeasurementEntries(m);
-        const unitLabel = m.unit || "in";
-        const isCustom = Boolean(m.isCustomRecord || m.garmentType === "Custom");
-        const headingText = isCustom
-          ? `${garmentName("Custom")}${m.customTitle ? ` — ${m.customTitle}` : ""}`
-          : garmentName(m.garmentType);
-        const total = isCustom ? entries.length : (GARMENT_TEMPLATES[m.garmentType] || []).length;
-        const countText = isCustom
-          ? t("measuredCountCustom", { n: entries.length })
-          : t("measuredCount", { n: entries.length, total });
-
+        const c = measuredCounts(m, entries);
+        const isCustom = c.isCustom;
+        const headingText = isCustom ? (m.customTitle || garmentName("Custom")) : garmentName(m.garmentType);
+        const pct = c.total ? Math.round((c.n / c.total) * 100) : 100;
+        const when = m.updatedAt || m.createdAt;
+        const open = `openGarmentView('${m.id}', ${isCustom})`;
         return `
-          <button type="button" class="garment-row"
-                  aria-label="${escapeHtml(t("viewingGarmentTitle", { garment: headingText, name: clientFullName }))}"
-                  onclick="openGarmentView('${m.id}', ${isCustom})">
-            <span class="garment-row-name">${escapeHtml(headingText)}</span>
-            <span class="garment-row-date tabular-nums">${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</span>
-            <span class="garment-row-meta tabular-nums">
-              <span class="garment-pill">${escapeHtml(countText)}</span>
-              <span class="garment-row-unit">${escapeHtml(unitLabel)}</span>
-              ${m.notes ? `<span class="garment-row-unit" title="${escapeHtml(t("recordNotesLabel"))}">· ✎ ${escapeHtml(t("recordNotesLabel"))}</span>` : ""}
+          <div class="gtile${pct >= 100 ? " is-complete" : ""}" role="button" tabindex="0"
+               aria-label="${escapeHtml(`${t("viewingGarmentTitle", { garment: headingText, name: clientFullName })} · ${measuredCountText(c)}`)}"
+               title="${escapeHtml(`${measuredCountText(c)} · ${formatDateTime(when)}`)}"
+               onclick="if (!event.target.closest('button')) ${open}"
+               onkeydown="activateOnKey(event, () => ${open})">
+            <span class="gtile-top">
+              <span class="gtile-icon" aria-hidden="true">${garmentIconSvg(isCustom ? "Custom" : m.garmentType)}</span>
+              <span class="gtile-ring" style="--p:${Math.min(100, pct)}" aria-hidden="true">
+                <span class="tabular-nums">${pct >= 100 ? "✓" : (isCustom ? c.n : `${c.n}/${c.total}`)}</span>
+              </span>
             </span>
-            <span class="garment-row-chev" aria-hidden="true">›</span>
-          </button>
+            <span class="gtile-name">${escapeHtml(headingText)}</span>
+            <span class="gtile-meta">
+              <span>${escapeHtml(unitWord(m.unit))}</span>
+              ${m.notes ? `<span class="gtile-notes">${NOTE_ICON}${escapeHtml(t("recordNotesLabel"))}</span>` : ""}
+            </span>
+            <span class="gtile-foot">
+              <span class="gtile-date tabular-nums">${escapeHtml(formatShortDateTime(when))}</span>
+              <button type="button" class="gtile-edit" aria-label="${escapeHtml(`${t("editRecord")}: ${headingText}`)}" title="${escapeHtml(t("editRecord"))}"
+                      onclick="event.stopPropagation(); startEditMeasurement('${m.id}', ${isCustom})">${EDIT_ICON}</button>
+            </span>
+          </div>
         `;
       }).join("")}</div>`;
 
@@ -5068,18 +5250,29 @@ async function renderClientDetail(customerId) {
                   aria-label="${escapeHtml(t("viewProfileAria", { name: clientFullName }))}">${escapeHtml(t("viewFullProfile"))} ›</button>
         </div>
       </div>
-      <div class="detail-hero-stats tabular-nums">
-        ${measurements.length
-          ? `<span><strong>${measurements.length}</strong> ${escapeHtml(t("statGarmentsLabel", { n: measurements.length }))}</span>`
-          : `<span>${escapeHtml(t("noGarmentsYet"))}</span>`}
-        ${lastUpdated ? `<span>${escapeHtml(t("statLastFitting"))}: ${escapeHtml(formatDateTime(lastUpdated))}</span>` : ""}
-        <span>${escapeHtml(t("profileLastEditedLabel"))}: ${escapeHtml(formatDateTime(cust.updatedAt))}</span>
+      <div class="detail-hero-stats hero-stats tabular-nums">
+        <div class="hero-stat">
+          <span class="hero-stat-value">${measurements.length}</span>
+          <span class="hero-stat-label">${escapeHtml(t(measurements.length === 1 ? "statGarmentOne" : "statGarmentMany"))}</span>
+        </div>
+        <div class="hero-stat" title="${escapeHtml(lastUpdated ? formatDateTime(lastUpdated) : "")}">
+          <span class="hero-stat-value is-date">${escapeHtml(lastUpdated ? formatDateOnly(lastUpdated) : "—")}</span>
+          <span class="hero-stat-label">${escapeHtml(t("statLastFitting"))}</span>
+        </div>
+        <div class="hero-stat" title="${escapeHtml(formatDateTime(cust.updatedAt))}">
+          <span class="hero-stat-value is-date">${escapeHtml(formatDateOnly(cust.updatedAt))}</span>
+          <span class="hero-stat-label">${escapeHtml(t("statUpdated"))}</span>
+        </div>
+      </div>
+      <div class="hero-danger-row">
         <button type="button" class="detail-delete-btn" onclick="event.stopPropagation(); deleteCustomer('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
       </div>
       <div class="detail-actions-row">
         <button type="button" class="icon-btn" onclick="startEditClientProfile('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
       </div>
     </div>
+
+    ${linkedMembersHtml}
 
     ${clientNotesCardHtml(cust)}
 
@@ -5099,8 +5292,6 @@ async function renderClientDetail(customerId) {
         </div>
       </div>
     </section>
-
-    ${linkedMembersHtml}
   `;
   // A newly picked client is shown from the top: if the page is scrolled past the top of
   // the details, bring it back just under the sticky header. A refresh of the same client keeps its place.
@@ -5829,22 +6020,33 @@ async function updateQueueStatus() {
   const pendingLinks = await db.customerLinks.where("syncStatus").equals("pending").count();
   const totalPending = pendingCustomers + pendingMeasurements + pendingCustom + pendingUsers + pendingLinks;
 
+  let state;
   if (!supabaseClient) {
     qEl.textContent = totalPending > 0 ? t("queued", { n: totalPending }) : t("localOnly");
-    return;
-  }
-  if (!navigator.onLine) {
+    state = totalPending > 0 ? "pending" : "ok";
+  } else if (!navigator.onLine) {
     qEl.textContent = totalPending > 0 ? `${t("offline")} · ${t("queued", { n: totalPending })}` : t("offline");
-    return;
-  }
-  if (isSyncing) {
+    state = "offline";
+  } else if (isSyncing) {
     qEl.textContent = t("syncing");
+    state = "syncing";
   } else if (lastSyncError) {
     qEl.textContent = t("syncError");
+    state = "error";
   } else if (totalPending > 0) {
     qEl.textContent = t("queued", { n: totalPending });
+    state = "pending";
   } else {
     qEl.textContent = t("synced");
+    state = "ok";
+  }
+  // The status dot carries the state on its own (tablets show only the dot); the words are
+  // in the tooltip and for screen readers.
+  const pill = qEl.closest(".sync-pill");
+  if (pill) {
+    pill.dataset.state = state;
+    const net = document.getElementById("netText")?.textContent || "";
+    pill.title = `${net} · ${qEl.textContent} — ${t("syncNow")}`;
   }
 }
 
@@ -5917,7 +6119,7 @@ async function applyCloudRows(table, cloudRows, mapRow, shouldKeepLocal) {
         const mapped = mapRow(row);
         // Skip identical records so we don't rewrite the whole database every 10 seconds.
         if (local && local.syncStatus === "synced" && (local.updatedAt || "") === (mapped.updatedAt || "") &&
-            (local.deletedAt || null) === (mapped.deletedAt || null)) {
+            (!("deletedAt" in mapped) || (local.deletedAt || null) === (mapped.deletedAt || null))) {
           return;
         }
         toPut.push(local ? { ...local, ...mapped } : mapped);
@@ -5980,6 +6182,7 @@ function mapCloudMeasurement(cm) {
     values: parseMeasurementMap(cm.values),
     // Only when the cloud has the column: otherwise keep whatever notes this device has.
     ...(cm.notes !== undefined ? { notes: cm.notes || "" } : {}),
+    ...(cm.deleted_at !== undefined ? { deletedAt: cm.deleted_at || null } : {}),
     createdAt: cm.created_at,
     updatedAt: cm.updated_at || cm.created_at,
     syncStatus: "synced"
@@ -5997,6 +6200,7 @@ function mapCloudCustomMeasurement(ccm) {
     unit: ccm.unit || "in",
     fields: resolvedMap,
     ...(ccm.notes !== undefined ? { notes: ccm.notes || "" } : {}),
+    ...(ccm.deleted_at !== undefined ? { deletedAt: ccm.deleted_at || null } : {}),
     createdAt: ccm.created_at,
     updatedAt: ccm.updated_at || ccm.created_at,
     syncStatus: "synced"
@@ -6025,6 +6229,7 @@ function measurementToCloud(m) {
     unit: m.unit || "in",
     values: parseMeasurementMap(m.values),
     notes: m.notes || "",
+    deleted_at: m.deletedAt || null,
     created_at: m.createdAt,
     updated_at: m.updatedAt || m.createdAt
   };
@@ -6051,15 +6256,20 @@ async function resolveMeasurementKeyConflict(localRec) {
   if (!cloudRow || cloudRow.id === localRec.id) return false;
 
   const localNewer = tsValue(localRec.updatedAt) >= tsValue(cloudRow.updated_at || cloudRow.created_at);
-  const mergedValues = localNewer
-    ? mergeMeasurementValues(cloudRow.values, localRec.values)
-    : mergeMeasurementValues(localRec.values, cloudRow.values);
+  // A garment re-added after being trashed elsewhere starts fresh (old values aren't merged back in).
+  const cloudTrashed = Boolean(cloudRow.deleted_at) && !localRec.deletedAt && localNewer;
+  const mergedValues = cloudTrashed
+    ? parseMeasurementMap(localRec.values)
+    : localNewer
+      ? mergeMeasurementValues(cloudRow.values, localRec.values)
+      : mergeMeasurementValues(localRec.values, cloudRow.values);
   const merged = {
     ...mapCloudMeasurement(cloudRow),
     unit: localNewer ? (localRec.unit || cloudRow.unit || "in") : (cloudRow.unit || "in"),
     values: mergedValues,
     createdAt: cloudRow.created_at || localRec.createdAt,
-    updatedAt: localNewer ? localRec.updatedAt : (cloudRow.updated_at || cloudRow.created_at)
+    updatedAt: localNewer ? localRec.updatedAt : (cloudRow.updated_at || cloudRow.created_at),
+    deletedAt: localNewer ? (localRec.deletedAt || null) : (cloudRow.deleted_at || null)
   };
 
   const { error: upErr } = await supabaseClient.from("measurements").upsert(measurementToCloud(merged));
@@ -6100,7 +6310,7 @@ async function requeueRecordsMissingFromCloud(table, cloudRows, label) {
 // Newer optional columns (notes, gender, birth_year) may not exist in the cloud yet if
 // their SQL file hasn't been run. Instead of failing to sync, drop just that field and
 // remember it for this session. Required fields are never dropped.
-const OPTIONAL_CLOUD_COLUMNS = new Set(["notes", "gender", "birth_year"]);
+const OPTIONAL_CLOUD_COLUMNS = new Set(["notes", "gender", "birth_year", "deleted_at"]);
 const cloudMissingColumns = {};
 function missingColumnFromError(error) {
   const m = /'([a-z_]+)' column|column "?([a-z_]+)"? (?:of relation|does not exist)/i.exec((error && error.message) || "");
@@ -6238,6 +6448,7 @@ async function syncNow(showAlertWhenDone = false) {
       unit: cm.unit || "in",
       fields: parseMeasurementMap(cm.fields || cm.values),
       notes: cm.notes || "",
+      deleted_at: cm.deletedAt || null,
       created_at: cm.createdAt,
       updated_at: cm.updatedAt || cm.createdAt
     }), "custom_measurements", failures);
@@ -6605,4 +6816,31 @@ if (navigator.storage && navigator.storage.persist) {
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
   }, { passive: true });
   update();
+})();
+
+
+// Client notes boxes size themselves to their text (or the placeholder, when empty), so no
+// inner scrollbar appears. They re-measure whenever their width changes (window resize,
+// rotation, the form opening) and only scroll once the text goes past the maximum height.
+(function autoGrowNotes() {
+  const MAX = 320;
+  const grow = (ta) => {
+    if (!ta.offsetParent) return; // hidden: measured when it becomes visible
+    const empty = !ta.value;
+    if (empty && ta.placeholder) ta.value = ta.placeholder; // measure the placeholder text
+    ta.style.height = "auto";
+    const h = ta.scrollHeight + 2;
+    if (empty) ta.value = "";
+    ta.style.height = Math.min(h, MAX) + "px";
+    ta.style.overflowY = h > MAX ? "auto" : "hidden";
+  };
+  const ro = typeof ResizeObserver === "function"
+    ? new ResizeObserver(entries => entries.forEach(en => { const ta = en.target; if (ta._lastW !== en.contentRect.width) { ta._lastW = en.contentRect.width; grow(ta); } }))
+    : null;
+  const attach = (ta) => { if (ta.dataset.grow) return; ta.dataset.grow = "1"; ro?.observe(ta); grow(ta); };
+  document.addEventListener("input", (e) => { if (e.target.matches?.(".client-notes-input")) grow(e.target); });
+  new MutationObserver(() => document.querySelectorAll(".client-notes-input").forEach(attach))
+    .observe(document.body, { childList: true, subtree: true });
+  document.querySelectorAll(".client-notes-input").forEach(attach);
+  window.addEventListener("resize", () => document.querySelectorAll(".client-notes-input").forEach(grow));
 })();

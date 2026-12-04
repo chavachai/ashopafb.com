@@ -292,6 +292,8 @@
   };
   const canShareAnyFiles = canShareFilesNow([new File([""], "x.png", { type: "image/png" })]);
   const canCopy = !!(window.isSecureContext && navigator.clipboard?.write && window.ClipboardItem);
+  const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
+  let useShareSheet = false;
 
   async function refreshPreview() {
     if (document.fonts?.ready) await document.fonts.ready; // the app's fonts on the card
@@ -307,11 +309,12 @@
     }
     // Buttons that depend on how many cards are selected
     const copyBtn = document.getElementById("placardCopyBtn");
-    if (copyBtn) { copyBtn.disabled = n !== 1; copyBtn.title = n > 1 ? t("placardCopyOneOnly") : ""; }
-    ["placardSendBtn", "placardShareBtn", "placardDownloadBtn"].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = n === 0; });
+    if (copyBtn) copyBtn.hidden = n !== 1; // copying works for one picture at a time
+    ["placardSendBtn", "placardDownloadBtn"].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = n === 0; });
     const hint = document.getElementById("placardHintText");
     if (hint) {
-      const key = canShareAnyFiles ? "placardHintShare" : (canCopy && n === 1) ? "placardHintCopy" : "placardHintDownload";
+      const key = useShareSheet ? "placardHintShare"
+        : (canCopy && n === 1) ? "placardHintCopy" : "placardHintDownload";
       hint.textContent = t(key + (n > 1 ? "Multi" : ""), { n });
     }
     const countEl = document.getElementById("placardCount");
@@ -331,7 +334,17 @@
     const files = cards.map(c => c.file);
     if (!canShareFilesNow(files)) return false;
     try {
-      await navigator.share({ files, title: cards.length > 1 ? t("placardTitleMulti") : t("placardTitle") });
+      // Caption that travels with the picture(s) into the chat, so a worker sees at a glance
+      // which client and garments the card is for (e.g. "Frock — Lakshmi Chava").
+      const garments = cards.map(c => c.d.garment).join(", ");
+      const who = showNameOn() && cards[0]?.d.clientName ? ` — ${cards[0].d.clientName}` : "";
+      const payload = { files, title: cards.length > 1 ? t("placardTitleMulti") : t("placardTitle"), text: `${garments}${who}` };
+      // A few apps refuse files together with text; retry with just the pictures.
+      try { await navigator.share(payload); }
+      catch (err) {
+        if (err?.name === "AbortError") throw err;
+        await navigator.share({ files, title: payload.title });
+      }
       setStatus(cards.length > 1 ? t("placardSharedMulti", { n: cards.length }) : t("placardShared"));
     } catch (err) {
       if (err?.name !== "AbortError") setStatus(err?.message || String(err), true);
@@ -349,6 +362,9 @@
     Object.assign(state, { customerId, cust, records: withValues, cache: new Map(), urls: [] });
     state.selected = new Set((preselect && preselect.length ? preselect : withValues.map(r => r.id)).filter(id => withValues.some(r => r.id === id)));
     const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+    // Phones/tablets: one "Send…" button = the share menu (the only way a web app can attach a
+    // picture; pick WhatsApp there). Computers: one "Send on WhatsApp" = WhatsApp Web.
+    useShareSheet = isTouch() && canShareAnyFiles;
     const shareIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
     const waIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
 
@@ -377,9 +393,10 @@
           <div class="modal-actions placard-actions">
             <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(onBack ? tx("← Back") : t("btnClose"))}</button>
             <button type="button" class="icon-btn" id="placardDownloadBtn">${escapeHtml(t("btnDownloadImage"))}</button>
-            ${canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
-            ${canShareAnyFiles ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}</button>` : ""}
-            <button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>
+            ${!useShareSheet && canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
+            ${useShareSheet
+              ? `<button type="button" class="btn-couture placard-send-btn is-share" id="placardSendBtn">${shareIcon} ${escapeHtml(t("btnSendCards"))}</button>`
+              : `<button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>`}
           </div>
           <p class="placard-hint"><span id="placardHintText"></span>
             <button type="button" class="placard-text-link" id="placardWaBtn">${escapeHtml(t("btnWhatsAppText"))}</button></p>
@@ -399,8 +416,10 @@
     document.getElementById("placardSendBtn")?.addEventListener("click", async () => {
       const cards = await selectedCards();
       if (!cards.length) return;
-      if (await shareFiles(cards)) return;                         // phones / tablets / Windows share
-      if (canCopy && cards.length === 1) {                         // computers: copy + WhatsApp Web
+      // Phones/tablets: the share menu with the pictures (tap WhatsApp there).
+      if (useShareSheet && await shareFiles(cards)) return;
+      // Computers: WhatsApp Web. One card is copied, ready to paste; several are saved to attach.
+      if (canCopy && cards.length === 1) {
         try {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": cards[0].blob })]);
           window.open("https://web.whatsapp.com/", "_blank", "noopener");
@@ -408,14 +427,9 @@
           return;
         } catch { /* fall through */ }
       }
-      downloadCards(cards);                                        // last resort: save, then attach
-      if (cards.length > 1) window.open("https://web.whatsapp.com/", "_blank", "noopener");
+      await window.saveImagesIndividually(cards.map(c => ({ name: c.file.name, blob: c.blob })));
+      window.open("https://web.whatsapp.com/", "_blank", "noopener");
       setStatus(cards.length > 1 ? t("placardDownloadedMulti", { n: cards.length }) : t("placardDownloaded"));
-    });
-    // Share icon: the device's share menu, for any app (email, Drive, Telegram...).
-    document.getElementById("placardShareBtn")?.addEventListener("click", async () => {
-      const cards = await selectedCards();
-      if (cards.length && !(await shareFiles(cards))) setStatus(t("placardCopyFailed"), true);
     });
     document.getElementById("placardCopyBtn")?.addEventListener("click", async () => {
       const cards = await selectedCards();
