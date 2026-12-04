@@ -748,7 +748,8 @@
   const COPY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   const CHECK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
-  window.openRemoteShareModal = function (customerId, customerName, customerPhone, initialGarment) {
+  // onShared: called once, the first time the link is actually copied or sent.
+  window.openRemoteShareModal = function (customerId, customerName, customerPhone, initialGarment, onShared) {
     const cleanName = customerName || "Client";
     const firstName = cleanName.split(" ")[0];
     const allGarments = Object.keys(REMOTE_GARMENT_FIELDS);
@@ -899,7 +900,14 @@
       debounce = setTimeout(() => { busy = busy.then(syncLink); }, 350);
     }));
 
-    const markShared = () => { shared = true; };
+    let reported = false;
+    const markShared = () => {
+      shared = true;
+      if (!reported && typeof onShared === "function") {
+        reported = true;
+        Promise.resolve(onShared()).catch(err => console.warn("[FitFolio share] onShared", err));
+      }
+    };
 
     copyBtn.addEventListener("click", async () => {
       try {
@@ -1086,17 +1094,32 @@ ${line}` : line;
       .in("id", rows.map(r => r.id));
   }
 
+  // The request stays open until the new link is really sent (copied, WhatsApp or share
+  // sheet). Closing the share pop-up without sending leaves it waiting for approval.
   window.sendCorrectionLink = async function (submissionId, customerId) {
     const { sb, rows } = await siblingsOf(submissionId);
-    await markHandled(sb, rows);
     const pane = document.getElementById("clientDetailPane");
     const name = pane?.querySelector("h3")?.textContent.trim() || "Client";
-    rows.forEach(r => pane?.querySelector(`[data-sub-card="${r.id}"] .corr-banner`)?.remove());
     const garments = [...new Set(rows.map(r => r.garment_type).filter(Boolean))];
-    openRemoteShareModal(customerId, name, "", garments);
+    openRemoteShareModal(customerId, name, "", garments, async () => {
+      await markHandled(sb, rows);
+      rows.forEach(r => pane?.querySelector(`[data-sub-card="${r.id}"] .corr-banner`)?.remove());
+    });
   };
 
   window.markCorrectionHandled = async function (submissionId, customerId) {
+    if (typeof showDialog === "function") {
+      const ok = await showDialog({
+        title: "Close this request without a new link?",
+        bodyHtml: "<p>The client asked for a new link. Closing the request removes it from this profile and no new link is sent.</p>",
+        badgeType: "warn",
+        buttons: [
+          { label: "Keep request", value: false, primary: false },
+          { label: "Close request", value: true, primary: true }
+        ]
+      });
+      if (!ok) return;
+    }
     const { sb, rows } = await siblingsOf(submissionId);
     await markHandled(sb, rows);
     if (typeof openArchive === "function") openArchive(customerId);
@@ -1154,15 +1177,15 @@ ${line}` : line;
             const wantsCorrection = sub.correction_requested_at && !sub.correction_handled_at;
             const when = (iso) => (typeof formatDateTime === "function" ? formatDateTime(iso) : new Date(iso).toLocaleString());
             const badge = isPending
-              ? `<span class="modal-badge warn" style="margin-bottom:6px;">Client submitted · Waiting for your review</span>`
-              : `<span class="modal-badge info" style="margin-bottom:6px;">${sub.status === "approved" ? "Approved" : "Dismissed"} · Client asked for a correction</span>`;
+              ? `<span class="modal-badge warn" style="margin-bottom:6px;">${wantsCorrection ? "Client asked for a new link · Waiting for your approval" : "Client submitted · Waiting for your review"}</span>`
+              : `<span class="modal-badge warn" style="margin-bottom:6px;">${sub.status === "approved" ? "Saved earlier" : "Dismissed earlier"} · Client asked for a new link · Waiting for your approval</span>`;
             const corrBanner = wantsCorrection ? `
               <div class="corr-banner">
-                <strong>Client says something is wrong</strong>
+                <strong>Client says something is wrong and asked for a new link</strong>
                 <span>“${escapeHtml(sub.correction_note || "")}” · ${escapeHtml(when(sub.correction_requested_at))}</span>
                 <div class="corr-banner-actions">
-                  <button type="button" class="icon-btn" onclick="markCorrectionHandled('${sub.id}', '${selectedId}')">Mark as handled</button>
-                  <button type="button" class="btn-couture" style="padding:9px 16px;font-size:0.84rem;" onclick="sendCorrectionLink('${sub.id}', '${selectedId}')">Send new link</button>
+                  <button type="button" class="icon-btn" onclick="markCorrectionHandled('${sub.id}', '${selectedId}')">Close without link</button>
+                  <button type="button" class="btn-couture" style="padding:9px 16px;font-size:0.84rem;" onclick="sendCorrectionLink('${sub.id}', '${selectedId}')">Approve &amp; send new link</button>
                 </div>
               </div>` : "";
             return `

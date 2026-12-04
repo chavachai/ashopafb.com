@@ -571,8 +571,6 @@ button[disabled] { opacity: 0.7; cursor: progress !important; }
 }
 .garment-chip span { color: var(--burgundy, #7c233d); font-weight: 800; }
 .garment-chip:hover { background: rgba(124, 35, 61, 0.05); border-style: solid; }
-.garment-chip.has-record { border-style: solid; border-color: rgba(124, 35, 61, 0.25); background: #f6e9ec; color: var(--burgundy, #7c233d); }
-.garment-chip.has-record:hover { background: #f0dde2; }
 
 /* Garment measurement cards */
 .garment-card.record-card {
@@ -597,7 +595,7 @@ button[disabled] { opacity: 0.7; cursor: progress !important; }
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  column-gap: 28px;
+  column-gap: 40px;
 }
 .measure-row {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
@@ -725,7 +723,7 @@ button.stat-card:focus-visible .stat-num::after { opacity: 0.6; }
 .profile-view-meta { margin-top: 18px; font-size: 0.8rem; color: var(--muted); }
 
 /* Garment pop-up: bigger text, easy to read across a cutting table */
-.measure-list.is-large { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.measure-list.is-large { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); column-gap: 56px; }
 .measure-list.is-large .measure-row { padding: 12px 0; }
 .measure-list.is-large dt { font-size: 0.98rem; }
 .measure-list.is-large dd { font-size: 1.15rem; }
@@ -741,3 +739,179 @@ button.stat-card:focus-visible .stat-num::after { opacity: 0.6; }
 button.detail-view-hint { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .detail-hero.is-clickable:hover .detail-view-hint { opacity: 1; text-decoration: underline; }
 button.detail-view-hint:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; border-radius: 4px; }
+
+
+/* ---------- Linked family members open their profile pop-up ---------- */
+.linked-member-card.is-clickable { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.linked-member-card.is-clickable:hover { border-color: rgba(124, 35, 61, 0.35); box-shadow: 0 10px 22px -16px rgba(124, 35, 61, 0.5); }
+.linked-member-card.is-clickable:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+.profile-view-relative {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 12px; border-radius: 12px;
+  border: 1px solid var(--border, #e3dfd9); background: #fffdfb;
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+}
+.profile-view-relative:hover { border-color: rgba(124, 35, 61, 0.35); background: #fbf4f5; }
+.profile-view-relative .linked-rel-pill { margin: 0; }
+.profile-view-relative-go { margin-left: auto; color: var(--burgundy, #7c233d); font-weight: 800; }
+
+/* ---------- Saved garments: one compact row each ---------- */
+.garment-list { display: flex; flex-direction: column; gap: 6px; }
+.garment-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "name date chev" "meta meta chev";
+  align-items: center; column-gap: 10px; row-gap: 4px;
+  width: 100%; min-width: 0;
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border, #e3dfd9);
+  background: var(--surface, #fffdfb);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.garment-row::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: linear-gradient(180deg, #a65864 0%, var(--burgundy, #7c233d) 100%);
+}
+.garment-row:hover { border-color: rgba(124, 35, 61, 0.35); background: #fbf4f5; }
+.garment-row:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+.garment-row-name { grid-area: name; font-weight: 800; font-size: 0.95rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.garment-row-date { grid-area: date; font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+.garment-row-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.72rem; }
+.garment-row-unit { color: var(--muted); font-weight: 600; }
+.garment-row-chev { grid-area: chev; font-size: 1.3rem; line-height: 1; color: var(--burgundy, #7c233d); opacity: 0.55; }
+.garment-row:hover .garment-row-chev { opacity: 1; }
+
+.garment-add-block { margin-top: 14px; }
+.garment-add-label { display: block; margin-bottom: 8px; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+
+/* ---------- Client records: the client list stays in view ----------
+   On two-pane screens the details pane grows with its content and the page
+   scrolls normally; the client list stays pinned under the header with its
+   own scroll, so it never slides away on a long profile or with 100 clients. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .archive-layout { align-items: start; }
+  .client-directory {
+    position: sticky;
+    top: calc(var(--site-header-h, 120px) + 16px);
+    max-height: calc(100dvh - var(--site-header-h, 120px) - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    /* Room inside the scroll box for the cards' glow and hover nudge, which it would
+       otherwise clip (the cut-off band under the selected client); the negative margin
+       keeps the cards lined up where they were. */
+    padding: 10px 14px 18px 10px;
+    /* Top: +20px instead of -10px, so the first client lines up with the client card
+       inside the details pane and its glow clears the filter chips. */
+    margin: 10px -14px -18px -10px;
+  }
+  .client-directory::-webkit-scrollbar { display: none; width: 0; }
+
+  /* No scrollbar: instead the list fades out at an edge when there are more clients
+     beyond it (classes set by trackDirectoryScrollFade in app.js). */
+  .client-directory.fade-bottom {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+  }
+  .client-directory.fade-top {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px);
+            mask-image: linear-gradient(to bottom, transparent, #000 56px);
+  }
+  .client-directory.fade-top.fade-bottom {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+            mask-image: linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+}
+
+/* Client list position marker: hidden at rest, shown while scrolling or hovering.
+   (The list is position: sticky on two-pane screens, which already anchors the marker;
+   don't set position: relative on it, or its sticky "top" turns into a downward shift.) */
+.dir-scroll-thumb {
+  position: absolute; top: 0; right: 3px;
+  width: 4px; border-radius: 999px;
+  background: var(--burgundy, #7c233d);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease;
+  display: none;
+}
+@media (min-width: 600px) and (min-height: 501px) {
+  .client-directory.can-scroll .dir-scroll-thumb { display: block; }
+  .client-directory.can-scroll:hover .dir-scroll-thumb { opacity: 0.25; }
+  .client-directory.can-scroll.is-scrolling .dir-scroll-thumb { opacity: 0.55; transition-duration: 0.1s; }
+}
+
+/* ---------- Phones: client details open full screen over the list ----------
+   (setMobileDetailOpen in app.js adds .detail-open; the back bar returns to the list.) */
+.detail-mobile-bar { display: none; }
+@media (max-width: 599px) {
+  /* The list is the whole page here: no small inner scroll box. */
+  #archiveView .client-directory { max-height: none; overflow: visible; padding-right: 0; }
+  #archiveView .detail-pane { display: none; }
+
+  #archiveView.detail-open .detail-pane {
+    display: block;
+    position: fixed; inset: 0; z-index: 90; /* above header (40) and bottom nav (45), below pop-ups (100) */
+    margin: 0; min-height: 0;
+    border: 0; border-radius: 0; box-shadow: none;
+    background: var(--surface-solid, #fcfaf8);
+    padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    animation: clientSheetIn 0.22s ease-out;
+  }
+  #archiveView.detail-open .detail-mobile-bar {
+    display: flex; align-items: center;
+    position: sticky; top: 0; z-index: 2;
+    margin: 0 -16px 14px;
+    padding: max(10px, env(safe-area-inset-top, 0px)) 10px 10px;
+    background: rgba(252, 250, 248, 0.94);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border, #e3dfd9);
+  }
+  .detail-mobile-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 6px 12px;
+    border: 0; border-radius: 999px; background: transparent;
+    font: inherit; font-size: 0.95rem; font-weight: 700;
+    color: var(--burgundy, #7c233d); cursor: pointer;
+  }
+  .detail-mobile-back span { font-size: 1.5rem; line-height: 1; margin-top: -2px; }
+  .detail-mobile-back:active { background: rgba(124, 35, 61, 0.08); }
+  .detail-mobile-back:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+
+  html.no-page-scroll, html.no-page-scroll body { overflow: hidden; }
+}
+@keyframes clientSheetIn {
+  from { transform: translateX(28px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #archiveView.detail-open .detail-pane { animation: none; }
+}
+
+/* The view entrance animation used fill-mode "forwards", which keeps an (identity) transform on
+   the view afterwards. Any transform turns the view into the containing block for position:fixed
+   children, so the phone's full-screen client details were trapped inside the card. "backwards"
+   looks identical but leaves nothing behind once the animation ends. */
+.view.active { animation-fill-mode: backwards; }
+
+/* Family "+ Add" chooser pop-up: two large options */
+.family-choice-list { display: grid; gap: 10px; margin-top: 4px; }
+.family-choice {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 14px 16px; border-radius: 14px;
+  border: 1px solid var(--border, #e3dfd9); background: #fffdfb;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.family-choice:hover { border-color: rgba(124, 35, 61, 0.35); background: #fbf4f5; }
+.family-choice:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+.family-choice-text { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.family-choice-text strong { font-size: 0.98rem; color: var(--ink); }
+.family-choice-text span { font-size: 0.84rem; color: var(--muted); line-height: 1.4; }
+.family-choice-chev { font-size: 1.4rem; line-height: 1; color: var(--burgundy, #7c233d); opacity: 0.6; }
+.family-choice:hover .family-choice-chev { opacity: 1; }

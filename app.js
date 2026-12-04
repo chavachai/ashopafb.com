@@ -271,10 +271,17 @@ const I18N = {
     clientSinceLabel: "Client since",
     btnClose: "Close",
     btnBackToProfile: "Back to profile",
+    btnOpenClient: "Open client",
     statLastFitting: "Last measured",
     garmentsHeading: "Garments",
-    garmentsHint: "✓ saved · + add new",
-    chipOpenSaved: "Open saved measurements",
+    addGarmentLabel: "Add garment",
+    backToClients: "Clients",
+    btnAddFamilyShort: "+ Add",
+    familyChooserTitle: "Add a family member for {name}",
+    familyChoiceNewTitle: "New person",
+    familyChoiceNewDesc: "Not saved yet. Add their details and link them.",
+    familyChoiceLinkTitle: "Existing client",
+    familyChoiceLinkDesc: "Already saved in your records. Pick them and set the relation.",
     chipAddNew: "Add measurements",
     garmentNotesPh: "e.g., padded, princess cut, keep 1 inch margin",
     recordNotesLabel: "Notes",
@@ -583,10 +590,17 @@ const I18N = {
     clientSinceLabel: "కస్టమర్ అయినప్పటి నుండి",
     btnClose: "మూసివేయండి",
     btnBackToProfile: "ప్రొఫైల్‌కు తిరిగి",
+    btnOpenClient: "క్లయింట్‌ను తెరవండి",
     statLastFitting: "చివరి కొలత",
     garmentsHeading: "దుస్తులు",
-    garmentsHint: "✓ సేవ్ అయ్యింది · + కొత్తది చేర్చండి",
-    chipOpenSaved: "సేవ్ చేసిన కొలతలు తెరవండి",
+    addGarmentLabel: "దుస్తులు చేర్చండి",
+    backToClients: "కస్టమర్లు",
+    btnAddFamilyShort: "+ చేర్చండి",
+    familyChooserTitle: "{name} కోసం కుటుంబ సభ్యుడిని చేర్చండి",
+    familyChoiceNewTitle: "కొత్త వ్యక్తి",
+    familyChoiceNewDesc: "ఇంకా సేవ్ చేయలేదు. వారి వివరాలు చేర్చి లింక్ చేయండి.",
+    familyChoiceLinkTitle: "ఉన్న కస్టమర్",
+    familyChoiceLinkDesc: "ఇప్పటికే మీ రికార్డుల్లో ఉన్నారు. ఎంచుకుని సంబంధం తెలపండి.",
     chipAddNew: "కొలతలు చేర్చండి",
     garmentNotesPh: "ఉదా: ప్యాడెడ్, ప్రిన్సెస్ కట్, 1 అంగుళం మార్జిన్ ఉంచండి",
     recordNotesLabel: "గమనికలు",
@@ -2152,6 +2166,8 @@ window.addEventListener("popstate", async (event) => {
   }
 
   await switchView(targetView, { fromPopstate: true });
+  // Phones: back from a client's full-screen details returns to the list (forward reopens it).
+  setMobileDetailOpen(Boolean(state && state.clientDetail));
 });
 
 async function switchView(viewId, options = {}) {
@@ -2162,6 +2178,7 @@ async function switchView(viewId, options = {}) {
   }
 
   closeProfileMenu();
+  if (!fromPopstate) setMobileDetailOpen(false);
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const target = document.getElementById(viewId);
   if (target) {
@@ -2302,6 +2319,7 @@ async function refreshHubStats() {
 async function jumpToCustomer(customerId) {
   activeCustomerId = customerId;
   await switchView("archiveView");
+  openMobileClientDetail(); // phones: go straight to that client's details
 }
 
 // ================= FAMILY / RELATIVE LINKING HELPERS =================
@@ -2424,6 +2442,41 @@ async function startAddFamilyMemberForClient(parentCustomerId) {
   const parentCust = await db.customers.get(parentCustomerId);
   if (!parentCust) return;
   await openNewEntry({ linkToCustomer: parentCust });
+}
+
+// One "+ Add" button for family: a pop-up asks whether the relative is a new person or a
+// client already saved, then hands over to the matching flow.
+async function openAddFamilyChooser(baseCustomerId) {
+  const baseCust = await db.customers.get(baseCustomerId);
+  if (!baseCust) return;
+  const name = `${baseCust.firstName || ""} ${baseCust.lastName || ""}`.trim();
+
+  // Nobody else to link to yet: skip the question and go straight to adding a new person.
+  const others = (await getActiveCustomers()).filter(c => c.id !== baseCustomerId);
+  if (others.length === 0) return startAddFamilyMemberForClient(baseCustomerId);
+
+  const option = (value, title, desc) => `
+    <button type="button" class="family-choice" onclick="closeDialog('${value}')">
+      <span class="family-choice-text">
+        <strong>${escapeHtml(title)}</strong>
+        <span>${escapeHtml(desc)}</span>
+      </span>
+      <span class="family-choice-chev" aria-hidden="true">›</span>
+    </button>`;
+
+  const choice = await showDialog({
+    title: t("familyChooserTitle", { name }),
+    badgeText: t("linkedMembersTitle"),
+    bodyHtml: `
+      <div class="family-choice-list">
+        ${option("new", t("familyChoiceNewTitle"), t("familyChoiceNewDesc"))}
+        ${option("link", t("familyChoiceLinkTitle"), t("familyChoiceLinkDesc"))}
+      </div>`,
+    buttons: [{ label: t("btnNoCancel"), value: false, primary: false }]
+  });
+
+  if (choice === "new") await startAddFamilyMemberForClient(baseCustomerId);
+  else if (choice === "link") await openLinkExistingCustomerDialog(baseCustomerId);
 }
 
 async function openLinkExistingCustomerDialog(baseCustomerId) {
@@ -4304,6 +4357,7 @@ async function openArchive(selectCustomerId = null) {
   }
   syncArchiveFilterChips();
   await switchView("archiveView");
+  if (selectCustomerId) openMobileClientDetail(); // phones: go straight to that client's details
 }
 
 // Used by the Home stat cards and navigation: open Client records with a filter.
@@ -4375,6 +4429,7 @@ async function renderArchiveDirectory() {
   const detailEl = document.getElementById("clientDetailPane");
 
   if (filtered.length === 0) {
+    if (mobileDetailCustomerId) closeMobileClientDetail();
     dirEl.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">${escapeHtml(t("noMatchingClients"))}</p>`;
     detailEl.innerHTML = `
       <h3 style="margin-bottom:8px;">${escapeHtml(t("noClientSelected"))}</h3>
@@ -4386,6 +4441,8 @@ async function renderArchiveDirectory() {
   if (!activeCustomerId || !filtered.some(c => c.id === activeCustomerId)) {
     activeCustomerId = filtered[0].id;
   }
+  // Phones: the client shown full screen is gone (deleted, or filtered out): back to the list.
+  if (mobileDetailCustomerId && mobileDetailCustomerId !== activeCustomerId) closeMobileClientDetail();
 
   dirEl.innerHTML = filtered.map(c => {
     const thumbHtml = c.photoUrl
@@ -4409,7 +4466,48 @@ async function renderArchiveDirectory() {
 async function selectClientInArchive(customerId) {
   activeCustomerId = customerId;
   await renderArchiveDirectory();
+  openMobileClientDetail();
 }
+
+// ---------- Phones: client details open as a full-screen view over the list ----------
+// On wide screens list and details sit side by side and none of this applies.
+// Opening adds a history entry, so the phone's back button/gesture returns to the list.
+function isPhoneLayout() {
+  return window.matchMedia("(max-width: 599px)").matches;
+}
+let mobileDetailCustomerId = null;
+
+function setMobileDetailOpen(open) {
+  const view = document.getElementById("archiveView");
+  if (!view) return;
+  const show = Boolean(open) && isPhoneLayout() && currentViewId === "archiveView";
+  view.classList.toggle("detail-open", show);
+  document.documentElement.classList.toggle("no-page-scroll", show);
+  mobileDetailCustomerId = show ? activeCustomerId : null;
+  if (show) {
+    const pane = document.getElementById("clientDetailPane");
+    pane.scrollTop = 0;
+    pane.querySelector(".detail-mobile-back")?.focus({ preventScroll: true });
+  }
+}
+
+function openMobileClientDetail() {
+  if (!isPhoneLayout() || currentViewId !== "archiveView" || !activeCustomerId) return;
+  setMobileDetailOpen(true);
+  if (!history.state?.clientDetail) {
+    history.pushState({ viewId: "archiveView", customerId: activeCustomerId, clientDetail: true }, "", "#archiveView");
+  }
+}
+
+function closeMobileClientDetail() {
+  if (history.state?.clientDetail) history.back(); // popstate closes it
+  else setMobileDetailOpen(false);
+}
+
+// Rotating or resizing into the two-pane layout: drop the full-screen view.
+window.matchMedia("(max-width: 599px)").addEventListener("change", (e) => {
+  if (!e.matches) setMobileDetailOpen(false);
+});
 
 // Measurements in the standard tailoring order for the garment (custom records keep theirs).
 function orderedMeasurementEntries(m) {
@@ -4459,7 +4557,8 @@ function activateOnKey(e, fn) {
 }
 
 // Pop-up: one client's full profile (read-only, with Edit).
-async function openClientProfileView(customerId) {
+// fromProfileId: opened from another client's profile (a linked relative) — Close goes back there.
+async function openClientProfileView(customerId, fromProfileId = null) {
   const cust = await db.customers.get(customerId);
   if (!cust || cust.deletedAt) return;
   const records = await getAllRecordsForCustomer(customerId);
@@ -4508,7 +4607,11 @@ async function openClientProfileView(customerId) {
         <section class="profile-view-section">
           <h4>${escapeHtml(t("linkedMembersTitle"))}</h4>
           <ul class="profile-view-family">
-            ${relatives.map(r => `<li><span class="linked-rel-pill">${escapeHtml(r.relation)}</span> ${escapeHtml(`${r.customer.firstName} ${r.customer.lastName}`)}</li>`).join("")}
+            ${relatives.map(r => `<li><button type="button" class="profile-view-relative" onclick="openClientProfileView('${r.customer.id}', '${cust.id}')">
+              <span class="linked-rel-pill">${escapeHtml(r.relation)}</span>
+              <span>${escapeHtml(`${r.customer.firstName || ""} ${r.customer.lastName || ""}`.trim())}</span>
+              <span class="profile-view-relative-go" aria-hidden="true">›</span>
+            </button></li>`).join("")}
           </ul>
         </section>` : ""}
 
@@ -4519,16 +4622,24 @@ async function openClientProfileView(customerId) {
 
         <div class="modal-actions profile-view-actions">
           <button type="button" class="detail-delete-btn" onclick="deleteClientFromProfileView('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
-          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
-          <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;" onclick="editClientFromProfileView('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
+          ${cust.id !== window.currentSelectedCustomerId ? `<button type="button" class="icon-btn" onclick="openClientFromProfileView('${cust.id}')">${escapeHtml(t("btnOpenClient"))}</button>` : ""}
+          <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;" onclick="editClientFromProfileView('${cust.id}', ${fromProfileId ? `'${fromProfileId}'` : "null"})">${escapeHtml(t("editProfile"))}</button>
         </div>
       </div>`
   });
+  if (fromProfileId) setEditModalBack(() => openClientProfileView(fromProfileId));
 }
 
-async function editClientFromProfileView(customerId) {
+// "Open client" from a relative's pop-up: close it and select that client in the list.
+async function openClientFromProfileView(customerId) {
+  closeEditEntityModal();
+  await jumpToCustomer(customerId);
+}
+
+async function editClientFromProfileView(customerId, fromProfileId = null) {
   await startEditClientProfile(customerId);
-  setEditModalBack(() => openClientProfileView(customerId));
+  setEditModalBack(() => openClientProfileView(customerId, fromProfileId));
 }
 
 // Delete from the profile pop-up: same confirmation as everywhere; close the pop-up if deleted.
@@ -4587,6 +4698,7 @@ async function editGarmentFromView(measurementId, isCustom, fromProfileId) {
 
 async function renderClientDetail(customerId) {
   const pane = document.getElementById("clientDetailPane");
+  const switchedClient = pane.dataset.customerId !== customerId;
   pane.dataset.customerId = customerId;
   window.currentSelectedCustomerId = customerId;
   const cust = await db.customers.get(customerId);
@@ -4608,14 +4720,9 @@ async function renderClientDetail(customerId) {
     <div class="linked-members-section">
       <div class="linked-members-head">
         <h4>${escapeHtml(t("linkedMembersTitle"))}</h4>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="icon-btn" style="padding:7px 13px; font-size:0.8rem;" onclick="startAddFamilyMemberForClient('${cust.id}')">
-            ${escapeHtml(t("btnAddRelative"))}
-          </button>
-          <button type="button" class="icon-btn" style="padding:7px 13px; font-size:0.8rem;" onclick="openLinkExistingCustomerDialog('${cust.id}')">
-            ${escapeHtml(t("btnLinkExistingRelative"))}
-          </button>
-        </div>
+        <button type="button" class="icon-btn" style="padding:7px 14px; font-size:0.82rem;" onclick="openAddFamilyChooser('${cust.id}')">
+          ${escapeHtml(t("btnAddFamilyShort"))}
+        </button>
       </div>
       ${linkedRelatives.length === 0
         ? `<p style="color:var(--muted); font-size:0.86rem;">${escapeHtml(t("noLinkedMembers"))}</p>`
@@ -4624,10 +4731,13 @@ async function renderClientDetail(customerId) {
               const relCust = item.customer;
               const relFullName = `${relCust.firstName} ${relCust.lastName}`;
               return `
-                <div class="linked-member-card">
+                <div class="linked-member-card is-clickable" role="button" tabindex="0"
+                     aria-label="${escapeHtml(t("viewProfileAria", { name: relFullName }))}"
+                     onclick="if (!event.target.closest('button')) openClientProfileView('${relCust.id}')"
+                     onkeydown="activateOnKey(event, () => openClientProfileView('${relCust.id}'))">
                   <div>
                     <span class="linked-rel-pill">${escapeHtml(item.relation)}</span>
-                    <div style="font-weight:700; font-size:0.94rem; cursor:pointer; color:var(--burgundy);" onclick="jumpToCustomer('${relCust.id}')">
+                    <div style="font-weight:700; font-size:0.94rem; color:var(--burgundy);">
                       ${escapeHtml(relFullName)}
                     </div>
                     ${relCust.preferredName ? `<div style="font-size:0.78rem; color:var(--muted);">${escapeHtml(relCust.preferredName)}</div>` : ""}
@@ -4653,9 +4763,11 @@ async function renderClientDetail(customerId) {
   const savedGarments = new Set(measurements.filter(m => !m.isCustomRecord && m.garmentType !== "Custom").map(m => m.garmentType));
   const lastUpdated = measurements.length ? measurements[0].updatedAt || measurements[0].createdAt : null;
 
+  // Saved garments as one compact row each (~56px), so even many garments stay a short,
+  // scannable list. Tapping a row opens the full measurements in the garment pop-up.
   const measurementsHtml = measurements.length === 0
     ? `<div class="detail-empty">${escapeHtml(t("noFittingsForClient"))}</div>`
-    : measurements.map(m => {
+    : `<div class="garment-list">${measurements.map(m => {
         const entries = orderedMeasurementEntries(m);
         const unitLabel = m.unit || "in";
         const isCustom = Boolean(m.isCustomRecord || m.garmentType === "Custom");
@@ -4668,45 +4780,32 @@ async function renderClientDetail(customerId) {
           : t("measuredCount", { n: entries.length, total });
 
         return `
-          <article class="record-card garment-card is-clickable" role="button" tabindex="0"
-                   aria-label="${escapeHtml(t("viewingGarmentTitle", { garment: headingText, name: clientFullName }))}"
-                   onclick="openGarmentView('${m.id}', ${isCustom})"
-                   onkeydown="activateOnKey(event, () => openGarmentView('${m.id}', ${isCustom}))">
-            <div class="garment-card-head">
-              <div>
-                <h4>${escapeHtml(headingText)}</h4>
-                <div class="garment-card-meta tabular-nums">
-                  <span class="garment-pill">${escapeHtml(countText)}</span>
-                  <span class="garment-pill">${escapeHtml(unitLabel)}</span>
-                  <span>${escapeHtml(t("lastEditedLabel"))}: ${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</span>
-                </div>
-              </div>
-              <button type="button" class="icon-btn garment-edit-btn" onclick="event.stopPropagation(); startEditMeasurement('${m.id}', ${isCustom})">
-                ${escapeHtml(t("editRecord"))}
-              </button>
-            </div>
-            ${entries.length === 0
-              ? `<p class="garment-empty">${escapeHtml(t("noMeasurementValues"))}</p>`
-              : `<dl class="measure-list">
-                  ${entries.map(([k, v]) => {
-                    const displayVal = typeof v === "number" ? `${v} ${unitLabel}` : `${v}`;
-                    return `<div class="measure-row"><dt>${escapeHtml(fieldLabel(k))}</dt><dd class="tabular-nums">${escapeHtml(displayVal)}</dd></div>`;
-                  }).join("")}
-                </dl>`}
-            ${m.notes ? `<div class="record-notes"><span>${escapeHtml(t("recordNotesLabel"))}</span>${escapeHtml(m.notes)}</div>` : ""}
-          </article>
+          <button type="button" class="garment-row"
+                  aria-label="${escapeHtml(t("viewingGarmentTitle", { garment: headingText, name: clientFullName }))}"
+                  onclick="openGarmentView('${m.id}', ${isCustom})">
+            <span class="garment-row-name">${escapeHtml(headingText)}</span>
+            <span class="garment-row-date tabular-nums">${escapeHtml(formatDateTime(m.updatedAt || m.createdAt))}</span>
+            <span class="garment-row-meta tabular-nums">
+              <span class="garment-pill">${escapeHtml(countText)}</span>
+              <span class="garment-row-unit">${escapeHtml(unitLabel)}</span>
+              ${m.notes ? `<span class="garment-row-unit" title="${escapeHtml(t("recordNotesLabel"))}">· ✎ ${escapeHtml(t("recordNotesLabel"))}</span>` : ""}
+            </span>
+            <span class="garment-row-chev" aria-hidden="true">›</span>
+          </button>
         `;
-      }).join("");
+      }).join("")}</div>`;
 
-  const garmentChip = (g) => {
-    const has = savedGarments.has(g);
-    return `<button type="button" class="garment-chip${has ? " has-record" : ""}" onclick="startQuickAddGarment('${cust.id}', '${g}')"
-              title="${escapeHtml(has ? t("chipOpenSaved") : t("chipAddNew"))}">
-              <span aria-hidden="true">${has ? "✓" : "+"}</span> ${escapeHtml(garmentName(g))}
-            </button>`;
-  };
+  // Quick-add chips only for garments this client doesn't have yet (saved ones are the rows above).
+  const garmentChip = (g) => `<button type="button" class="garment-chip" onclick="startQuickAddGarment('${cust.id}', '${g}')"
+              title="${escapeHtml(t("chipAddNew"))}"><span aria-hidden="true">+</span> ${escapeHtml(garmentName(g))}</button>`;
+  const unsavedGarments = ["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops"].filter(g => !savedGarments.has(g));
 
   pane.innerHTML = `
+    <div class="detail-mobile-bar">
+      <button type="button" class="detail-mobile-back" onclick="closeMobileClientDetail()">
+        <span aria-hidden="true">‹</span> ${escapeHtml(t("backToClients"))}
+      </button>
+    </div>
     <div class="detail-top-bar detail-hero is-clickable" onclick="handleClientHeroClick(event, '${cust.id}')">
       <div class="detail-hero-main">
         <div class="client-avatar-thumb lg">${detailLgThumb}</div>
@@ -4739,17 +4838,28 @@ async function renderClientDetail(customerId) {
     <section class="detail-section">
       <div class="detail-section-head">
         <h4>${escapeHtml(t("garmentsHeading"))}</h4>
-        <span class="detail-section-hint">${escapeHtml(t("garmentsHint"))}</span>
       </div>
-      <div class="quick-add-row">
-        ${["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops"].map(garmentChip).join("")}
-        <button type="button" class="garment-chip" onclick="startQuickAddGarment('${cust.id}', 'Custom')"><span aria-hidden="true">+</span> ${escapeHtml(garmentName("Custom"))}</button>
+      ${measurementsHtml}
+      <div class="garment-add-block">
+        <span class="garment-add-label">${escapeHtml(t("addGarmentLabel"))}</span>
+        <div class="quick-add-row">
+          ${unsavedGarments.map(garmentChip).join("")}
+          ${garmentChip("Custom")}
+        </div>
       </div>
     </section>
 
-    ${measurementsHtml}
     ${linkedMembersHtml}
   `;
+  // A newly picked client is shown from the top: if the page is scrolled past the top of
+  // the details, bring it back just under the sticky header. A refresh of the same client keeps its place.
+  if (switchedClient && isPhoneLayout()) {
+    pane.scrollTop = 0; // phones: the details are a full-screen view with their own scroll
+  } else if (switchedClient) {
+    const headerH = document.querySelector(".site-header")?.offsetHeight || 0;
+    const paneTop = pane.getBoundingClientRect().top;
+    if (paneTop < headerH) window.scrollTo({ top: window.scrollY + paneTop - headerH - 16, behavior: "smooth" });
+  }
 }
 
 // ================= FLOATING MODAL EDITING FOR CLIENT PROFILE & MEASUREMENTS =================
@@ -4781,10 +4891,17 @@ function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bo
   backdrop.classList.add("open");
 }
 
+// Set when cloud changes arrived while a pop-up was open, so the list is redrawn once it closes.
+let archiveRedrawPending = false;
+
 function closeEditEntityModal() {
   editModalBack = null;
   const backdrop = document.getElementById("editEntityModalBackdrop");
   backdrop.classList.remove("open");
+  if (archiveRedrawPending) {
+    archiveRedrawPending = false;
+    if (document.getElementById("archiveView")?.classList.contains("active")) renderArchiveDirectory();
+  }
   modalClientPhotoDataUrl = "";
   modalCloseTimer = setTimeout(() => {
     document.getElementById("editEntityModalBody").innerHTML = "";
@@ -4842,9 +4959,11 @@ async function startEditClientProfile(customerId) {
   const cust = await db.customers.get(customerId);
   if (!cust) return;
   modalClientPhotoDataUrl = cust.photoUrl || "";
-  const thumbHtml = modalClientPhotoDataUrl
-    ? `<img src="${modalClientPhotoDataUrl}" alt="" />`
-    : escapeHtml(getClientInitials(cust));
+  // The visible thumbnail holds both the photo and the initials, so choosing a new photo
+  // (or removing it) shows straight away — before Save.
+  const hasPhoto = Boolean(modalClientPhotoDataUrl);
+  const thumbHtml = `<img id="modalClientPhotoImg" alt="" ${hasPhoto ? `src="${modalClientPhotoDataUrl}"` : ""} style="display:${hasPhoto ? "block" : "none"};" />`
+    + `<span id="modalClientPhotoInitials" style="display:${hasPhoto ? "none" : "block"};">${escapeHtml(getClientInitials(cust))}</span>`;
 
   openEditEntityModal({
     badgeText: t("editProfile"),
@@ -4853,8 +4972,7 @@ async function startEditClientProfile(customerId) {
     bodyHtml: `
       <form id="modalEditProfileForm" onsubmit="saveModalClientProfile(event, '${cust.id}')">
         <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; padding:12px 14px; background:var(--bg-blush); border:1px solid var(--border); border-radius:14px;">
-          <div class="client-avatar-thumb lg" id="modalClientPhotoCard">${thumbHtml}</div>
-          <div style="display:none;"><img id="modalClientPhotoImg" /><span id="modalClientPhotoInitials"></span></div>
+          <div class="client-avatar-thumb lg${hasPhoto ? " has-photo" : ""}" id="modalClientPhotoCard">${thumbHtml}</div>
           <div>
             <div style="font-weight:700; font-size:0.9rem; margin-bottom:6px;">${escapeHtml(t("clientPhotoTitle"))}</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -5723,7 +5841,14 @@ function missingColumnFromError(error) {
 
 async function pushPendingTable(table, label, toCloud, cloudTable, failures, onConflict) {
   const pending = await table.where("syncStatus").equals("pending").toArray();
+  // Sample clients (sample-clients.js) live on this device only: never upload them or
+  // anything attached to them, even after they are edited.
+  const sampleIds = new Set(await db.customers.filter(c => c.isSample).primaryKeys());
   for (const rec of pending) {
+    if (rec.isSample || [rec.id, rec.customerId, rec.customerAId, rec.customerBId].some(id => id && sampleIds.has(id))) {
+      await table.put({ ...rec, syncStatus: "local-sample" });
+      continue;
+    }
     try {
       const payload = toCloud(rec);
       const missing = cloudMissingColumns[cloudTable] || (cloudMissingColumns[cloudTable] = new Set());
@@ -5924,8 +6049,10 @@ async function syncNow(showAlertWhenDone = false) {
       if (document.getElementById("hubView")?.classList.contains("active")) {
         await refreshHubStats();
       }
-      if (document.getElementById("archiveView")?.classList.contains("active") && !isEditModalOpen()) {
-        await renderArchiveDirectory();
+      if (document.getElementById("archiveView")?.classList.contains("active")) {
+        // Don't redraw under an open pop-up; redraw when it closes instead (closeEditEntityModal).
+        if (isEditModalOpen()) archiveRedrawPending = true;
+        else await renderArchiveDirectory();
       }
     }
     if (showAlertWhenDone) {
@@ -6098,4 +6225,66 @@ if (navigator.storage && navigator.storage.persist) {
   if (supabaseClient) {
     window._fitfolioSupabase = supabaseClient;
   }
+})();
+
+// Expose the sticky header's real height (it wraps to two rows on tablets) so the
+// Client records panes can fill exactly the space below it and scroll on their own.
+(function trackSiteHeaderHeight() {
+  const header = document.querySelector(".site-header");
+  if (!header) return;
+  const update = () => document.documentElement.style.setProperty("--site-header-h", `${header.offsetHeight}px`);
+  update();
+  if (typeof ResizeObserver === "function") new ResizeObserver(update).observe(header);
+  else window.addEventListener("resize", update);
+})();
+
+// Client list without a scrollbar:
+//  - at rest, the edge with more clients beyond it fades out, so it is obvious the list scrolls;
+//  - while scrolling (or hovering), a slim position marker appears on the right showing where
+//    you are in the list, and fades away again shortly after you stop.
+// Re-checked on scroll, resize and every redraw of the list (a redraw also re-adds the marker).
+(function trackDirectoryScrollFade() {
+  const list = document.getElementById("clientDirectory");
+  if (!list) return;
+  const INSET = 8;          // keep the marker clear of the list's top/bottom edge
+  const MIN_THUMB = 32;
+  let hideTimer = null;
+
+  const ensureThumb = () => {
+    let thumb = list.querySelector(":scope > .dir-scroll-thumb");
+    if (!thumb) {
+      thumb = document.createElement("div");
+      thumb.className = "dir-scroll-thumb";
+      thumb.setAttribute("aria-hidden", "true");
+      list.appendChild(thumb);
+    }
+    return thumb;
+  };
+
+  const update = () => {
+    const thumb = ensureThumb();
+    const { scrollTop, scrollHeight, clientHeight } = list;
+    const canScroll = scrollHeight > clientHeight + 2;
+    list.classList.toggle("can-scroll", canScroll);
+    list.classList.toggle("fade-top", canScroll && scrollTop > 2);
+    list.classList.toggle("fade-bottom", canScroll && scrollTop + clientHeight < scrollHeight - 2);
+    if (!canScroll) return;
+    const track = clientHeight - INSET * 2;
+    const size = Math.max(MIN_THUMB, track * (clientHeight / scrollHeight));
+    const progress = scrollTop / (scrollHeight - clientHeight);
+    // The marker sits inside the scrolling box, so offset it by scrollTop to keep it in view.
+    thumb.style.height = `${size}px`;
+    thumb.style.transform = `translateY(${scrollTop + INSET + progress * (track - size)}px)`;
+  };
+
+  list.addEventListener("scroll", () => {
+    update();
+    list.classList.add("is-scrolling");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => list.classList.remove("is-scrolling"), 900);
+  }, { passive: true });
+  if (typeof ResizeObserver === "function") new ResizeObserver(update).observe(list);
+  window.addEventListener("resize", update);
+  new MutationObserver(() => requestAnimationFrame(update)).observe(list, { childList: true });
+  update();
 })();
