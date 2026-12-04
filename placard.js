@@ -227,10 +227,491 @@
     setTimeout(() => URL.revokeObjectURL(url), 15000);
   };
 
+  // =====================================================================================
+  // DIAGRAM CARD — a fixed technical drawing for each garment (the boutique's own sketches),
+  // with every measurement's value written in its own fixed place. The drawing never changes
+  // with the numbers: tailors learn where each value sits. Sleeves get the shared sleeve
+  // drawing; front dot shape, collar and neck depths get small drawings underneath.
+  // Values with no place on the drawing are listed as tiles at the bottom.
+  // =====================================================================================
+  const TEMPLATE_OF = {
+    Blouse: "bodice", CropTop: "bodice",
+    Tops: "long", Dress: "long", Kurta: "long",
+    Frock: "frock", Pant: "pant", Pancha: "pant", Lehanga: "lehenga"
+  };
+  window.garmentHasDiagram = (type) => Boolean(TEMPLATE_OF[type]);
+
+  // 14.5 → "14½" (how tailors write it)
+  const frac = (v) => {
+    const n = typeof v === "number" ? v : Number(v);
+    if (v === "" || v === null || v === undefined || !Number.isFinite(n)) return String(v ?? "");
+    const whole = Math.floor(n), r = Math.round((n - whole) * 100) / 100;
+    const glyph = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[r];
+    if (r === 0) return String(whole);
+    return glyph ? `${whole || ""}${glyph}` : String(n);
+  };
+
+  // Short names printed on the drawing (the position carries the rest of the meaning)
+  const SHORT = {
+    en: {
+      "Full Length": "Full length", "Shoulder": "Shoulder", "Chest": "Chest", "Upper Chest": "Upper chest",
+      "Lower Chest Round": "Lower chest", "Waist": "Waist", "Waist Round": "Waist", "Hip": "Hip",
+      "Armhole": "Armhole", "Armhole Round": "Armhole", "Front Neck Depth": "Front neck", "Back Neck Depth": "Back neck",
+      "Collar Neck": "Collar neck", "Half Collar": "Half collar", "Full Collar": "Full collar",
+      "Front Dot Shape – 1": "Dot 1", "Front Dot Shape – 2": "Dot 2", "Slit Length": "Slit", "Gear Loose": "Gear loose",
+      "Yoke Length": "Yoke", "Full Frock Length": "Full", "3/4 Frock Length": "3/4", "Short Frock Length": "Short",
+      "Asymmetric Length (Frock)": "Asymmetric", "Lehenga Full Length": "Full", "Lehenga 3/4 Length": "3/4",
+      "Lehenga Short Length": "Short", "Asymmetric Length (Lehenga)": "Asymmetric", "Waist Belt Width": "Belt width",
+      "Salwar Pant Length": "Salwar", "Ankle Pant Length": "Ankle pant", "Churidar Pant Length": "Churidar",
+      "Pant Full Length": "Full length", "Thigh Round": "Thigh", "Knee Round": "Knee", "Ankle Round": "Ankle", "Feet Round": "Feet",
+      "Bicep Round": "Bicep", "Short Sleeve – Length": "Short", "Elbow Sleeve – Length": "Elbow", "3/4 Sleeve – Length": "3/4",
+      "Full Sleeve – Length": "Full", "Short Sleeve – Round": "Short round", "Elbow Sleeve – Round": "Elbow round",
+      "3/4 Sleeve – Round": "3/4 round", "Full Sleeve – Round": "Full round",
+      _collar: "COLLAR", _neck: "NECK DEPTH"
+    },
+    te: {
+      "Full Length": "పూర్తి పొడవు", "Shoulder": "భుజం", "Chest": "ఛాతీ", "Upper Chest": "పై ఛాతీ",
+      "Lower Chest Round": "కింది ఛాతీ", "Waist": "నడుము", "Waist Round": "నడుము", "Hip": "తుంటి",
+      "Armhole": "చంక", "Armhole Round": "చంక", "Front Neck Depth": "ముందు మెడ", "Back Neck Depth": "వెనుక మెడ",
+      "Collar Neck": "కాలర్ మెడ", "Half Collar": "హాఫ్ కాలర్", "Full Collar": "ఫుల్ కాలర్",
+      "Front Dot Shape – 1": "డాట్ 1", "Front Dot Shape – 2": "డాట్ 2", "Slit Length": "స్లిట్", "Gear Loose": "గేర్ లూజ్",
+      "Yoke Length": "యోక్", "Full Frock Length": "పూర్తి", "3/4 Frock Length": "3/4", "Short Frock Length": "పొట్టి",
+      "Asymmetric Length (Frock)": "అసిమెట్రిక్", "Lehenga Full Length": "పూర్తి", "Lehenga 3/4 Length": "3/4",
+      "Lehenga Short Length": "పొట్టి", "Asymmetric Length (Lehenga)": "అసిమెట్రిక్", "Waist Belt Width": "బెల్ట్ వెడల్పు",
+      "Salwar Pant Length": "సల్వార్", "Ankle Pant Length": "యాంకిల్ ప్యాంట్", "Churidar Pant Length": "చూడీదార్",
+      "Pant Full Length": "పూర్తి పొడవు", "Thigh Round": "తొడ", "Knee Round": "మోకాలు", "Ankle Round": "యాంకిల్", "Feet Round": "పాదం",
+      "Bicep Round": "బైసెప్", "Short Sleeve – Length": "పొట్టి", "Elbow Sleeve – Length": "మోచేయి", "3/4 Sleeve – Length": "3/4",
+      "Full Sleeve – Length": "పూర్తి", "Short Sleeve – Round": "పొట్టి చుట్టు", "Elbow Sleeve – Round": "మోచేయి చుట్టు",
+      "3/4 Sleeve – Round": "3/4 చుట్టు", "Full Sleeve – Round": "పూర్తి చుట్టు",
+      _collar: "కాలర్", _neck: "మెడ లోతు"
+    }
+  };
+  const shortLabel = (k) => (SHORT[currentLang] || SHORT.en)[k] || SHORT.en[k] || fieldLabel(k);
+
+  function drawDimLine(ctx, x1, y1, x2, y2) {
+    ctx.save();
+    ctx.strokeStyle = COLORS.burgundy; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const head = (x, y, ang) => {
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x - 13 * Math.cos(ang - 0.42), y - 13 * Math.sin(ang - 0.42));
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 13 * Math.cos(ang + 0.42), y - 13 * Math.sin(ang + 0.42));
+      ctx.stroke();
+    };
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    head(x2, y2, ang); head(x1, y1, ang + Math.PI);
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------------------------------
+  // Drawing kit: everything in a template is placed in its own coordinates (x across from
+  // the left of the area, y down from the template's top) and only the measurements that are
+  // on this garment's sheet are drawn. A value chip is a short name over the big number;
+  // a sheet field that wasn't measured shows "—" so the spot stays recognisable.
+  // ---------------------------------------------------------------------------------------
+  const CHIP_H = 60;
+  function makeKit(ctx, ox, oy, vals, fields, used) {
+    const X = (x) => ox + x, Y = (y) => oy + y;
+    const on = (f) => fields.has(f);
+    const pick = (...fs) => fs.find(on) || null;
+    const has = (f) => vals[f] !== undefined && vals[f] !== "" && vals[f] !== null;
+    const path = (pts, close) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); if (close) ctx.closePath(); };
+    const kit = {
+      X, Y, on, pick,
+      // Garment outline: build() makes the path in template coordinates via the helpers given
+      garment(build) {
+        ctx.save(); ctx.beginPath();
+        build({ M: (x, y) => ctx.moveTo(X(x), Y(y)), L: (x, y) => ctx.lineTo(X(x), Y(y)),
+          Q: (cx, cy, x, y) => ctx.quadraticCurveTo(X(cx), Y(cy), X(x), Y(y)), Z: () => ctx.closePath() });
+        ctx.fillStyle = "#f6ebee"; ctx.fill();
+        ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.restore();
+      },
+      // A thin construction line (seams, slits, hem layers)
+      seam(build, dashed = false, color = COLORS.ink, width = 2.5) {
+        ctx.save(); ctx.beginPath();
+        build({ M: (x, y) => ctx.moveTo(X(x), Y(y)), L: (x, y) => ctx.lineTo(X(x), Y(y)),
+          Q: (cx, cy, x, y) => ctx.quadraticCurveTo(X(cx), Y(cy), X(x), Y(y)) });
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.lineCap = "round";
+        if (dashed) ctx.setLineDash([8, 7]);
+        ctx.stroke(); ctx.restore();
+      },
+      // Dashed measuring line across the garment (rounds)
+      level(y, x1, x2) {
+        ctx.save(); ctx.strokeStyle = COLORS.burgundy; ctx.lineWidth = 2.5; ctx.setLineDash([10, 7]);
+        path([[x1, y], [x2, y]]); ctx.stroke(); ctx.restore();
+      },
+      arrow(x1, y1, x2, y2) { drawDimLine(ctx, X(x1), Y(y1), X(x2), Y(y2)); },
+      // Length bar with end ticks, like a tailor's "I"
+      bracket(x, y1, y2) {
+        ctx.save(); ctx.strokeStyle = COLORS.burgundy; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+        path([[x, y1], [x, y2]]); ctx.stroke();
+        path([[x - 9, y1], [x + 9, y1]]); ctx.stroke();
+        path([[x - 9, y2], [x + 9, y2]]); ctx.stroke();
+        ctx.restore();
+      },
+      // A round: a loop around the part
+      loop(cx, cy, rx, ry) {
+        ctx.save(); ctx.strokeStyle = COLORS.burgundy; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(X(cx), Y(cy), rx, ry, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      },
+      caption(text, x, y) {
+        ctx.save(); ctx.fillStyle = COLORS.muted; ctx.font = font(800, 21); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(text, X(x), Y(y)); ctx.restore();
+      },
+      // Value chip for field f at (x, y): align "left" = x is the chip's left edge, "right" =
+      // its right edge, "center" = its centre. anchor [ax, ay]: the spot a leader points to.
+      chip(f, x, y, align, anchor) {
+        if (!f || !on(f)) return;
+        used.add(f);
+        const measured = has(f);
+        const label = shortLabel(f), value = measured ? frac(vals[f]) : "—";
+        let lsize = 17;
+        ctx.font = font(700, lsize);
+        while (lsize > 13 && ctx.measureText(label).width > 150) { lsize -= 1; ctx.font = font(700, lsize); }
+        const lw = Math.min(150, ctx.measureText(label).width);
+        ctx.font = font(800, 30); const vw = ctx.measureText(value).width;
+        const w = Math.max(76, lw, vw) + 24, h = CHIP_H;
+        const cx = align === "left" ? X(x) + w / 2 : align === "right" ? X(x) - w / 2 : X(x), cy = Y(y);
+        if (anchor) {
+          const [ax, ay] = [X(anchor[0]), Y(anchor[1])];
+          const ex = align === "left" ? cx - w / 2 : align === "right" ? cx + w / 2 : cx;
+          const ey = align === "center" ? (ay > cy ? cy + h / 2 : cy - h / 2) : cy;
+          ctx.save(); ctx.strokeStyle = "rgba(124,35,61,0.55)"; ctx.lineWidth = 1.6; ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle = COLORS.burgundy; ctx.beginPath(); ctx.arc(ax, ay, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.shadowColor = "rgba(39,39,41,0.10)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+        ctx.fillStyle = "#fff"; roundRect(ctx, cx - w / 2, cy - h / 2, w, h, 12); ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = measured ? "rgba(124,35,61,0.30)" : "rgba(124,35,61,0.16)"; ctx.lineWidth = 1.5;
+        if (!measured) ctx.setLineDash([4, 4]);
+        roundRect(ctx, cx - w / 2, cy - h / 2, w, h, 12); ctx.stroke(); ctx.setLineDash([]);
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = COLORS.muted; ctx.font = font(700, lsize); ctx.fillText(fitText(ctx, label, 150), cx, cy - 15);
+        ctx.fillStyle = measured ? COLORS.burgundy : "#c4b8bb"; ctx.font = font(800, 30); ctx.fillText(value, cx, cy + 11);
+        ctx.restore();
+      }
+    };
+    return kit;
+  }
+
+  const CX = 436; // centre of the 872-wide drawing area
+
+  // ---- Blouse / crop top: fitted bodice (crop top sketch) ----
+  function tplBodice(k, type) {
+    const c = CX;
+    const side = (y) => y <= 225 ? 141 + (y - 205) * 0.45 : y <= 395 ? 150 - (y - 225) * (15 / 170) : 135 + (y - 395) * (7 / 45);
+    k.garment(({ M, L, Q, Z }) => {
+      M(c - 58, 110); L(c - 170, 135); Q(c - 128, 175, c - 150, 225); L(c - 135, 395); L(c - 142, 440);
+      Q(c, 452, c + 142, 440); L(c + 135, 395); L(c + 150, 225); Q(c + 128, 175, c + 170, 135); L(c + 58, 110);
+      L(c, 240); Z();
+    });
+    if (k.on("Back Neck Depth")) k.seam(({ M, Q }) => { M(c - 58, 110); Q(c - 70, 272, c, 272); Q(c + 70, 272, c + 58, 110); }, true, "rgba(39,39,41,0.45)", 2);
+    if (k.on("Shoulder")) { k.arrow(c - 170, 80, c + 170, 80); k.chip("Shoulder", c, 36, "center"); }
+    // Left: back neck, front neck, full length
+    k.chip("Front Neck Depth", c - 215, 150, "right", [c - 6, 232]);
+    k.chip("Back Neck Depth", c - 215, 218, "right", [c - 43, 246]);
+    if (k.on("Full Length")) { k.bracket(c - 192, 135, 440); k.chip("Full Length", c - 215, 360, "right", [c - 192, 360]); }
+    // Right: armhole, chest levels, waist; hip below the hem
+    const ar = k.pick("Armhole", "Armhole Round");
+    if (ar) {
+      k.seam(({ M, Q }) => { M(c + 170, 135); Q(c + 128, 175, c + 150, 225); }, false, COLORS.burgundy, 5);
+      k.chip(ar, c + 215, 150, "left", [c + 146, 178]);
+    }
+    [["Upper Chest", 215, 216], ["Chest", 275, 282], ["Lower Chest Round", 335, 348]].forEach(([f, y, cy]) => {
+      if (!k.on(f)) return; k.level(y, c - side(y) + 6, c + side(y) - 6); k.chip(f, c + 215, cy, "left", [c + side(y) - 4, y]);
+    });
+    const w = k.pick("Waist", "Waist Round");
+    if (w) { k.level(395, c - side(395) + 6, c + side(395) - 6); k.chip(w, c + 215, 414, "left", [c + side(395) - 4, 395]); }
+    if (k.on("Hip")) { k.level(478, c - 172, c + 172); k.chip("Hip", c + 215, 480, "left", [c + 172, 478]); }
+    return k.on("Hip") ? 520 : 470;
+  }
+
+  // ---- Tops / dress / kurta: long top with a side slit (tops sketch) ----
+  function tplLong(k, type) {
+    const c = CX;
+    const side = (y) => y <= 225 ? 141 + (y - 205) * 0.45 : y <= 400 ? 150 - (y - 225) * (12 / 175) : y <= 510 ? 138 + (y - 400) * (14 / 110) : 152 + (y - 510) * (28 / 330);
+    k.garment(({ M, L, Q, Z }) => {
+      M(c - 58, 110); L(c - 170, 135); Q(c - 128, 175, c - 150, 225); L(c - 138, 400); L(c - 152, 510); L(c - 180, 840);
+      L(c + 180, 840); L(c + 165, 560); L(c + 152, 510); L(c + 138, 400); L(c + 150, 225); Q(c + 128, 175, c + 170, 135); L(c + 58, 110);
+      if (type === "Kurta") { Q(c, 160, c - 58, 110); } else { L(c, 230); }
+      Z();
+    });
+    // side slit on the right
+    k.seam(({ M, L }) => { M(c + 165, 560); L(c + 148, 840); });
+    if (type === "Kurta") { // button placket
+      k.seam(({ M, L }) => { M(c - 11, 135); L(c - 11, 290); L(c + 11, 290); L(c + 11, 135); });
+      [175, 220, 265].forEach(y => k.loop(c, y, 3, 3));
+    }
+    if (k.on("Back Neck Depth")) k.seam(({ M, Q }) => { M(c - 58, 110); Q(c - 70, 272, c, 272); Q(c + 70, 272, c + 58, 110); }, true, "rgba(39,39,41,0.4)", 2);
+    if (k.on("Shoulder")) { k.arrow(c - 170, 80, c + 170, 80); k.chip("Shoulder", c, 36, "center"); }
+    // Left: armhole, upper chest, lower chest, full length
+    const ar = k.pick("Armhole", "Armhole Round");
+    if (ar) {
+      k.seam(({ M, Q }) => { M(c - 170, 135); Q(c - 128, 175, c - 150, 225); }, false, COLORS.burgundy, 5);
+      k.chip(ar, c - 225, 150, "right", [c - 146, 178]);
+    }
+    [["Upper Chest", 215, 220], ["Lower Chest Round", 335, 340]].forEach(([f, y, cy]) => {
+      if (!k.on(f)) return; k.level(y, c - side(y) + 6, c + side(y) - 6); k.chip(f, c - 225, cy, "right", [c - side(y) + 4, y]);
+    });
+    if (k.on("Full Length")) { k.bracket(c - 205, 135, 840); k.chip("Full Length", c - 225, 600, "right", [c - 205, 600]); }
+    // Right: chest, waist, hip, slit
+    if (k.on("Chest")) { k.level(275, c - side(275) + 6, c + side(275) - 6); k.chip("Chest", c + 215, 275, "left", [c + side(275) - 4, 275]); }
+    const w = k.pick("Waist", "Waist Round");
+    if (w) { k.level(400, c - side(400) + 6, c + side(400) - 6); k.chip(w, c + 215, 400, "left", [c + side(400) - 4, 400]); }
+    if (k.on("Hip")) { k.level(510, c - side(510) + 6, c + side(510) - 6); k.chip("Hip", c + 215, 505, "left", [c + side(510) - 4, 510]); }
+    if (k.on("Slit Length")) { k.bracket(c + 198, 560, 840); k.chip("Slit Length", c + 215, 700, "left", [c + 198, 700]); }
+    if (k.on("Gear Loose")) { k.arrow(c - 180, 872, c + 180, 872); k.chip("Gear Loose", c, 918, "center"); return 960; }
+    return 870;
+  }
+
+  // ---- Frock: fitted bodice, flared skirt with a high-low hem (frock sketch) ----
+  function tplFrock(k) {
+    const c = CX;
+    const side = (y) => y <= 225 ? 141 + (y - 205) * 0.45 : y <= 360 ? 150 - (y - 225) * (22 / 135) : y <= 450 ? 128 + (y - 360) * (22 / 90) : 150 + (y - 450) * (55 / 370);
+    k.garment(({ M, L, Q, Z }) => {
+      M(c - 58, 110); L(c - 165, 135); Q(c - 126, 175, c - 150, 225); L(c - 128, 360); L(c - 150, 450); L(c - 205, 820);
+      L(c + 205, 820); L(c + 150, 450); L(c + 128, 360); L(c + 150, 225); Q(c + 126, 175, c + 165, 135); L(c + 58, 110);
+      L(c, 225); Z();
+    });
+    k.seam(({ M, L }) => { M(c - 128, 360); L(c + 128, 360); });                                  // waist seam
+    k.seam(({ M, Q }) => { M(c - 203, 816); Q(c - 70, 790, c, 650); Q(c + 70, 790, c + 203, 816); }); // high-low front layer
+    // Left: armhole, yoke, chest, waist, hip
+    const ar = k.pick("Armhole", "Armhole Round");
+    if (ar) {
+      k.seam(({ M, Q }) => { M(c - 165, 135); Q(c - 126, 175, c - 150, 225); }, false, COLORS.burgundy, 5);
+      k.chip(ar, c - 200, 150, "right", [c - 144, 178]);
+    }
+    if (k.on("Yoke Length")) {
+      k.seam(({ M, L }) => { M(c - side(300) + 4, 300); L(c + side(300) - 4, 300); }, true, "rgba(39,39,41,0.55)", 2);
+      k.arrow(c - 92, 142, c - 92, 298); k.chip("Yoke Length", c - 200, 218, "right", [c - 92, 220]);
+    }
+    if (k.on("Chest")) { k.level(255, c - side(255) + 6, c + side(255) - 6); k.chip("Chest", c - 200, 286, "right", [c - side(255) + 4, 255]); }
+    const w = k.pick("Waist", "Waist Round");
+    if (w) { k.level(372, c - side(372) + 6, c + side(372) - 6); k.chip(w, c - 200, 362, "right", [c - side(372) + 4, 372]); }
+    if (k.on("Hip")) { k.level(450, c - side(450) + 6, c + side(450) - 6); k.chip("Hip", c - 200, 450, "right", [c - side(450) + 4, 450]); }
+    // Right: lengths from the shoulder, longest innermost (leaders never cross a bar)
+    if (k.on("Short Frock Length")) k.level(560, c - side(560) + 8, c + side(560) - 8);
+    if (k.on("3/4 Frock Length")) k.level(730, c - side(730) + 8, c + side(730) - 8);
+    [["Full Frock Length", 222, 820], ["3/4 Frock Length", 240, 730], ["Asymmetric Length (Frock)", 258, 650], ["Short Frock Length", 276, 560]]
+      .forEach(([f, x, y]) => { if (!k.on(f)) return; k.bracket(c + x, 135, y); k.chip(f, c + 292, y, "left", [c + x, y]); });
+    return 860;
+  }
+
+  // ---- Pant / pancha (pant sketch) ----
+  function tplPant(k, type) {
+    const c = CX;
+    const outer = (y) => y <= 200 ? 140 + (y - 110) * (20 / 90) : 160 - (y - 200) * (45 / 610);
+    const inner = (y) => 8 + (y - 330) * (16 / 480);
+    k.garment(({ M, L, Z }) => {
+      M(c - 140, 110); L(c + 140, 110); L(c + 160, 200); L(c + outer(810), 810); L(c + inner(810), 810); L(c, 322);
+      L(c - inner(810), 810); L(c - outer(810), 810); L(c - 160, 200); Z();
+    });
+    k.seam(({ M, L }) => { M(c - 141, 140); L(c + 141, 140); }); // waistband
+    const w = k.pick("Waist", "Waist Round");
+    if (w) { k.arrow(c - 140, 82, c + 140, 82); k.chip(w, c, 38, "center"); }
+    if (k.on("Hip")) { k.level(200, c - 154, c + 154); k.chip("Hip", c + 205, 200, "left", [c + 158, 200]); }
+    [["Thigh Round", 380], ["Knee Round", 540], ["Ankle Round", 715], ["Feet Round", 790]].forEach(([f, y]) => {
+      if (!k.on(f)) return;
+      const o = outer(y), i = Math.max(4, inner(y));
+      k.loop(c + (o + i) / 2, y, (o - i) / 2 + 10, 13);
+      k.chip(f, c + 205, y, "left", [c + o + 10, y]);
+    });
+    // Left: lengths from the waist, longest innermost
+    const lengths = [["Churidar Pant Length", 810], ["Salwar Pant Length", 730], ["Ankle Pant Length", 650]].filter(([f]) => k.on(f));
+    if (k.on("Pant Full Length")) { k.bracket(c - 186, 110, 810); k.chip("Pant Full Length", c - 205, 460, "right", [c - 186, 460]); }
+    lengths.forEach(([f, y], i) => { const x = c - 186 - i * 18; k.bracket(x, 110, y); k.chip(f, c - 186 - lengths.length * 18 - 8, y, "right", [x, y]); });
+    return 850;
+  }
+
+  // ---- Lehenga (lehenga sketch) ----
+  function tplLehenga(k) {
+    const c = CX;
+    const half = (y) => 110 + (y - 110) * (100 / 590);
+    k.garment(({ M, L, Q, Z }) => {
+      M(c - 110, 110); Q(c, 128, c + 110, 110); L(c + 210, 700); Q(c, 730, c - 210, 700); Z();
+    });
+    k.seam(({ M, Q }) => { M(c - 116, 175); Q(c, 195, c + 116, 175); });                          // waist belt
+    // Belt width: top of the lehenga down to the belt seam, value on the left
+    if (k.on("Waist Belt Width")) { k.arrow(c - 70, 117, c - 70, 180); k.chip("Waist Belt Width", c - 248, 95, "right", [c - 70, 148]); }
+    k.seam(({ M, Q }) => { M(c - half(640), 640); Q(c - 60, 650, c - 30, 590); Q(c, 560, c + 40, 620); Q(c + 80, 650, c + half(640), 640); }); // asymmetric layer
+    const w = k.pick("Waist Round", "Waist");
+    if (w) {
+      k.seam(({ M, Q }) => { M(c - 110, 110); Q(c, 88, c + 110, 110); }, false, COLORS.burgundy, 2.5);
+      k.seam(({ M, Q }) => { M(c - 110, 110); Q(c, 132, c + 110, 110); }, false, COLORS.burgundy, 2.5);
+      k.chip(w, c + 282, 100, "left", [c + 114, 108]);
+    }
+    if (k.on("Lehenga Short Length")) k.level(470, c - half(470) + 8, c + half(470) - 8);
+    if (k.on("Lehenga 3/4 Length")) {
+      k.level(560, c - half(560) + 8, c + half(560) - 8);
+      k.bracket(c - 232, 125, 560); k.chip("Lehenga 3/4 Length", c - 248, 560, "right", [c - 232, 560]);
+    }
+    [["Lehenga Full Length", 232, 708], ["Asymmetric Length (Lehenga)", 250, 625], ["Lehenga Short Length", 268, 470]]
+      .forEach(([f, x, y]) => { if (!k.on(f)) return; k.bracket(c + x, 125, y); k.chip(f, c + 284, y, "left", [c + x, y]); });
+    return 750;
+  }
+
+  // ---- Shared sleeve (crop top sketch): rounds on the left, lengths on the right ----
+  const SLEEVE_ROWS = [["Bicep Round", null, 120], ["Short Sleeve – Round", "Short Sleeve – Length", 190], ["Elbow Sleeve – Round", "Elbow Sleeve – Length", 290],
+    ["3/4 Sleeve – Round", "3/4 Sleeve – Length", 390], ["Full Sleeve – Round", "Full Sleeve – Length", 490]];
+  function hasSleevePanel(fields) { return SLEEVE_ROWS.some(([r, l]) => fields.has(r) || (l && fields.has(l))); }
+  function drawSleevePanel(k) {
+    const c = CX;
+    k.caption(t("diagramSleeve"), c, 12);
+    const half = (y) => 55 - (y - 80) * (19 / 430);
+    k.garment(({ M, L, Q, Z }) => { M(c - 55, 80); Q(c, 20, c + 55, 80); L(c + 36, 510); L(c - 36, 510); Z(); });
+    let x = 0;
+    const lengths = SLEEVE_ROWS.filter(([, l]) => l && k.on(l)).reverse(); // longest first = innermost
+    SLEEVE_ROWS.forEach(([r, , y]) => {
+      if (!k.on(r)) return;
+      k.loop(c, y, half(y) + 9, 11);
+      k.chip(r, c - 112, y, "right", [c - half(y) - 9, y]);
+    });
+    lengths.forEach(([, l, y], i) => { const bx = c + 80 + i * 18; k.bracket(bx, 70, y); k.chip(l, c + 80 + lengths.length * 18 + 8, y, "left", [bx, y]); });
+    return 545;
+  }
+
+  // ---- Small detail drawings: front dot shape, collar, neck depths ----
+  function miniBodice(k, b, front = "v") {
+    k.garment(({ M, L, Q, Z }) => {
+      M(b - 28, 52); L(b - 78, 64); Q(b - 58, 84, b - 70, 108); L(b - 64, 196); L(b + 64, 196); L(b + 70, 108); Q(b + 58, 84, b + 78, 64); L(b + 28, 52);
+      if (front === "v") L(b, 104); else Q(b, 74, b - 28, 52);
+      Z();
+    });
+  }
+  function drawDetail(k, kind, px, pw) {
+    const b = px + 88, chipX = px + 178;
+    if (kind === "dots") {
+      k.caption(t("secFrontDot").toUpperCase(), px + pw / 2, 12);
+      miniBodice(k, b);
+      [b - 32, b + 32].forEach(x => k.loop(x, 140, 5, 5));
+      k.seam(({ M, L }) => { M(b - 50, 64); L(b - 33, 134); }, true, COLORS.burgundy, 2.5);
+      k.seam(({ M, L }) => { M(b - 26, 140); L(b + 26, 140); }, true, COLORS.burgundy, 2.5);
+      k.chip("Front Dot Shape – 1", chipX, 82, "left", [b - 42, 98]);
+      k.chip("Front Dot Shape – 2", chipX, 158, "left", [b + 10, 140]);
+    } else if (kind === "collar") {
+      k.caption(SHORT[currentLang]?._collar || SHORT.en._collar, px + pw / 2, 12);
+      miniBodice(k, b, "round");
+      k.loop(b, 50, 36, 11); k.loop(b, 40, 32, 9);
+      const cs = ["Collar Neck", "Half Collar", "Full Collar"].filter(k.on);
+      cs.forEach((f, i) => k.chip(f, chipX, 70 + i * 68, "left", [b + 36, 48]));
+    } else {
+      k.caption(SHORT[currentLang]?._neck || SHORT.en._neck, px + pw / 2, 12);
+      miniBodice(k, b);
+      if (k.on("Back Neck Depth")) k.seam(({ M, Q }) => { M(b - 28, 52); Q(b - 34, 152, b, 152); Q(b + 34, 152, b + 28, 52); }, true, "rgba(39,39,41,0.5)", 2);
+      k.chip("Front Neck Depth", chipX, 82, "left", [b + 3, 100]);
+      k.chip("Back Neck Depth", chipX, 162, "left", [b + 3, 152]);
+    }
+    return 240;
+  }
+
+  // Draw the whole diagram (template + sleeve + detail drawings). Returns { used, height }.
+  function drawGarmentDiagram(ctx, type, vals, area) {
+    const fields = new Set(GARMENT_TEMPLATES[type] || []);
+    const used = new Set();
+    let y = area.y;
+    const kitAt = (yy) => makeKit(ctx, area.x, yy, vals, fields, used);
+    const kind = TEMPLATE_OF[type];
+    const tpl = { bodice: tplBodice, long: tplLong, frock: tplFrock, pant: tplPant, lehenga: tplLehenga }[kind];
+    // Skip the empty band above drawings with nothing on top (no shoulder line, lehenga…)
+    const trim = kind === "frock" ? 95 : kind === "lehenga" ? 46 : kind === "pant" ? 0 : fields.has("Shoulder") ? 0 : 92;
+    y += tpl(kitAt(y - trim), type) - trim;
+    const divider = () => {
+      ctx.save(); ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.setLineDash([2, 8]); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(area.x, y + 14); ctx.lineTo(area.x + area.w, y + 14); ctx.stroke(); ctx.restore();
+      y += 40;
+    };
+    if (hasSleevePanel(fields)) { divider(); y += drawSleevePanel(kitAt(y)); }
+    // Blouse shows its neck depths on the main drawing (crop top sketch); others get a small drawing
+    const details = [
+      (fields.has("Front Dot Shape – 1") || fields.has("Front Dot Shape – 2")) && "dots",
+      ["Collar Neck", "Half Collar", "Full Collar"].some(f => fields.has(f)) && "collar",
+      TEMPLATE_OF[type] !== "bodice" && (fields.has("Front Neck Depth") || fields.has("Back Neck Depth")) && "neck"
+    ].filter(Boolean);
+    if (details.length) {
+      divider();
+      const pw = area.w / 3, start = (area.w - pw * details.length) / 2;
+      let h = 0;
+      details.forEach((d, i) => { h = Math.max(h, drawDetail(kitAt(y), d, start + i * pw, pw)); });
+      y += h;
+    }
+    return { used, height: y - area.y };
+  }
+
+  function drawDiagramPlacard(d, showName) {
+    if (!TEMPLATE_OF[d.type]) return drawPlacard(d, showName); // no drawing for this garment: list card
+    const innerW = W - PAD * 2;
+    const vals = Object.fromEntries(d.raw);
+    // First pass on a scratch canvas: which values the drawing places, and how tall it is
+    const scratch = document.createElement("canvas"); scratch.width = W; scratch.height = 3200;
+    const probe = drawGarmentDiagram(scratch.getContext("2d"), d.type, vals, { x: PAD, y: 0, w: innerW });
+    // Everything else, grouped under its sheet section (e.g. "Other top lengths")
+    const sectionOf = (k) => (GARMENT_SECTIONS[d.type] || []).find(([, fs]) => fs.includes(k))?.[0] || "secOther";
+    const groups = new Map();
+    d.raw.filter(([k]) => !probe.used.has(k)).forEach(([k, v]) => {
+      const s = sectionOf(k); if (!groups.has(s)) groups.set(s, []); groups.get(s).push([k, v]);
+    });
+    const COLS = 3, GAP = 14, TILE_H = 78;
+    const tileW = (innerW - GAP * (COLS - 1)) / COLS;
+    const groupH = (n) => { const r = Math.ceil(n / COLS); return 56 + r * TILE_H + (r - 1) * GAP + 18; };
+    const OTHERS = [...groups.values()].reduce((s, g) => s + groupH(g.length), 0);
+    const HEADER = 170, IDENT = showName && d.clientName ? 150 : 96, FOOTER = 170;
+    const H = HEADER + 48 + IDENT + 20 + probe.height + OTHERS + FOOTER;
+
+    const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d"); ctx.textBaseline = "middle";
+    ctx.fillStyle = COLORS.paper; ctx.fillRect(0, 0, W, H);
+    const grad = ctx.createLinearGradient(0, 0, W, HEADER);
+    grad.addColorStop(0, COLORS.plum); grad.addColorStop(1, COLORS.burgundy);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, HEADER);
+    ctx.fillStyle = "#fff"; ctx.font = font(800, 44); ctx.fillText(fitText(ctx, t("brandName"), innerW), PAD, 70);
+    ctx.globalAlpha = 0.85; ctx.font = font(600, 28); ctx.fillText(t("placardTitle").toUpperCase(), PAD, 122); ctx.globalAlpha = 1;
+    let y = HEADER + 48;
+    if (showName && d.clientName) {
+      ctx.fillStyle = COLORS.muted; ctx.font = font(600, 26); ctx.fillText(t("placardClient"), PAD, y + 14);
+      ctx.fillStyle = COLORS.ink; ctx.font = font(800, 50);
+      ctx.fillText(fitText(ctx, d.clientName + (d.nickname ? `  (${d.nickname})` : ""), innerW), PAD, y + 62);
+      y += 112;
+    }
+    ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, showName && d.clientName ? 38 : 50);
+    ctx.fillText(fitText(ctx, `${d.garment}  ·  ${d.unitName}`, innerW), PAD, y + (showName && d.clientName ? 20 : 40));
+    y = HEADER + 48 + IDENT + 20;
+    drawGarmentDiagram(ctx, d.type, vals, { x: PAD, y, w: innerW });
+    y += probe.height;
+    groups.forEach((items, sec) => {
+      ctx.fillStyle = "#7a5a1c"; ctx.font = font(800, 24); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(t(sec).toUpperCase(), PAD, y + 22);
+      const top = y + 56;
+      items.forEach(([k, v], i) => {
+        const col = i % COLS, row = Math.floor(i / COLS);
+        const x = PAD + col * (tileW + GAP), ty = top + row * (TILE_H + GAP);
+        ctx.fillStyle = "#fff"; roundRect(ctx, x, ty, tileW, TILE_H, 14); ctx.fill();
+        ctx.strokeStyle = COLORS.tileBorder; ctx.lineWidth = 1.5; roundRect(ctx, x, ty, tileW, TILE_H, 14); ctx.stroke();
+        ctx.fillStyle = "#4a3d42"; ctx.font = font(600, 21);
+        ctx.fillText(fitText(ctx, fieldLabel(k), tileW - 28), x + 14, ty + 24);
+        ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, 30);
+        ctx.fillText(frac(v), x + 14, ty + 54);
+      });
+      y += groupH(items.length);
+    });
+    y += 44;
+    ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+    ctx.textAlign = "left"; ctx.font = font(600, 27); ctx.fillStyle = COLORS.muted;
+    ctx.fillText(`${t("placardUpdated")}:`, PAD, y + 44); ctx.fillText(`${t("placardCreated")}:`, PAD, y + 92);
+    ctx.textAlign = "right"; ctx.fillStyle = COLORS.ink; ctx.font = font(800, 28);
+    ctx.fillText(formatDateTime(d.updatedAt), W - PAD, y + 44); ctx.fillText(formatDateTime(d.createdAt), W - PAD, y + 92);
+    ctx.textAlign = "left";
+    return frameCard(canvas);
+  }
+
   // ---------- multi-garment pop-up ----------
   // One card per garment (a single tall image would be shrunk by WhatsApp until unreadable).
   // All selected cards are sent together.
-  const state = { customerId: null, cust: null, records: [], selected: new Set(), cache: new Map(), urls: [] };
+  const state = { customerId: null, cust: null, records: [], selected: new Set(), cache: new Map(), urls: [], style: "list" };
 
   async function loadClientRecords(customerId) {
     const cust = await db.customers.get(customerId);
@@ -247,6 +728,8 @@
     const unit = rec.unit || "in";
     return {
       recordId: rec.id, isCustom,
+      type: isCustom ? "Custom" : rec.garmentType,
+      raw: orderedMeasurementEntries(m), // [field key, value] for placing values on the diagram
       clientName: cust ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim() : "",
       nickname: cust?.preferredName || "",
       garment: isCustom ? (rec.customTitle || rec.title || garmentName("Custom")) : garmentName(rec.garmentType),
@@ -264,10 +747,11 @@
 
   // Draw (or reuse) the card for one record.
   async function cardFor(rec, showName) {
-    const key = `${rec.id}|${showName ? 1 : 0}|${currentLang}`;
+    const key = `${rec.id}|${showName ? 1 : 0}|${currentLang}|${state.style}`;
     if (state.cache.has(key)) return state.cache.get(key);
     const d = toPlacardData(rec, state.cust);
-    const canvas = drawPlacard(d, showName);
+    // Diagram style: garment outline with the values at their places (list when there's no outline)
+    const canvas = state.style === "diagram" ? drawDiagramPlacard(d, showName) : drawPlacard(d, showName);
     const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
     const url = URL.createObjectURL(blob);
     state.urls.push(url);
@@ -310,7 +794,7 @@
     // Buttons that depend on how many cards are selected
     const copyBtn = document.getElementById("placardCopyBtn");
     if (copyBtn) copyBtn.hidden = n !== 1; // copying works for one picture at a time
-    ["placardSendBtn", "placardDownloadBtn"].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = n === 0; });
+    ["placardSendBtn", "placardDownloadBtn", "placardShareBtn"].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = n === 0; });
     const hint = document.getElementById("placardHintText");
     if (hint) {
       const key = useShareSheet ? "placardHintShare"
@@ -385,10 +869,17 @@
             </div>
           </div>` : ""}
           <div class="placard-preview" id="placardPreview"></div>
-          <label class="placard-option">
-            <input type="checkbox" id="placardShowName" checked />
-            <span>${escapeHtml(t("placardShowName"))}</span>
-          </label>
+          <div class="placard-options-row">
+            <div class="placard-style" role="group" aria-label="${escapeHtml(t("placardStyle"))}">
+              <span class="placard-style-label">${escapeHtml(t("placardStyle"))}</span>
+              <button type="button" class="placard-style-btn" data-style="list" aria-pressed="${state.style === "list"}">${escapeHtml(t("placardStyleList"))}</button>
+              <button type="button" class="placard-style-btn" data-style="diagram" aria-pressed="${state.style === "diagram"}">${escapeHtml(t("placardStyleDiagram"))}</button>
+            </div>
+            <label class="placard-option">
+              <input type="checkbox" id="placardShowName" checked />
+              <span>${escapeHtml(t("placardShowName"))}</span>
+            </label>
+          </div>
           <p class="placard-status" id="placardStatus" role="status" aria-live="polite"></p>
           <div class="modal-actions placard-actions">
             <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(onBack ? tx("← Back") : t("btnClose"))}</button>
@@ -396,7 +887,8 @@
             ${!useShareSheet && canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
             ${useShareSheet
               ? `<button type="button" class="btn-couture placard-send-btn is-share" id="placardSendBtn">${shareIcon} ${escapeHtml(t("btnSendCards"))}</button>`
-              : `<button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>`}
+              : `${canShareAnyFiles ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}</button>` : ""}
+                 <button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>`}
           </div>
           <p class="placard-hint"><span id="placardHintText"></span>
             <button type="button" class="placard-text-link" id="placardWaBtn">${escapeHtml(t("btnWhatsAppText"))}</button></p>
@@ -411,6 +903,11 @@
       refreshPreview();
     }));
     document.getElementById("placardShowName")?.addEventListener("change", refreshPreview);
+    document.querySelectorAll(".placard-style-btn").forEach(btn => btn.addEventListener("click", () => {
+      state.style = btn.dataset.style;
+      document.querySelectorAll(".placard-style-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      refreshPreview();
+    }));
 
     // Send on WhatsApp: the pictures themselves.
     document.getElementById("placardSendBtn")?.addEventListener("click", async () => {
@@ -430,6 +927,11 @@
       await window.saveImagesIndividually(cards.map(c => ({ name: c.file.name, blob: c.blob })));
       window.open("https://web.whatsapp.com/", "_blank", "noopener");
       setStatus(cards.length > 1 ? t("placardDownloadedMulti", { n: cards.length }) : t("placardDownloaded"));
+    });
+    // Share icon (computers): the device's share menu, for any app.
+    document.getElementById("placardShareBtn")?.addEventListener("click", async () => {
+      const cards = await selectedCards();
+      if (cards.length && !(await shareFiles(cards))) setStatus(t("placardCopyFailed"), true);
     });
     document.getElementById("placardCopyBtn")?.addEventListener("click", async () => {
       const cards = await selectedCards();
@@ -455,6 +957,38 @@
     });
 
     await refreshPreview();
+  };
+
+  // Diagram viewer (the icon on each garment tile): the garment's measurement drawing with
+  // this client's values, and a Share button that opens the send window on the diagram style.
+  window.openGarmentDiagram = async function (recordId, onBack = null) {
+    const rec = await db.measurements.get(recordId);
+    if (!rec || !TEMPLATE_OF[rec.garmentType]) return;
+    const cust = await db.customers.get(rec.customerId);
+    if (document.fonts?.ready) await document.fonts.ready;
+    const d = toPlacardData(rec, cust);
+    const blob = await new Promise(res => drawDiagramPlacard(d, true).toBlob(res, "image/png"));
+    const url = URL.createObjectURL(blob);
+    const name = cust ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim() : "";
+    openEditEntityModal({
+      badgeText: d.garment,
+      title: t("diagramViewTitle", { garment: d.garment }),
+      subtitle: name,
+      bodyHtml: `
+        <div class="placard-view">
+          <div class="placard-preview diagram-viewer"><img src="${url}" alt="${escapeHtml(t("diagramViewTitle", { garment: d.garment }))}" /></div>
+          <div class="modal-actions" style="margin-top:16px;">
+            <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(onBack ? tx("← Back") : t("btnClose"))}</button>
+            <button type="button" class="btn-couture" id="diagramShareBtn" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnShareCard"))}</button>
+          </div>
+        </div>`
+    });
+    if (onBack) setEditModalBack(onBack);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    document.getElementById("diagramShareBtn")?.addEventListener("click", async () => {
+      state.style = "diagram";
+      await window.openClientPlacards(rec.customerId, [recordId], () => window.openGarmentDiagram(recordId, onBack));
+    });
   };
 
   // From one garment's pop-up: same window, that garment ticked, the client's others one tap away.

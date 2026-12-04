@@ -195,12 +195,12 @@ const I18N = {
     descDress: "14 measurements",
     garmentPant: "Pant",
     descPant: "5 measurements",
-    garmentLehanga: "Lehanga",
+    garmentLehanga: "Lehenga",
     descLehanga: "24 measurements",
     garmentTops: "Tops",
     descTops: "5 measurements",
     garmentCustom: "Custom",
-    descCustom: "Your own fields, e.g., Full Length or Front Neck",
+    descCustom: "Your own fields, e.g., Full Length or Front Neck Depth",
     badgeOnePerClient: "Add",
     badgeAlreadySaved: "Saved · Edit",
     badgeCustomSheet: "Add",
@@ -297,8 +297,30 @@ const I18N = {
     btnDownloadImage: "Download",
     btnWhatsAppText: "Send the measurements as text instead",
     btnSendWhatsApp: "Send on WhatsApp",
+    placardStyle: "Card style",
+    placardStyleList: "List",
+    placardStyleDiagram: "Diagram",
+    diagramFront: "FRONT",
+    diagramSleeve: "SLEEVE",
+    btnViewDiagram: "View diagram",
+    diagramViewTitle: "{garment} diagram",
+    diagramBack: "BACK",
     btnSendCards: "Send…",
     btnShareCards: "Share cards",
+    secBody: "Body",
+    secSleeves: "Sleeves",
+    secOther: "Other measurements",
+    secPantLengths: "Pant lengths",
+    secPantRounds: "Waist & rounds",
+    secLehenga: "Lehenga",
+    secTopLengths: "Other top lengths",
+    garmentAll: "All measurements",
+    garmentKurta: "Kurta (M)",
+    garmentPancha: "Pancha / Pant (M)",
+    garmentCropTop: "Crop Top",
+    secFrontDot: "Front Dot Shape",
+    descAll: "Every measurement in one sheet",
+    descCount: "{n} measurements",
     btnTrashGarment: "Delete",
     phPickClient: "Search name, nickname or phone",
     pickClientPrompt: "Choose a client…",
@@ -362,6 +384,7 @@ const I18N = {
     preferredLabel: "Nickname",
     sheetSub: "Fill in what you have measured. Unusually small values will be flagged.",
     sheetMeasureCount: "{n} measurements",
+    sheetFilledOf: "{filled} of {total} filled",
     customSheetSub: "Add your own measurement names and values.",
     customFieldCount: "{n} custom fields",
     phCustomFieldName: "Name (e.g., Full Length)",
@@ -402,6 +425,7 @@ const I18N = {
     dialogOkBadge: "Saved",
     fields: {
       "Full Length": "Full Length",
+      "Waist Belt Width": "Waist Belt Width",
       "Yoke": "Yoke",
       "Shoulder": "Shoulder",
       "Chest": "Chest",
@@ -570,7 +594,7 @@ const I18N = {
     garmentTops: "టాప్స్",
     descTops: "5 కొలతలు • క్లయింట్‌కు 1 షీట్",
     garmentCustom: "కస్టమ్ రికార్డ్",
-    descCustom: "పూర్తి పొడవు, ముందు మెడ వంటి ఫీల్డ్‌లు",
+    descCustom: "పూర్తి పొడవు, ముందు మెడ లోతు వంటి ఫీల్డ్‌లు",
     badgeOnePerClient: "క్లయింట్‌కు 1 షీట్",
     badgeAlreadySaved: "ఉంది • సవరించండి",
     badgeCustomSheet: "కస్టమ్ షీట్",
@@ -667,8 +691,30 @@ const I18N = {
     btnDownloadImage: "డౌన్‌లోడ్",
     btnWhatsAppText: "బదులుగా కొలతలను టెక్స్ట్‌గా పంపండి",
     btnSendWhatsApp: "WhatsAppలో పంపండి",
+    placardStyle: "కార్డ్ రకం",
+    placardStyleList: "జాబితా",
+    placardStyleDiagram: "చిత్రం",
+    diagramFront: "ముందు",
+    diagramSleeve: "స్లీవ్",
+    btnViewDiagram: "చిత్రం చూడండి",
+    diagramViewTitle: "{garment} చిత్రం",
+    diagramBack: "వెనుక",
     btnSendCards: "పంపండి…",
     btnShareCards: "కార్డ్‌లు పంపండి",
+    secBody: "శరీరం",
+    secSleeves: "చేతులు (స్లీవ్స్)",
+    secOther: "ఇతర కొలతలు",
+    secPantLengths: "ప్యాంట్ పొడవులు",
+    secPantRounds: "నడుము & చుట్టు కొలతలు",
+    secLehenga: "లెహంగా",
+    secTopLengths: "ఇతర టాప్ పొడవులు",
+    garmentAll: "అన్ని కొలతలు",
+    garmentKurta: "కుర్తా (M)",
+    garmentPancha: "పంచె / ప్యాంట్ (M)",
+    garmentCropTop: "క్రాప్ టాప్",
+    secFrontDot: "ముందు డాట్ ఆకారం",
+    descAll: "అన్ని కొలతలు ఒకే షీట్‌లో",
+    descCount: "{n} కొలతలు",
     btnTrashGarment: "తొలగించండి",
     phPickClient: "పేరు, ముద్దుపేరు లేదా ఫోన్ వెతకండి",
     pickClientPrompt: "కస్టమర్‌ను ఎంచుకోండి…",
@@ -732,6 +778,7 @@ const I18N = {
     preferredLabel: "ప్రత్యేక పేరు",
     sheetSub: "కొలిచిన విలువలు నమోదు చేయండి • చాలా చిన్న విలువలు గుర్తించబడతాయి",
     sheetMeasureCount: "{n} కొలతలు",
+    sheetFilledOf: "{total}లో {filled} నింపారు",
     customSheetSub: "పూర్తి పొడవు, ముందు మెడ వంటి కొలత ఫీల్డ్‌లు మరియు సంఖ్యా విలువలు చేర్చండి.",
     customFieldCount: "{n} కస్టమ్ ఫీల్డ్‌లు",
     phCustomFieldName: "ఫీల్డ్ పేరు (ఉదా: పూర్తి పొడవు, ముందు మెడ)",
@@ -772,6 +819,51 @@ const I18N = {
     dialogOkBadge: "సేవ్ అయింది",
     fields: {
       "Full Length": "పూర్తి పొడవు",
+      "Front Dot Shape – 1": "ముందు డాట్ ఆకారం – 1",
+      "Front Dot Shape – 2": "ముందు డాట్ ఆకారం – 2",
+      "Short Sleeve – Length": "పొట్టి చేయి – పొడవు",
+      "Elbow Sleeve – Length": "మోచేతి చేయి – పొడవు",
+      "3/4 Sleeve – Length": "3/4 చేయి – పొడవు",
+      "Full Sleeve – Length": "పూర్తి చేయి – పొడవు",
+      "Upper Chest": "పై ఛాతీ",
+      "Lower Chest Round": "కింది ఛాతీ చుట్టు",
+      "Gear Loose": "గేర్ లూజ్",
+      "Asymmetric Length (Frock)": "అసిమెట్రిక్ పొడవు (ఫ్రాక్)",
+      "Asymmetric Length (Lehenga)": "అసిమెట్రిక్ పొడవు (లెహంగా)",
+      "Umbrella Top Length": "అంబ్రెల్లా టాప్ పొడవు",
+      "Anarkali Length": "అనార్కలి పొడవు",
+      "Bicep Round": "బైసెప్ చుట్టు",
+      "Pant Full Length": "ప్యాంట్ పూర్తి పొడవు",
+      "Short Sleeve – Round": "పొట్టి చేయి – చుట్టు",
+      "Elbow Sleeve – Round": "మోచేతి చేయి – చుట్టు",
+      "3/4 Sleeve – Round": "3/4 చేయి – చుట్టు",
+      "Full Sleeve – Round": "పూర్తి చేయి – చుట్టు",
+      "Front Neck Depth": "ముందు మెడ లోతు",
+      "Back Neck Depth": "వెనుక మెడ లోతు",
+      "Collar Neck": "కాలర్ మెడ",
+      "Slit Length": "స్లిట్ పొడవు",
+      "Garment Looseness": "దుస్తు వదులు",
+      "Salwar Pant Length": "సల్వార్ ప్యాంట్ పొడవు",
+      "Ankle Pant Length": "యాంకిల్ ప్యాంట్ పొడవు",
+      "Churidar Pant Length": "చూడీదార్ ప్యాంట్ పొడవు",
+      "Knee Round": "మోకాలి చుట్టు",
+      "Feet Round": "పాదం చుట్టు",
+      "Full Frock Length": "పూర్తి ఫ్రాక్ పొడవు",
+      "3/4 Frock Length": "3/4 ఫ్రాక్ పొడవు",
+      "Short Frock Length": "పొట్టి ఫ్రాక్ పొడవు",
+      "Yoke Length": "యోక్ పొడవు",
+      "Shrug Length": "ష్రగ్ పొడవు",
+      "Lehenga Full Length": "లెహంగా పూర్తి పొడవు",
+      "Lehenga 3/4 Length": "లెహంగా 3/4 పొడవు",
+      "Lehenga Short Length": "లెహంగా పొట్టి పొడవు",
+      "Waist Round": "నడుము చుట్టు",
+      "Waist Belt Width": "నడుము బెల్ట్ వెడల్పు",
+      "Short Kurti Length": "పొట్టి కుర్తీ పొడవు",
+      "Jeans Top Length": "జీన్స్ టాప్ పొడవు",
+      "Long Shrug Length": "పొడవైన ష్రగ్ పొడవు",
+      "Short Shrug Length": "పొట్టి ష్రగ్ పొడవు",
+      "3/4 Shrug Length": "3/4 ష్రగ్ పొడవు",
+      "Asymmetric Length (Top)": "అసిమెట్రిక్ పొడవు (టాప్)",
       "Yoke": "యోక్ పొడవు",
       "Shoulder": "భుజం (షోల్డర్)",
       "Chest": "ఛాతీ",
@@ -826,47 +918,152 @@ const I18N = {
   }
 };
 
-const GARMENT_TEMPLATES = {
-  Frock: [
-    "Full Length", "Yoke", "Shoulder", "Chest",
-    "Waist", "Hip", "Short Sleeve", "Elbow Sleeve",
-    "3/4 Sleeve", "Full Sleeve", "Armhole", "Front Neck",
-    "Back Neck", "Half Collar", "Full Collar", "3/4th Frock",
-    "Short Frock", "Sleeve", "Round"
-  ],
+// Each garment's measurement sheet, in sections (section titles come from t(key)).
+// The boutique's own order and names. The flat GARMENT_TEMPLATES list is derived from this.
+// Every sleeve has a length and a round.
+const SLEEVES = [
+  "Short Sleeve – Length", "Short Sleeve – Round",
+  "Elbow Sleeve – Length", "Elbow Sleeve – Round",
+  "3/4 Sleeve – Length", "3/4 Sleeve – Round",
+  "Full Sleeve – Length", "Full Sleeve – Round"
+];
+const GARMENT_SECTIONS = {
+  // ----- Women -----
   Blouse: [
-    "Full Length", "Shoulder", "Chest", "Waist",
-    "Sleeve", "Long Sleeve", "Sleeve Middle Round", "Armhole Round",
-    "Front Neck", "Back Neck", "Front Shapes", "Collar",
-    "High Neck", "Back Deep", "Front 1", "Front 2",
-    "Round", "Armhole"
+    ["secBody", ["Full Length", "Shoulder", "Chest", "Upper Chest", "Lower Chest Round", "Waist"]],
+    ["secFrontDot", ["Front Dot Shape – 1", "Front Dot Shape – 2"]],
+    ["secSleeves", SLEEVES],
+    ["secOther", ["Armhole", "Front Neck Depth", "Back Neck Depth", "Collar Neck", "Half Collar", "Full Collar"]]
   ],
   Dress: [
-    "Full Length", "Shoulder", "Chest", "Waist",
-    "Hip", "Short Sleeve", "Elbow Sleeve", "3/4 Sleeve",
-    "Full Sleeve", "Armhole", "Front Neck", "Back Neck",
-    "Full Collar", "Half Collar"
+    ["secBody", ["Full Length", "Shoulder", "Chest", "Waist", "Hip"]],
+    ["secSleeves", SLEEVES],
+    ["secOther", ["Armhole", "Front Neck Depth", "Back Neck Depth", "Collar Neck", "Full Collar", "Half Collar", "Slit Length", "Gear Loose"]]
   ],
   Pant: [
-    "Full Length", "Ankle Length", "Thigh Round", "Ankle Round",
-    "Pant Style"
+    ["secPantLengths", ["Salwar Pant Length", "Ankle Pant Length", "Churidar Pant Length"]],
+    ["secPantRounds", ["Waist", "Hip", "Thigh Round", "Knee Round", "Ankle Round", "Feet Round"]]
   ],
-  Lehanga: [
-    "Full Length", "Waist", "3/4 Length", "Short Length",
-    "Shoulder", "Chest", "Hip", "Short Sleeve",
-    "Long Sleeve", "3/4 Sleeve", "Armhole", "Front Neck",
-    "Back Neck", "Half Collar", "Full Collar", "Crop Top Length",
-    "Frock Lehanga Full Length", "Skirt Length", "Skirt Waist", "Skirt Hip",
-    "Blouse Length", "Blouse Chest", "Blouse Waist", "Dupatta Length"
+  Frock: [
+    ["secBody", ["Full Frock Length", "3/4 Frock Length", "Short Frock Length", "Asymmetric Length (Frock)", "Yoke Length", "Chest", "Waist", "Hip"]],
+    ["secSleeves", SLEEVES],
+    ["secOther", ["Armhole", "Front Neck Depth", "Back Neck Depth", "Collar Neck", "Half Collar", "Full Collar", "Shrug Length"]]
   ],
   Tops: [
-    "Short Top Length", "Crop Top Length", "Waist to Feet Length",
-    "Gare Loose", "Asymmetric Length"
+    ["secBody", ["Full Length", "Shoulder", "Chest", "Upper Chest", "Lower Chest Round", "Waist", "Hip"]],
+    ["secFrontDot", ["Front Dot Shape – 1", "Front Dot Shape – 2"]],
+    ["secSleeves", SLEEVES],
+    ["secOther", ["Armhole Round", "Front Neck Depth", "Back Neck Depth", "Collar Neck"]],
+    ["secTopLengths", ["Short Kurti Length", "Jeans Top Length", "Umbrella Top Length", "Anarkali Length", "Long Shrug Length", "Short Shrug Length", "3/4 Shrug Length", "Asymmetric Length (Top)"]]
   ],
-  Custom: []
+  CropTop: [
+    ["secBody", ["Full Length", "Shoulder", "Chest", "Upper Chest", "Lower Chest Round", "Waist", "Hip"]],
+    ["secSleeves", SLEEVES],
+    ["secOther", ["Armhole Round", "Front Neck Depth", "Back Neck Depth"]]
+  ],
+  Lehanga: [
+    ["secLehenga", ["Lehenga Full Length", "Lehenga 3/4 Length", "Lehenga Short Length", "Asymmetric Length (Lehenga)", "Waist Round", "Waist Belt Width"]]
+  ],
+  // ----- Men -----
+  Kurta: [
+    ["secBody", ["Full Length", "Shoulder", "Chest", "Waist", "Hip"]],
+    ["secSleeves", ["Full Sleeve – Length", "Full Sleeve – Round", "Bicep Round"]],
+    ["secOther", ["Armhole"]]
+  ],
+  Pancha: [
+    ["secPantLengths", ["Pant Full Length"]],
+    ["secPantRounds", ["Waist", "Hip", "Thigh Round", "Knee Round", "Ankle Round", "Feet Round"]]
+  ]
+};
+// Women's and men's garments (used for the client page's "Add garment" chips)
+const WOMEN_GARMENTS = ["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops", "CropTop"];
+const MEN_GARMENTS = ["Kurta", "Pancha"];
+// "All": every measurement from every sheet once (no duplicates), grouped by section.
+GARMENT_SECTIONS.All = (() => {
+  const order = ["secBody", "secFrontDot", "secSleeves", "secOther", "secTopLengths", "secPantLengths", "secPantRounds", "secLehenga"];
+  const bySection = new Map(order.map(k => [k, []]));
+  const seen = new Set();
+  ["Blouse", "Dress", "Frock", "Tops", "CropTop", "Kurta", "Pant", "Pancha", "Lehanga"].forEach(g => GARMENT_SECTIONS[g].forEach(([sec, fields]) => {
+    fields.forEach(f => { if (!seen.has(f)) { seen.add(f); bySection.get(sec).push(f); } });
+  }));
+  return order.filter(k => bySection.get(k).length).map(k => [k, bySection.get(k)]);
+})();
+const GARMENT_TEMPLATES = Object.fromEntries(
+  Object.entries(GARMENT_SECTIONS).map(([g, secs]) => [g, secs.flatMap(([, fields]) => fields)])
+);
+GARMENT_TEMPLATES.Custom = [];
+
+// Old field names that mean exactly the same thing, per garment (older records keep showing
+// their values under the new names). Different meanings are NOT merged (e.g. an old
+// "Short Sleeve" length is not a "Short Sleeve – Round"): those stay as extra saved values.
+const GARMENT_FIELD_ALIASES = {
+  Pant: {
+    "Ankle Pant Length": ["Ankle Length", "ankleLength"]
+  },
+  Tops: {
+    "Asymmetric Length (Top)": ["Asymmetric Length", "asymmetricLength"]
+  },
+  Pancha: {
+    "Pant Full Length": ["Full Length", "fullLength", "pantFullLength"]
+  },
+  Dress: {
+    "Slit Length": ["slitOpen", "Side Slit Open"]
+  },
+  Frock: {
+    "Full Frock Length": ["Full Length", "fullLength"],
+    "3/4 Frock Length": ["3/4th Frock", "threeFourthFrock"],
+    "Short Frock Length": ["Short Frock", "shortFrock"]
+  },
+  Lehanga: {
+    "Lehenga Full Length": ["Full Length", "lehangaFullLength", "fullLength"],
+    "Lehenga 3/4 Length": ["3/4 Length", "threeFourthLength"],
+    "Lehenga Short Length": ["Short Length", "shortLength"],
+    "Waist Round": ["Waist", "lehangaWaist"]
+  }
 };
 
 const MIN_LIMITS_IN = {
+  "Short Sleeve – Length": 3,
+  "Elbow Sleeve – Length": 6,
+  "3/4 Sleeve – Length": 9,
+  "Full Sleeve – Length": 14,
+  "Upper Chest": 16,
+  "Lower Chest Round": 14,
+  "Asymmetric Length (Frock)": 10,
+  "Asymmetric Length (Lehenga)": 20,
+  "Umbrella Top Length": 14,
+  "Anarkali Length": 30,
+  "Bicep Round": 6,
+  "Pant Full Length": 24,
+  "Short Sleeve – Round": 6,
+  "Elbow Sleeve – Round": 5,
+  "3/4 Sleeve – Round": 4,
+  "Full Sleeve – Round": 3,
+  "Front Neck Depth": 3,
+  "Back Neck Depth": 3,
+  "Collar Neck": 8,
+  "Slit Length": 2,
+  "Salwar Pant Length": 20,
+  "Ankle Pant Length": 20,
+  "Churidar Pant Length": 24,
+  "Knee Round": 8,
+  "Feet Round": 6,
+  "Full Frock Length": 12,
+  "3/4 Frock Length": 10,
+  "Short Frock Length": 8,
+  "Yoke Length": 4,
+  "Shrug Length": 6,
+  "Lehenga Full Length": 20,
+  "Lehenga 3/4 Length": 14,
+  "Lehenga Short Length": 10,
+  "Waist Round": 14,
+  "Waist Belt Width": 0.5,
+  "Short Kurti Length": 14,
+  "Jeans Top Length": 12,
+  "Long Shrug Length": 20,
+  "Short Shrug Length": 8,
+  "3/4 Shrug Length": 14,
+  "Asymmetric Length (Top)": 10,
   "Full Length": 8,
   "Yoke": 4,
   "Shoulder": 6,
@@ -919,6 +1116,20 @@ const MIN_LIMITS_IN = {
 };
 
 const MEASUREMENT_FIELD_ALIASES = {
+  "Short Sleeve – Length": ["Short Sleeve", "shortSleeve"],
+  "Elbow Sleeve – Length": ["Elbow Sleeve", "elbowSleeve"],
+  "3/4 Sleeve – Length": ["3/4 Sleeve", "threeFourthSleeve"],
+  "Full Sleeve – Length": ["Full Sleeve", "Long Sleeve", "fullSleeve", "longSleeve"],
+  "Front Dot Shape – 1": ["Front Dot Shape", "Front Dart Shape", "Front 1", "apexPoint", "front1"],
+  "Front Dot Shape – 2": ["Front 2", "front2"],
+  "Gear Loose": ["Garment Looseness", "Gare Loose", "gareLoose"],
+  "Front Neck Depth": ["Front Neck", "frontNeck", "frontNeckDeep"],
+  "Back Neck Depth": ["Back Neck", "backNeck", "backNeckDeep"],
+  "Yoke Length": ["Yoke", "yokeLength", "yoke"],
+  "Armhole Round": ["armholeRound"],
+  "Thigh Round": ["thighRound"],
+  "Ankle Round": ["ankleRound"],
+  "Knee Round": ["kneeRound"],
   "Full Length": ["fullLength", "blouseLength", "topLength", "kurtiLength", "lehangaFullLength", "pantFullLength"],
   "Yoke": ["yokeLength", "yoke"],
   "Shoulder": ["shoulder"],
@@ -972,22 +1183,21 @@ const MEASUREMENT_FIELD_ALIASES = {
 
 const CUSTOM_PRESET_FIELDS = [
   "Full Length",
-  "Front Neck",
-  "Back Neck",
   "Shoulder",
   "Chest",
   "Waist",
-  "Sleeve",
-  "Short Top Length",
-  "Crop Top Length",
-  "Waist to Feet Length",
-  "Gare Loose",
-  "Asymmetric Length",
-  "Ankle Length",
+  "Hip",
+  "Armhole",
+  "Front Neck Depth",
+  "Back Neck Depth",
+  "Collar Neck",
+  "Short Sleeve – Round",
+  "Full Sleeve – Round",
+  "Shrug Length",
+  "Salwar Pant Length",
   "Thigh Round",
-  "Ankle Round",
-  "Pant Style"
-];
+  "Ankle Round"
+]
 
 const RECIPROCAL_RELATIONS = {
   mother: "Daughter / Son",
@@ -1093,7 +1303,8 @@ function setupProfileMenuListeners() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeProfileMenu();
-      if (isEditModalOpen()) dismissEditModal();
+      if (isAppDialogOpen()) closeDialog(false);
+      else if (isEditModalOpen()) dismissEditModal();
     }
   });
 }
@@ -1201,6 +1412,10 @@ function garmentName(garment) {
   if (garment === "Lehanga") return t("garmentLehanga");
   if (garment === "Tops") return t("garmentTops");
   if (garment === "Custom") return t("garmentCustom");
+  if (garment === "All") return t("garmentAll");
+  if (garment === "Kurta") return t("garmentKurta");
+  if (garment === "CropTop") return t("garmentCropTop");
+  if (garment === "Pancha") return t("garmentPancha");
   return garment;
 }
 
@@ -1225,6 +1440,14 @@ function applyLanguage() {
     renderStagedFittingsSummary();
     renderFittingHeader();
   }
+
+  // Garment cards on Add client: "{n} measurements" from the actual sheets
+  document.querySelectorAll(".garment-option[data-garment]").forEach(card => {
+    const g = card.dataset.garment;
+    const desc = card.querySelector("span[data-i18n]");
+    if (!desc || g === "Custom") return;
+    desc.textContent = g === "All" ? `${t("descAll")} · ${t("descCount", { n: GARMENT_TEMPLATES.All.length })}` : t("descCount", { n: (GARMENT_TEMPLATES[g] || []).length });
+  });
 
   // Text written directly in the code (dialogs, sign-in, staff, backups...): i18n-phrases.js
   if (typeof window.applyPhraseTranslations === "function") window.applyPhraseTranslations();
@@ -2330,11 +2553,13 @@ async function switchView(viewId, options = {}) {
       customerId: viewId === "archiveView" ? activeCustomerId : null
     };
     const hash = `#${viewId}`;
-    if (replaceHistory) {
-      window.history.replaceState(historyState, "", hash);
-    } else if (!window.history.state || window.history.state.viewId !== viewId || window.history.state.customerId !== historyState.customerId) {
-      window.history.pushState(historyState, "", hash);
-    }
+    whenHistoryReady(() => {
+      if (replaceHistory) {
+        window.history.replaceState(historyState, "", hash);
+      } else if (!window.history.state || window.history.state.viewId !== viewId || window.history.state.customerId !== historyState.customerId) {
+        window.history.pushState(historyState, "", hash);
+      }
+    });
   }
 
   if (viewId === "hubView") await refreshHubStats();
@@ -2760,7 +2985,7 @@ function updateSheetFilledCounter(scopeSelector = "#dynamicSheetWrap") {
     const num = Number(val);
     return Number.isFinite(num) && num > 0;
   }).length;
-  counterEl.textContent = `${filled}/${cells.length} ${t("sheetMeasureCount", { n: cells.length })}`;
+  counterEl.textContent = t("sheetFilledOf", { filled, total: cells.length });
 }
 
 function clearFieldHighlight(el) {
@@ -3478,12 +3703,27 @@ async function openNewEntry(options = {}) {
   fittingDraftSuppressed = false;
 }
 
+// Add client: show the garments for the selected gender (women's for Female, men's for Male,
+// everything when no gender is chosen). "All measurements" and "Custom" always show, and a
+// garment that already has measurements staged stays visible whatever the gender.
+function applyGarmentCardGenderFilter() {
+  const gender = document.getElementById("clientGender")?.value || "";
+  const allowed = gender === "male" ? MEN_GARMENTS : gender === "female" ? WOMEN_GARMENTS : null;
+  document.querySelectorAll("#garmentCardsGrid .garment-option[data-garment]").forEach(card => {
+    const g = card.dataset.garment;
+    const always = g === "All" || g === "Custom" || card.classList.contains("selected");
+    card.hidden = !(always || !allowed || allowed.includes(g));
+  });
+}
+document.addEventListener("change", (e) => { if (e.target?.id === "clientGender") applyGarmentCardGenderFilter(); });
+
 async function refreshGarmentCardBadges(customerId, currentEditingMeasurement = null) {
+  applyGarmentCardGenderFilter();
   const existingSheets = customerId
     ? (await db.measurements.where("customerId").equals(customerId).toArray()).filter(m => !m.deletedAt)
     : [];
 
-  ["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops", "Custom"].forEach(type => {
+  ["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops", "CropTop", "Kurta", "Pancha", "All", "Custom"].forEach(type => {
     const card = document.querySelector(`.garment-option[data-garment="${type}"]`);
     const badge = document.getElementById(`badge-${type}`);
     if (!card || !badge) return;
@@ -3547,7 +3787,7 @@ function renderStagedFittingsSummary() {
             <div class="spec-tag" style="flex-direction:column; align-items:stretch; gap:10px; padding:14px 16px;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <strong style="color:var(--ink); font-size:0.95rem;">${escapeHtml(titleText)}</strong>
-                <span class="client-mini-pref tabular-nums">${count} ${escapeHtml(t("sheetMeasureCount", { n: count }))}</span>
+                <span class="client-mini-pref tabular-nums">${escapeHtml(t("sheetMeasureCount", { n: count }))}</span>
               </div>
               <div style="display:flex; gap:8px; justify-content:flex-end;">
                 <button type="button" class="icon-btn" style="padding:6px 12px; font-size:0.78rem;" onclick="selectGarment('${escapeJsSingle(rec.garmentType)}', {}, false)">
@@ -3701,16 +3941,15 @@ async function selectGarment(garment, presetData = {}, checkExistingDuplicate = 
     bodyHtml: `
       <form id="popupStandardFittingForm" onsubmit="savePopupStandardFitting(event, '${escapeJsSingle(garment)}', '${escapeJsSingle(popupUnit)}')">
         <div class="sheet-head-controls" style="justify-content:space-between; margin-bottom:16px;">
-          <span class="sheet-count-pill tabular-nums" id="sheetFilledCounter">0/${fields.length} ${escapeHtml(t("sheetMeasureCount", { n: fields.length }))}</span>
+          <span class="sheet-count-pill tabular-nums" id="sheetFilledCounter">${escapeHtml(t("sheetFilledOf", { filled: 0, total: fields.length }))}</span>
           <div class="unit-toggle" role="group" aria-label="Measurement Unit">
             <button type="button" class="unit-btn ${popupUnit === "in" ? "active" : ""}" data-unit="in" onclick="setMeasurementUnit('in', '#popupStandardFittingForm')">Inches (in)</button>
             <button type="button" class="unit-btn ${popupUnit === "cm" ? "active" : ""}" data-unit="cm" onclick="setMeasurementUnit('cm', '#popupStandardFittingForm')">Centimeters (cm)</button>
           </div>
         </div>
 
-        <div class="measure-grid" style="margin-bottom:20px;">
-          ${fields.map((f, i) => {
-            const resolvedVal = resolveMeasurementValue(dataSource, f);
+        ${measureSectionsHtml(garment, (f, i) => {
+            const resolvedVal = resolveMeasurementValue(dataSource, f, garment);
             const presetVal = resolvedVal !== undefined ? resolvedVal : "";
             const minVal = getMinThresholdForField(f, popupUnit);
             const displayField = fieldLabel(f);
@@ -3759,8 +3998,7 @@ async function selectGarment(garment, presetData = {}, checkExistingDuplicate = 
                 </div>
               </div>
             `;
-          }).join("")}
-        </div>
+          })}
 
         ${garmentNotesFieldHtml("popupGarmentNotes", stagedExisting?.notes ?? (presetData && presetData.__notes) ?? "")}
 
@@ -3835,35 +4073,22 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     return;
   }
 
-  if (emptyFields.length > 0) {
-    const emptySig = `${garmentType}:${JSON.stringify(values)}:${emptyFields.join("|")}`;
-    if (pendingEmptyBypassKey !== emptySig) {
-      const confirmEmpty = await showDialog({
-        title: t("emptyMeasurementsTitle"),
-        bodyHtml: `
-          <p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>
-          <ul>${emptyFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>
-        `,
-        badgeType: "warn",
-        buttons: [
-          { label: t("btnConfirmEmptySave"), value: true, primary: true },
-          { label: t("btnNoCancel"), value: false, primary: false }
-        ]
-      });
-      if (!confirmEmpty) return;
-      pendingEmptyBypassKey = emptySig;
-    }
-  }
-
+  // Empty fields and unusually small values share one warning (asked once, not twice).
+  const emptySig = `${garmentType}:${JSON.stringify(values)}:${emptyFields.join("|")}`;
   const cautionSignature = `${garmentType}:${lowValueCautions.map(c => `${c.fieldName}=${c.entered}`).join("|")}`;
-  if (lowValueCautions.length > 0 && pendingCautionBypassKey !== cautionSignature) {
+  const askEmpty = emptyFields.length > 0 && pendingEmptyBypassKey !== emptySig;
+  const askCaution = lowValueCautions.length > 0 && pendingCautionBypassKey !== cautionSignature;
+  let warningAccepted = false;
+  if (askEmpty || askCaution) {
     const proceed = await showDialog({
-      title: t("cautionTitle"),
+      title: askCaution ? t("cautionTitle") : t("emptyMeasurementsTitle"),
       bodyHtml: `
-        <p>${escapeHtml(t("cautionBody"))}</p>
+        ${askCaution ? `<p>${escapeHtml(t("cautionBody"))}</p>
         <ul>
           ${lowValueCautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}
-        </ul>
+        </ul>` : ""}
+        ${askEmpty ? `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>
+        <ul>${emptyFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>` : ""}
       `,
       badgeType: "warn",
       buttons: [
@@ -3872,7 +4097,9 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
       ]
     });
     if (!proceed) return;
-    pendingCautionBypassKey = cautionSignature;
+    if (askEmpty) pendingEmptyBypassKey = emptySig;
+    if (askCaution) pendingCautionBypassKey = cautionSignature;
+    warningAccepted = true;
   }
 
   pendingCautionBypassKey = "";
@@ -3884,7 +4111,8 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     values,
     notes: readNotesField("popupGarmentNotes"),
     emptyCount: emptyFields.length,
-    emptyConfirmed: true // checked (and accepted) in this pop-up: the final save won't ask again
+    emptyConfirmed: true, // checked (and accepted) in this pop-up: the final save won't ask again
+    warningAccepted       // "Save anyway" chosen here: the final save won't ask "Save changes?" either
   };
   document.getElementById("selectedGarment").value = garmentType;
   closeEditEntityModal();
@@ -3979,6 +4207,7 @@ async function savePopupCustomFitting(e) {
   }
 
   const hasNoValues = Object.keys(values).length === 0;
+  let customWarningAccepted = false;
   if (emptyFieldLabels.length > 0 || hasNoValues) {
     const summaryText = hasNoValues
       ? (customTitle || garmentName("Custom"))
@@ -3999,6 +4228,7 @@ async function savePopupCustomFitting(e) {
       });
       if (!confirmEmpty) return;
       pendingEmptyBypassKey = emptySig;
+      customWarningAccepted = true;
     }
   }
 
@@ -4010,7 +4240,8 @@ async function savePopupCustomFitting(e) {
     values,
     notes: readNotesField("popupGarmentNotes"),
     emptyCount: emptyFieldLabels.length + (hasNoValues ? 1 : 0),
-    emptyConfirmed: true
+    emptyConfirmed: true,
+    warningAccepted: customWarningAccepted
   };
   document.getElementById("selectedGarment").value = "Custom";
   closeEditEntityModal();
@@ -4355,7 +4586,7 @@ async function handleSaveFitting(e) {
         const expectedFields = GARMENT_TEMPLATES[rec.garmentType] || [];
         const vals = rec.values || {};
         const missingInSheet = expectedFields.filter(f => {
-          const v = resolveMeasurementValue(vals, f);
+          const v = resolveMeasurementValue(vals, f, rec.garmentType);
           return v === undefined || v === null || String(v).trim() === "";
         });
         if (missingInSheet.length > 0) {
@@ -4384,11 +4615,14 @@ async function handleSaveFitting(e) {
     });
     if (!confirmEmpty) return;
   }
+  // One question per save: if "Save anyway" was already answered (here or in the garment
+  // pop-up), that is the confirmation — don't follow it with "Save changes?".
+  const saveAlreadyConfirmed = emptyNotes.length > 0 || stagedList.some(r => r.warningAccepted);
 
   const isBrandNewCustomer = !editingCustomerId;
   const isEditingExistingRecord = Boolean(editingCustomerId && editingMeasurementId);
 
-  if (isEditingExistingRecord && stagedList.length > 0) {
+  if (isEditingExistingRecord && stagedList.length > 0 && !saveAlreadyConfirmed) {
     const primaryStaged = stagedList[0];
     const detailLabel = primaryStaged.garmentType === "Custom"
       ? (primaryStaged.customTitle || garmentName("Custom"))
@@ -4466,7 +4700,8 @@ async function handleSaveFitting(e) {
           garmentType: rec.garmentType,
           recordKey: `${customerId}:${rec.garmentType}`,
           unit: rec.unit || currentUnit,
-          values: rec.values || {},
+          // keep older / extra saved values (not on the current sheet) unless the garment was trashed
+          values: { ...(revived ? {} : extraMeasurementValues(rec.garmentType, existingForType?.values)), ...(rec.values || {}) },
           notes: rec.notes !== undefined ? rec.notes : (revived ? "" : (existingForType?.notes || "")),
           createdAt: existingForType?.createdAt || now,
           updatedAt: now,
@@ -4679,9 +4914,12 @@ function setMobileDetailOpen(open) {
 function openMobileClientDetail() {
   if (!isPhoneLayout() || currentViewId !== "archiveView" || !activeCustomerId) return;
   setMobileDetailOpen(true);
-  if (!history.state?.clientDetail) {
-    history.pushState({ viewId: "archiveView", customerId: activeCustomerId, clientDetail: true }, "", "#archiveView");
-  }
+  const customerId = activeCustomerId;
+  whenHistoryReady(() => {
+    if (!history.state?.clientDetail) {
+      history.pushState({ viewId: "archiveView", customerId, clientDetail: true }, "", "#archiveView");
+    }
+  });
 }
 
 function closeMobileClientDetail() {
@@ -4695,20 +4933,33 @@ window.matchMedia("(max-width: 719px)").addEventListener("change", (e) => {
 });
 
 // Measurements in the standard tailoring order for the garment (custom records keep theirs).
+// A garment's fields in its sections, each with a small heading. renderCell(field, index)
+// returns one field's HTML. Garments without sections (or a given field list) render as one grid.
+function measureSectionsHtml(garmentType, renderCell, fallbackFields = null) {
+  const sections = GARMENT_SECTIONS[garmentType];
+  let i = 0;
+  if (!sections) {
+    const list = fallbackFields || GARMENT_TEMPLATES[garmentType] || [];
+    return `<div class="measure-grid" style="margin-bottom:20px;">${list.map(f => renderCell(f, i++)).join("")}</div>`;
+  }
+  return sections.map(([key, fields]) => `
+    <section class="measure-section">
+      <h5 class="measure-section-title">${escapeHtml(t(key))}</h5>
+      <div class="measure-grid">${fields.map(f => renderCell(f, i++)).join("")}</div>
+    </section>`).join("");
+}
+
 function orderedMeasurementEntries(m) {
   const vals = parseMeasurementMap(m.values);
   const template = GARMENT_TEMPLATES[m.garmentType] || [];
   const seen = new Set();
   const out = [];
   template.forEach(f => {
-    const v = resolveMeasurementValue(vals, f);
-    if (v !== undefined && v !== "" && v !== null) {
-      out.push([f, v]);
-      Object.keys(vals).forEach(k => { if (normalizeCustomFieldKey(k) === normalizeCustomFieldKey(f)) seen.add(k); });
-      seen.add(f);
-    }
+    const key = resolveMeasurementKey(vals, f, m.garmentType);
+    if (key) { out.push([f, vals[key]]); seen.add(key); }
   });
-  Object.entries(vals).forEach(([k, v]) => { if (!seen.has(k) && v !== "" && v !== null) out.push([k, v]); });
+  // Anything else that was saved (older names, extra fields) after the sheet's own fields
+  Object.entries(vals).forEach(([k, v]) => { if (!seen.has(k) && v !== "" && v !== null && v !== undefined) out.push([k, v]); });
   return out;
 }
 
@@ -4731,10 +4982,16 @@ const GARMENT_ICON_PATHS = {
   Pant:    '<path d="M7 3h10l1.2 18h-4.4L12 10.5 10.2 21H5.8z"/><path d="M7 6h10"/>',
   Lehanga: '<path d="M8.5 4h7v3l5.5 13.5H3L8.5 7z"/><path d="M8.5 7h7M10.5 7 8.5 20.5M13.5 7l2 13.5M12 7v13.5"/>',
   Tops:    '<path d="M8 5 4 7.6l1.8 3.2 2-1V16h8.4V9.8l2 1 1.8-3.2L16 5c-.9 1.2-2.3 1.9-4 1.9S8.9 6.2 8 5z"/>',
-  Custom:  '<path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l1.8 1.8M9.8 10.2l1.8 1.8M12.6 7.4l1.8 1.8"/>'
+  Custom:  '<path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l1.8 1.8M9.8 10.2l1.8 1.8M12.6 7.4l1.8 1.8"/>',
+  CropTop: '<path d="M8 6 4 8.4l1.8 3.1 2-1V14h8.4v-3.5l2 1L20 8.4 16 6c-.9 1.1-2.3 1.7-4 1.7S8.9 7.1 8 6z"/>',
+  Kurta:   '<path d="M9 3h6l1.2 2.2L20 7l-2 3.6-1.6-.9V21H7.6V9.7L6 10.6 4 7l3.8-1.8z"/><path d="M12 3v6"/>',
+  Pancha:  '<path d="M6 3h12l1 18h-4.5L12 9.5 9.5 21H5z"/><path d="M6 6.5h12"/>',
+  All:     '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'
 };
 const garmentIconSvg = (type) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GARMENT_ICON_PATHS[type] || GARMENT_ICON_PATHS.Custom}</svg>`;
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg>';
+// A top with a measuring line across it: opens the garment's measurement diagram
+const DIAGRAM_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6l4.5 3.2-2 3.3-2-1V20.5h-7V9l-2 1-2-3.3z"/><path d="M10 13.5h4" stroke-dasharray="1.5 2.2"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 // Unit written out ("in" alone read like a LinkedIn badge)
 const unitWord = (u) => u === "cm"
@@ -5050,6 +5307,9 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
             ${escapeHtml(t("btnTrashGarment"))}</button>
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
+          ${!isCustom && entries.length && window.garmentHasDiagram?.(rec.garmentType) ? `<button type="button" class="icon-btn placard-open-btn" onclick="openGarmentDiagram('${rec.id}', () => openGarmentView('${rec.id}', false, ${fromProfileId ? `'${fromProfileId}'` : "null"}))">
+            ${DIAGRAM_ICON.replace('width="15" height="15"', 'width="16" height="16"')}
+            ${escapeHtml(t("btnViewDiagram"))}</button>` : ""}
           ${entries.length ? `<button type="button" class="icon-btn placard-open-btn" onclick="openPlacard('${rec.id}', ${isCustom}, ${fromProfileId ? `'${fromProfileId}'` : "null"})">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
             ${escapeHtml(t("btnShareCard"))}</button>` : ""}
@@ -5216,8 +5476,12 @@ async function renderClientDetail(customerId) {
             </span>
             <span class="gtile-foot">
               <span class="gtile-date tabular-nums">${escapeHtml(formatShortDateTime(when))}</span>
-              <button type="button" class="gtile-edit" aria-label="${escapeHtml(`${t("editRecord")}: ${headingText}`)}" title="${escapeHtml(t("editRecord"))}"
+              <span class="gtile-actions">
+                ${!isCustom && entries.length && window.garmentHasDiagram?.(m.garmentType) ? `<button type="button" class="gtile-edit gtile-diagram" aria-label="${escapeHtml(`${t("btnViewDiagram")}: ${headingText}`)}" title="${escapeHtml(t("btnViewDiagram"))}"
+                      onclick="event.stopPropagation(); openGarmentDiagram('${m.id}')">${DIAGRAM_ICON}</button>` : ""}
+                <button type="button" class="gtile-edit" aria-label="${escapeHtml(`${t("editRecord")}: ${headingText}`)}" title="${escapeHtml(t("editRecord"))}"
                       onclick="event.stopPropagation(); startEditMeasurement('${m.id}', ${isCustom})">${EDIT_ICON}</button>
+              </span>
             </span>
           </div>
         `;
@@ -5226,7 +5490,10 @@ async function renderClientDetail(customerId) {
   // Quick-add chips only for garments this client doesn't have yet (saved ones are the rows above).
   const garmentChip = (g) => `<button type="button" class="garment-chip" onclick="startQuickAddGarment('${cust.id}', '${g}')"
               title="${escapeHtml(t("chipAddNew"))}"><span aria-hidden="true">+</span> ${escapeHtml(garmentName(g))}</button>`;
-  const unsavedGarments = ["Frock", "Blouse", "Dress", "Pant", "Lehanga", "Tops"].filter(g => !savedGarments.has(g));
+  const garmentsForClient = cust.gender === "male" ? MEN_GARMENTS
+    : cust.gender === "female" ? WOMEN_GARMENTS
+    : [...WOMEN_GARMENTS, ...MEN_GARMENTS];
+  const unsavedGarments = [...garmentsForClient, "All"].filter(g => !savedGarments.has(g));
 
   pane.innerHTML = `
     <div class="detail-mobile-bar">
@@ -5318,6 +5585,50 @@ async function renderClientDetail(customerId) {
 // back one step instead of closing everything. Set right after opening the inner pop-up.
 let editModalBack = null;
 function setEditModalBack(fn) { editModalBack = typeof fn === "function" ? fn : null; }
+
+// The phone's back button (and the browser's) works on pop-ups too: an open pop-up has one
+// history entry, so Back steps back through pop-ups (diagram → garment → profile) and then
+// closes the last one, instead of changing the page underneath while the pop-up stays open.
+// Closing a pop-up with its own buttons removes that entry again. History changes made while
+// our own removal is still in flight wait for it (history.back() is asynchronous), so a
+// close-then-navigate never undoes the navigation.
+let modalHistoryEntry = false;
+let modalPopPending = false;
+const afterModalPop = [];
+function whenHistoryReady(fn) { if (modalPopPending) afterModalPop.push(fn); else fn(); }
+function ensureModalHistoryEntry() {
+  whenHistoryReady(() => {
+    if (modalHistoryEntry || !isEditModalOpen() || !window.history?.pushState) return;
+    history.pushState({ ...(history.state || {}), editModal: true }, "", location.hash || "#");
+    modalHistoryEntry = true;
+  });
+}
+function dropModalHistoryEntry() {
+  if (!modalHistoryEntry) return;
+  modalHistoryEntry = false;
+  if (history.state?.editModal) {
+    modalPopPending = true;
+    history.back();
+    // Safety net: never leave navigation waiting if the browser doesn't report the step back
+    setTimeout(() => { if (modalPopPending) { modalPopPending = false; afterModalPop.splice(0).forEach(fn => fn()); } }, 1000);
+  }
+}
+function isAppDialogOpen() { return Boolean(document.getElementById("appDialogBackdrop")?.classList.contains("open")); }
+window.addEventListener("popstate", (e) => {
+  if (modalPopPending) { // our own removal of the pop-up's entry: nothing else to do
+    modalPopPending = false; e.stopImmediatePropagation();
+    afterModalPop.splice(0).forEach(fn => fn());
+    return;
+  }
+  const dialogOpen = isAppDialogOpen();
+  if (dialogOpen) closeDialog(false); // Back answers an open question with "Cancel"
+  if (modalHistoryEntry && isEditModalOpen() && !e.state?.editModal) {
+    e.stopImmediatePropagation();
+    modalHistoryEntry = false;
+    if (dialogOpen) { ensureModalHistoryEntry(); return; } // only the question closes; the pop-up stays
+    dismissEditModal(); // one step back (re-adds the entry if a pop-up opens again), or close
+  }
+}, true);
 function dismissEditModal() {
   if (editModalBack) {
     const back = editModalBack;
@@ -5340,6 +5651,7 @@ function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bo
   document.getElementById("editEntityModalSub").textContent = subtitle;
   document.getElementById("editEntityModalBody").innerHTML = bodyHtml;
   backdrop.classList.add("open");
+  ensureModalHistoryEntry();
 }
 
 // Set when cloud changes arrived while a pop-up was open, so the list is redrawn once it closes.
@@ -5349,6 +5661,7 @@ function closeEditEntityModal() {
   editModalBack = null;
   const backdrop = document.getElementById("editEntityModalBackdrop");
   backdrop.classList.remove("open");
+  dropModalHistoryEntry();
   if (archiveRedrawPending) {
     archiveRedrawPending = false;
     if (document.getElementById("archiveView")?.classList.contains("active")) renderArchiveDirectory();
@@ -5659,9 +5972,8 @@ async function startEditMeasurement(measurementId, isCustom = false) {
     subtitle: `${t("lastEditedLabel")}: ${formatDateTime(rec.updatedAt || rec.createdAt)}`,
     bodyHtml: `
       <form id="modalEditStandardForm" onsubmit="saveModalStandardMeasurement(event, '${rec.id}')">
-        <div class="measure-grid" style="margin-bottom:20px;">
-          ${fields.map((f, idx) => {
-            const resolvedVal = resolveMeasurementValue(parsedValues, f);
+        ${measureSectionsHtml(rec.garmentType, (f, idx) => {
+            const resolvedVal = resolveMeasurementValue(parsedValues, f, rec.garmentType);
             const presetVal = resolvedVal !== undefined ? resolvedVal : "";
             const minVal = getMinThresholdForField(f, modalEditUnit);
             const displayField = fieldLabel(f);
@@ -5690,8 +6002,7 @@ async function startEditMeasurement(measurementId, isCustom = false) {
                 </div>
               </div>
             `;
-          }).join("")}
-        </div>
+          }, fields)}
         ${garmentNotesFieldHtml("modalGarmentNotes", rec.notes)}
         <div class="modal-actions">
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
@@ -5758,45 +6069,36 @@ async function saveModalStandardMeasurement(e, measurementId) {
     return;
   }
 
-  if (emptyFields.length > 0) {
-    const okEmpty = await showDialog({
-      title: t("emptyMeasurementsTitle"),
-      bodyHtml: `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>`,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnConfirmEmptySave"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!okEmpty) return;
-  }
-
-  if (cautions.length > 0) {
-    const okCaution = await showDialog({
-      title: t("cautionTitle"),
-      bodyHtml: `<p>${escapeHtml(t("cautionBody"))}</p><ul>${cautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}</ul>`,
+  // Ask once. Empty fields and unusually small values share one warning, and choosing
+  // "Save anyway" there is the save: no second "Save changes?" question after it.
+  if (emptyFields.length > 0 || cautions.length > 0) {
+    const okWarn = await showDialog({
+      title: cautions.length ? t("cautionTitle") : t("emptyMeasurementsTitle"),
+      bodyHtml: `
+        ${cautions.length ? `<p>${escapeHtml(t("cautionBody"))}</p><ul>${cautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}</ul>` : ""}
+        ${emptyFields.length ? `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>` : ""}`,
       badgeType: "warn",
       buttons: [
         { label: t("btnConfirmSave"), value: true, primary: true },
         { label: t("btnNoCancel"), value: false, primary: false }
       ]
     });
-    if (!okCaution) return;
+    if (!okWarn) return;
+  } else {
+    const confirmed = await showDialog({
+      title: t("confirmSaveEditTitle"),
+      bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
+        clientName: clientLabel,
+        detail: garmentName(existing.garmentType)
+      }))}</p>`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnYesSaveChanges"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!confirmed) return;
   }
-
-  const confirmed = await showDialog({
-    title: t("confirmSaveEditTitle"),
-    bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-      clientName: clientLabel,
-      detail: garmentName(existing.garmentType)
-    }))}</p>`,
-    badgeType: "warn",
-    buttons: [
-      { label: t("btnYesSaveChanges"), value: true, primary: true },
-      { label: t("btnNoCancel"), value: false, primary: false }
-    ]
-  });
-  if (!confirmed) return;
 
   const now = new Date().toISOString();
   const modalNotes = readNotesField("modalGarmentNotes");
@@ -5804,7 +6106,7 @@ async function saveModalStandardMeasurement(e, measurementId) {
     await db.measurements.put({
       ...existing,
       unit: modalEditUnit,
-      values,
+      values: { ...extraMeasurementValues(existing.garmentType, existing.values), ...values },
       notes: modalNotes,
       updatedAt: now,
       syncStatus: "pending"
@@ -5815,7 +6117,7 @@ async function saveModalStandardMeasurement(e, measurementId) {
   });
 
   activeCustomerId = existing.customerId;
-  closeEditEntityModal();
+  dismissEditModal(); // back to the garment view it was opened from (shows the saved values), else close
   await updateQueueStatus();
   await renderArchiveDirectory();
   scheduleBackgroundSync(100);
@@ -5905,21 +6207,22 @@ async function saveModalCustomMeasurement(e, customId) {
       ]
     });
     if (!okEmpty) return;
+  } else {
+    // Asked once: "Save anyway" above already is the confirmation
+    const confirmed = await showDialog({
+      title: t("confirmSaveEditTitle"),
+      bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
+        clientName: clientLabel,
+        detail: title || garmentName("Custom")
+      }))}</p>`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnYesSaveChanges"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!confirmed) return;
   }
-
-  const confirmed = await showDialog({
-    title: t("confirmSaveEditTitle"),
-    bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-      clientName: clientLabel,
-      detail: title || garmentName("Custom")
-    }))}</p>`,
-    badgeType: "warn",
-    buttons: [
-      { label: t("btnYesSaveChanges"), value: true, primary: true },
-      { label: t("btnNoCancel"), value: false, primary: false }
-    ]
-  });
-  if (!confirmed) return;
 
   const now = new Date().toISOString();
   const modalNotes = readNotesField("modalGarmentNotes");
@@ -5938,7 +6241,7 @@ async function saveModalCustomMeasurement(e, customId) {
   });
 
   activeCustomerId = existing.customerId;
-  closeEditEntityModal();
+  dismissEditModal(); // back to the garment view it was opened from (shows the saved values), else close
   await updateQueueStatus();
   await renderArchiveDirectory();
   scheduleBackgroundSync(100);
@@ -6625,8 +6928,42 @@ function getFieldValueFlexible(mapObj, fieldName) {
   return "";
 }
 
-function resolveMeasurementValue(mapObj, fieldName) {
+// Which saved key holds this field's value: the field itself, then this garment's old names,
+// then names that mean the same everywhere, then a loose match (case / spacing / punctuation).
+function resolveMeasurementKey(mapObj, fieldName, garmentType = null) {
+  if (!mapObj || typeof mapObj !== "object") return null;
+  const filled = (k) => k !== undefined && mapObj[k] !== "" && mapObj[k] !== undefined && mapObj[k] !== null;
+  const lower = (x) => String(x).trim().toLowerCase();
+  const loose = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const candidates = [fieldName, ...((garmentType && GARMENT_FIELD_ALIASES[garmentType]?.[fieldName]) || []), ...(MEASUREMENT_FIELD_ALIASES[fieldName] || [])];
+  const keys = Object.keys(mapObj);
+  for (const c of candidates) {
+    const k = Object.prototype.hasOwnProperty.call(mapObj, c) ? c : keys.find(x => lower(x) === lower(c));
+    if (filled(k)) return k;
+  }
+  const target = loose(fieldName);
+  const k = keys.find(x => loose(x) === target);
+  return filled(k) ? k : null;
+}
+
+// Saved values that aren't part of this garment's current sheet (older field names, extra
+// fields from a client's link). They're kept whenever the record is saved, never dropped.
+function extraMeasurementValues(garmentType, values) {
+  const vals = parseMeasurementMap(values);
+  const template = GARMENT_TEMPLATES[garmentType] || [];
+  if (!template.length) return {};
+  const used = new Set(template.map(f => resolveMeasurementKey(vals, f, garmentType)).filter(Boolean));
+  const out = {};
+  for (const [k, v] of Object.entries(vals)) if (!used.has(k) && v !== "" && v !== null && v !== undefined) out[k] = v;
+  return out;
+}
+
+function resolveMeasurementValue(mapObj, fieldName, garmentType = null) {
   if (!mapObj || typeof mapObj !== "object") return "";
+  if (garmentType) {
+    const key = resolveMeasurementKey(mapObj, fieldName, garmentType);
+    return key ? mapObj[key] : "";
+  }
 
   const direct = getFieldValueFlexible(mapObj, fieldName);
   if (direct !== "" && direct !== undefined && direct !== null) {
