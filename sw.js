@@ -1,11 +1,14 @@
-const CACHE_NAME = "fitfolio-rich-romance-v50";
+const CACHE_NAME = "fitfolio-rich-romance-v54";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./app.js",
+  "./i18n-phrases.js",
+  "./placard.js",
   "./client-fields.js",
   "./remote-intake.js",
   "./backup.js",
+  "./notifications.js",
   "./theme.css",
   "./manifest.json",
   "./assets/logo-login.png",
