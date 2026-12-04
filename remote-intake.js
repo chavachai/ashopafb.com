@@ -791,6 +791,10 @@
       </div>`;
 
     const backdrop = document.getElementById("editEntityModalBackdrop");
+    // Opened right after another pop-up closed (e.g. a client request): cancel its pending
+    // clean-up, which would otherwise empty this pop-up a moment later.
+    if (typeof modalCloseTimer !== "undefined" && modalCloseTimer) { clearTimeout(modalCloseTimer); modalCloseTimer = null; }
+    if (typeof setEditModalBack === "function") setEditModalBack(null);
     document.getElementById("editEntityModalBadge").textContent = "Measurement link";
     document.getElementById("editEntityModalTitle").textContent = "Ask client for measurements";
     document.getElementById("editEntityModalSub").textContent = cleanName;
@@ -829,9 +833,16 @@
         : window.location.href.split(/[?#]/)[0];
       return `${base}?intake=${code}`;
     };
-    const listText = (items) => items.length <= 1 ? (items[0] || "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-    const message = () =>
-      `Namaste ${firstName}! Please fill in your ${listText(selected())} measurements for ${BOUTIQUE_NAME} using this link (it works once):`;
+    // The message to the client follows the app's language (Telugu when the app is in Telugu).
+    const inTelugu = () => typeof currentLang !== "undefined" && currentLang === "te";
+    const listText = (items) => {
+      const names = inTelugu() ? items.map(label) : items;
+      const and = inTelugu() ? " మరియు " : " and ";
+      return names.length <= 1 ? (names[0] || "") : `${names.slice(0, -1).join(", ")}${and}${names[names.length - 1]}`;
+    };
+    const message = () => inTelugu()
+      ? `నమస్తే ${firstName}! దయచేసి ${BOUTIQUE_NAME} కోసం మీ ${listText(selected())} కొలతలను ఈ లింక్ ద్వారా నింపండి (ఇది ఒక్కసారే పనిచేస్తుంది):`
+      : `Namaste ${firstName}! Please fill in your ${listText(selected())} measurements for ${BOUTIQUE_NAME} using this link (it works once):`;
     const setupError = (err) => {
       urlInput.value = "";
       const missingSetup = err && /client_name|expires_at|garments|column|schema cache/i.test(err.message || "");
@@ -960,6 +971,59 @@
   /* ------------------------------------------------------------------------
      3. STUDIO INBOX: REVIEW & APPROVE REMOTE SUBMISSIONS
      ------------------------------------------------------------------------ */
+  const submissionCache = new Map(); // id -> { sub, customerId, customerName } for the pop-up
+  const tx_ = (str) => (typeof tx === "function" ? tx(str) : str);
+  const whenText = (iso) => (typeof formatDateTime === "function" ? formatDateTime(iso) : new Date(iso).toLocaleString());
+
+  // A client's request in a pop-up: measurements, note, and the Approve / Dismiss actions.
+  window.openSubmissionPopup = function (submissionId) {
+    const entry = submissionCache.get(submissionId);
+    if (!entry || typeof openEditEntityModal !== "function") return;
+    const { sub, customerId, customerName } = entry;
+    const unit = sub.unit || "in";
+    const labelFor = (k) => fieldLabel_((REMOTE_GARMENT_FIELDS[sub.garment_type] || []).find(f => f.key === k)?.label || k);
+    const tags = Object.entries(sub.values || {})
+      .map(([k, v]) => `<div class="measure-row"><dt>${escapeHtml(labelFor(k))}</dt><dd class="tabular-nums">${escapeHtml(String(v))} ${escapeHtml(unit)}</dd></div>`)
+      .join("");
+    const isPending = sub.status === "pending";
+    const wantsCorrection = sub.correction_requested_at && !sub.correction_handled_at;
+    const fullBadge = isPending
+      ? (wantsCorrection ? "Client asked for a new link · Waiting for your approval" : "Client submitted · Waiting for your review")
+      : `${sub.status === "approved" ? "Saved earlier" : "Dismissed earlier"} · Client asked for a new link · Waiting for your approval`;
+    const corrBanner = wantsCorrection ? `
+      <div class="corr-banner">
+        <strong>Client says something is wrong and asked for a new link</strong>
+        <span>“${escapeHtml(sub.correction_note || "")}” · ${escapeHtml(whenText(sub.correction_requested_at))}</span>
+        <div class="corr-banner-actions">
+          <button type="button" class="icon-btn" onclick="closeEditEntityModal(); markCorrectionHandled('${sub.id}', '${customerId}')">Close without link</button>
+          <button type="button" class="btn-couture" style="padding:9px 16px;font-size:0.84rem;" onclick="sendCorrectionLink('${sub.id}', '${customerId}')">Approve &amp; send new link</button>
+        </div>
+      </div>` : "";
+
+    openEditEntityModal({
+      badgeText: tx_("Client request"),
+      title: `${garmentLabel(sub.garment_type)} — ${customerName}`,
+      subtitle: `Sent ${whenText(sub.submitted_at)}`,
+      bodyHtml: `
+        <div class="sub-popup">
+          <span class="modal-badge warn sub-card-badge">${escapeHtml(fullBadge)}</span>
+          <div class="sub-card-info">
+            ${sub.client_email ? `<span>${escapeHtml(sub.client_email)}</span>` : ""}
+            <span>${escapeHtml(unit)}</span>
+          </div>
+          ${sub.client_notes ? `<div class="sub-card-note">Note: ${escapeHtml(sub.client_notes)}</div>` : ""}
+          ${corrBanner}
+          ${tags ? `<dl class="measure-list is-large">${tags}</dl>` : ""}
+          <div class="modal-actions" style="margin-top:18px;">
+            <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(typeof t === "function" ? t("btnClose") : "Close")}</button>
+            ${isPending ? `
+            <button type="button" class="icon-btn" onclick="closeEditEntityModal(); dismissRemoteSubmission('${sub.id}', '${customerId}')">Dismiss</button>
+            <button type="button" class="btn-couture" style="padding:11px 22px;font-size:0.86rem;" onclick="closeEditEntityModal(); approveRemoteSubmission('${sub.id}')">Approve &amp; Save</button>` : ""}
+          </div>
+        </div>`
+    });
+  };
+
   window.fetchPendingSubmissionsForCustomer = async function (customerId) {
     const sb = getSupabaseClient();
     if (!sb || !customerId) return [];
@@ -1104,6 +1168,7 @@ ${line}` : line;
     openRemoteShareModal(customerId, name, "", garments, async () => {
       await markHandled(sb, rows);
       rows.forEach(r => pane?.querySelector(`[data-sub-card="${r.id}"] .corr-banner`)?.remove());
+      if (typeof renderClientDetail === "function") renderClientDetail(customerId);
     });
   };
 
@@ -1168,44 +1233,27 @@ ${line}` : line;
         inboxWrap.className = "remote-inbox-wrap";
         inboxWrap.innerHTML = pending
           .map((sub) => {
-            const unit = sub.unit || "in";
-            const labelFor = (k) => (REMOTE_GARMENT_FIELDS[sub.garment_type] || []).find(f => f.key === k)?.label || k;
-            const tags = Object.entries(sub.values || {})
-              .map(([k, v]) => `<div class="spec-tag"><strong>${escapeHtml(labelFor(k))}</strong><span>${escapeHtml(String(v))} ${escapeHtml(unit)}</span></div>`)
-              .join("");
-            const isPending = sub.status === "pending";
+            // One compact row per request (garment, status, count, time).
+            // Tapping it opens the full request in a pop-up (openSubmissionPopup).
+            submissionCache.set(sub.id, { sub, customerId: selectedId, customerName });
+            const entries = Object.entries(sub.values || {});
             const wantsCorrection = sub.correction_requested_at && !sub.correction_handled_at;
-            const when = (iso) => (typeof formatDateTime === "function" ? formatDateTime(iso) : new Date(iso).toLocaleString());
-            const badge = isPending
-              ? `<span class="modal-badge warn" style="margin-bottom:6px;">${wantsCorrection ? "Client asked for a new link · Waiting for your approval" : "Client submitted · Waiting for your review"}</span>`
-              : `<span class="modal-badge warn" style="margin-bottom:6px;">${sub.status === "approved" ? "Saved earlier" : "Dismissed earlier"} · Client asked for a new link · Waiting for your approval</span>`;
-            const corrBanner = wantsCorrection ? `
-              <div class="corr-banner">
-                <strong>Client says something is wrong and asked for a new link</strong>
-                <span>“${escapeHtml(sub.correction_note || "")}” · ${escapeHtml(when(sub.correction_requested_at))}</span>
-                <div class="corr-banner-actions">
-                  <button type="button" class="icon-btn" onclick="markCorrectionHandled('${sub.id}', '${selectedId}')">Close without link</button>
-                  <button type="button" class="btn-couture" style="padding:9px 16px;font-size:0.84rem;" onclick="sendCorrectionLink('${sub.id}', '${selectedId}')">Approve &amp; send new link</button>
-                </div>
-              </div>` : "";
+            const statusText = wantsCorrection ? tx_("New link requested") : tx_("Waiting for review");
             return `
-              <div class="record-card" data-sub-card="${sub.id}" style="border-color:var(--burgundy);background:var(--gold-tint);">
-                <div class="record-card-head">
-                  <div>
-                    ${badge}
-                    <h4>${escapeHtml(sub.garment_type)} (${escapeHtml(unit)})</h4>
-                    <div class="timestamp-tag">Sent ${escapeHtml(when(sub.submitted_at))}${sub.client_email ? ` · ${escapeHtml(sub.client_email)}` : ""}</div>
-                    ${sub.client_notes ? `<div class="timestamp-tag">Note: ${escapeHtml(sub.client_notes)}</div>` : ""}
-                  </div>
-                  ${isPending ? `
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="icon-btn" onclick="dismissRemoteSubmission('${sub.id}', '${selectedId}')">Dismiss</button>
-                    <button type="button" class="btn-couture" style="padding:9px 18px;font-size:0.84rem;" onclick="approveRemoteSubmission('${sub.id}')">Approve &amp; Save</button>
-                  </div>` : ""}
-                </div>
-                ${corrBanner}
-                <div class="spec-tags">${tags}</div>
-              </div>
+              <button type="button" class="sub-card${wantsCorrection ? " wants-correction" : ""}" data-sub-card="${sub.id}"
+                      onclick="openSubmissionPopup('${sub.id}')">
+                <span class="sub-card-summary">
+                  <span class="sub-card-dot" aria-hidden="true"></span>
+                  <span class="sub-card-main">
+                    <span class="sub-card-titleline">
+                      <span class="sub-card-title">${escapeHtml(garmentLabel(sub.garment_type))}</span>
+                      <span class="sub-card-status">${escapeHtml(statusText)}</span>
+                    </span>
+                    <span class="sub-card-meta tabular-nums">${escapeHtml(tx_(`${entries.length} measurements`))} · ${escapeHtml(whenText(sub.submitted_at))}</span>
+                  </span>
+                  <span class="sub-card-chev" aria-hidden="true">›</span>
+                </span>
+              </button>
             `;
           })
           .join("");
@@ -1215,6 +1263,8 @@ ${line}` : line;
           topBar.insertAdjacentElement("afterend", inboxWrap);
         }
       }
+      // Opened from the notification bell: expand that request and bring it into view.
+      if (typeof window.openPendingReviewCard === "function") window.openPendingReviewCard();
     });
 
     observer.observe(pane, { childList: true, subtree: true });

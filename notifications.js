@@ -1,0 +1,213 @@
+// Notification bell: everything waiting for the boutique's attention, in one place.
+//  - Measurements a client sent through a link (waiting for review)
+//  - A client asking for a new link because something was wrong
+//  - (Owner only) new staff accounts waiting for approval
+// Each item opens its own context: the client's request (expanded and highlighted) or Staff access.
+// Items are to-dos, not messages: they disappear once handled, so there is no read/unread state.
+(function () {
+  const REFRESH_MS = 60 * 1000;
+  const root = document.getElementById("notifRoot");
+  const bell = document.getElementById("notifBellBtn");
+  const panel = document.getElementById("notifPanel");
+  const list = document.getElementById("notifList");
+  const countEl = document.getElementById("notifCount");
+  const subEl = document.getElementById("notifPanelSub");
+  if (!root || !bell || !panel) return;
+
+  const te = () => typeof currentLang !== "undefined" && currentLang === "te";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const when = (iso) => (typeof formatDateTime === "function" ? formatDateTime(iso) : new Date(iso).toLocaleString());
+  const garment = (g) => (typeof garmentName === "function" ? garmentName(g) : g);
+  const signedIn = () => typeof activeUser !== "undefined" && !!activeUser && !document.body.classList.contains("logged-out");
+
+  let items = [];
+  let loading = null;
+
+  async function fetchSubmissions() {
+    if (typeof supabaseClient === "undefined" || !supabaseClient) return [];
+    let { data, error } = await supabaseClient
+      .from("measurement_submissions")
+      .select("id, customer_id, garment_type, submitted_at, status, correction_requested_at, correction_handled_at")
+      .or("status.eq.pending,and(correction_requested_at.not.is.null,correction_handled_at.is.null)")
+      .order("submitted_at", { ascending: false })
+      .limit(50);
+    if (error) {
+      // Database without the correction columns yet: pending submissions only.
+      ({ data, error } = await supabaseClient
+        .from("measurement_submissions")
+        .select("id, customer_id, garment_type, submitted_at, status")
+        .eq("status", "pending")
+        .order("submitted_at", { ascending: false })
+        .limit(50));
+    }
+    if (error || !data) return [];
+    const out = [];
+    for (const sub of data) {
+      const cust = await db.customers.get(sub.customer_id);
+      if (!cust || cust.deletedAt) continue; // client not on this device (or deleted)
+      const wantsLink = !!(sub.correction_requested_at && !sub.correction_handled_at);
+      out.push({
+        kind: wantsLink ? "newLink" : "review",
+        id: sub.id,
+        customerId: sub.customer_id,
+        name: `${cust.firstName || ""} ${cust.lastName || ""}`.trim(),
+        initials: typeof getClientInitials === "function" ? getClientInitials(cust) : "",
+        photoUrl: cust.photoUrl || "",
+        garment: sub.garment_type,
+        at: wantsLink ? sub.correction_requested_at : sub.submitted_at
+      });
+    }
+    return out;
+  }
+
+  async function fetchStaffRequests() {
+    if (typeof supabaseClient === "undefined" || !supabaseClient) return [];
+    const { data, error } = await supabaseClient.rpc("fitfolio_list_staff");
+    if (error || !data) return []; // not the owner: nothing to approve
+    return data
+      .filter(st => !st.is_owner && st.status !== "approved" && st.status !== "revoked")
+      .map(st => ({ kind: "staff", id: st.user_id, name: st.display_name || st.email, email: st.email, at: st.created_at || null }));
+  }
+
+  async function refresh() {
+    if (!signedIn() || !navigator.onLine) { render(); return; }
+    if (loading) return loading;
+    loading = (async () => {
+      try {
+        if (typeof getCloudSession === "function" && !(await getCloudSession())) { items = []; return; }
+        const [subs, staff] = await Promise.all([fetchSubmissions().catch(() => []), fetchStaffRequests().catch(() => [])]);
+        items = [...subs, ...staff].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+      } finally {
+        loading = null;
+        render();
+      }
+    })();
+    return loading;
+  }
+
+  function itemText(it) {
+    const g = esc(garment(it.garment));
+    const n = `<strong>${esc(it.name)}</strong>`;
+    if (it.kind === "review") {
+      return te()
+        ? { title: `${n} ${g} కొలతలు పంపారు`, sub: "మీ సమీక్ష కోసం వేచి ఉంది" }
+        : { title: `${n} sent ${g} measurements`, sub: "Waiting for your review" };
+    }
+    if (it.kind === "newLink") {
+      return te()
+        ? { title: `${n} కొత్త లింక్ అడిగారు (${g})`, sub: "ఏదో తప్పు ఉందని చెప్పారు" }
+        : { title: `${n} asked for a new link (${g})`, sub: "Says something was wrong" };
+    }
+    return te()
+      ? { title: `${n} సిబ్బంది యాక్సెస్ అడుగుతున్నారు`, sub: esc(it.email || "") }
+      : { title: `${n} wants staff access`, sub: esc(it.email || "") };
+  }
+
+  function render() {
+    const n = signedIn() ? items.length : 0;
+    countEl.hidden = n === 0;
+    countEl.textContent = n > 9 ? "9+" : String(n);
+    const label = te() ? "నోటిఫికేషన్లు" : "Notifications";
+    bell.setAttribute("aria-label", n ? `${label}: ${n}` : label);
+    bell.title = label;
+    panel.querySelector(".notif-panel-head strong").textContent = label;
+    subEl.textContent = n ? (te() ? `${n} చూడాల్సినవి` : `${n} to review`) : "";
+
+    if (!n) {
+      list.innerHTML = `<div class="notif-empty">
+        <span class="notif-empty-icon" aria-hidden="true">✓</span>
+        <strong>${te() ? "అన్నీ పూర్తయ్యాయి" : "You're all caught up"}</strong>
+        <span>${te() ? "కస్టమర్లు కొలతలు పంపినప్పుడు ఇక్కడ కనిపిస్తాయి." : "When clients send measurements, they'll show up here."}</span>
+      </div>`;
+      return;
+    }
+    list.innerHTML = items.map((it, i) => {
+      const { title, sub } = itemText(it);
+      const avatar = it.kind === "staff"
+        ? `<span class="notif-avatar is-staff" aria-hidden="true">👤</span>`
+        : it.photoUrl
+          ? `<span class="notif-avatar"><img src="${it.photoUrl}" alt="" /></span>`
+          : `<span class="notif-avatar">${esc(it.initials)}</span>`;
+      const tag = it.kind === "newLink" ? (te() ? "కొత్త లింక్" : "New link")
+        : it.kind === "staff" ? (te() ? "సిబ్బంది" : "Staff") : (te() ? "సమీక్ష" : "Review");
+      return `<button type="button" class="notif-item kind-${it.kind}" data-index="${i}">
+        ${avatar}
+        <span class="notif-text">
+          <span class="notif-title">${title}</span>
+          <span class="notif-sub">${sub}${it.at ? ` · <span class="tabular-nums">${esc(when(it.at))}</span>` : ""}</span>
+        </span>
+        <span class="notif-tag">${esc(tag)}</span>
+      </button>`;
+    }).join("");
+  }
+
+  // ---- Open / close the panel ----
+  const isOpen = () => root.classList.contains("open");
+  function setOpen(open) {
+    root.classList.toggle("open", open);
+    bell.setAttribute("aria-expanded", String(open));
+    if (open) {
+      if (typeof closeProfileMenu === "function") closeProfileMenu();
+      refresh();
+    }
+  }
+  bell.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!isOpen()); });
+  document.addEventListener("pointerdown", (e) => { if (isOpen() && !root.contains(e.target)) setOpen(false); }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) { e.stopImmediatePropagation(); setOpen(false); bell.focus(); } }, true);
+  // Opening the profile menu closes this panel.
+  document.getElementById("profileTriggerBtn")?.addEventListener("click", () => setOpen(false));
+
+  // ---- Each notification opens its context ----
+  list.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".notif-item");
+    if (!btn) return;
+    const it = items[Number(btn.dataset.index)];
+    if (!it) return;
+    setOpen(false);
+    if (it.kind === "staff") {
+      if (typeof openStaffAccess === "function") openStaffAccess();
+      return;
+    }
+    window.__openReviewId = it.id;
+    if (typeof openArchive === "function") await openArchive(it.customerId);
+    // If the request is already on screen (same client), open it right away.
+    window.openPendingReviewCard();
+  });
+
+  // Called when a client's requests are drawn (remote-intake.js): highlight the one asked for and open it.
+  window.openPendingReviewCard = function () {
+    const id = window.__openReviewId;
+    if (!id) return;
+    const card = document.querySelector(`#clientDetailPane [data-sub-card="${CSS.escape(id)}"]`);
+    if (!card) return;
+    window.__openReviewId = null;
+    // Mark the request's row on the client page, then open the request in its pop-up.
+    card.classList.remove("is-highlighted");
+    void card.offsetWidth;
+    card.classList.add("is-highlighted");
+    setTimeout(() => card.classList.remove("is-highlighted"), 2200);
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (typeof window.openSubmissionPopup === "function") window.openSubmissionPopup(id);
+  };
+  // A request that never shows up (already handled elsewhere) shouldn't open later by surprise.
+  setInterval(() => { window.__openReviewId = null; }, 15000);
+
+  // ---- Keep the count fresh ----
+  // After handling a request, refresh right away.
+  ["approveRemoteSubmission", "dismissRemoteSubmission", "markCorrectionHandled", "sendCorrectionLink", "setStaffAccess"].forEach(name => {
+    const orig = window[name];
+    if (typeof orig !== "function") return;
+    window[name] = async function (...args) {
+      try { return await orig.apply(this, args); }
+      finally { setTimeout(refresh, 600); }
+    };
+  });
+  setInterval(() => { if (document.visibilityState === "visible") refresh(); }, REFRESH_MS);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+  window.addEventListener("online", refresh);
+  // Sign-in / sign-out and language changes toggle body classes or the lang attribute.
+  new MutationObserver(() => refresh()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  window.refreshNotifications = refresh;
+  refresh();
+})();

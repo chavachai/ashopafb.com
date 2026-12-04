@@ -80,6 +80,9 @@ db.version(8).stores({
 });
 
 // ================= STRICTLY INDEPENDENT TRANSLATIONS =================
+// tx("English") is defined by i18n-phrases.js (Telugu phrasebook); plain passthrough until it loads.
+if (typeof window.tx !== "function") window.tx = (s) => s;
+
 const I18N = {
   en: {
     brandName: "Aaswani Fashion Boutique",
@@ -276,6 +279,12 @@ const I18N = {
     garmentsHeading: "Garments",
     addGarmentLabel: "Add garment",
     backToClients: "Clients",
+    lblClientNotes: "Client notes",
+    phClientNotes: "Overall requirements and reminders, e.g. prefers a loose fit, always wants lining, deliver before the 15th.",
+    clientNotesHint: "Reminders that apply to all of this client's garments. Notes for one garment stay with that garment.",
+    btnAddClientNotes: "+ Add client notes",
+    btnEditNotes: "Edit notes",
+    clientNotesEditorTitle: "Client notes — {name}",
     btnAddFamilyShort: "+ Add",
     familyChooserTitle: "Add a family member for {name}",
     familyChoiceNewTitle: "New person",
@@ -595,6 +604,12 @@ const I18N = {
     garmentsHeading: "దుస్తులు",
     addGarmentLabel: "దుస్తులు చేర్చండి",
     backToClients: "కస్టమర్లు",
+    lblClientNotes: "కస్టమర్ నోట్స్",
+    phClientNotes: "మొత్తం అవసరాలు, గుర్తుంచుకోవాల్సినవి — ఉదా., లూజ్ ఫిట్ ఇష్టం, ఎప్పుడూ లైనింగ్ కావాలి, 15వ తేదీలోపు ఇవ్వాలి.",
+    clientNotesHint: "ఈ కస్టమర్ అన్ని దుస్తులకూ వర్తించే గుర్తులు. ఒక దుస్తుకు సంబంధించిన నోట్స్ ఆ దుస్తుతోనే ఉంటాయి.",
+    btnAddClientNotes: "+ కస్టమర్ నోట్స్ చేర్చండి",
+    btnEditNotes: "నోట్స్ సవరించండి",
+    clientNotesEditorTitle: "కస్టమర్ నోట్స్ — {name}",
     btnAddFamilyShort: "+ చేర్చండి",
     familyChooserTitle: "{name} కోసం కుటుంబ సభ్యుడిని చేర్చండి",
     familyChoiceNewTitle: "కొత్త వ్యక్తి",
@@ -1120,12 +1135,20 @@ function applyLanguage() {
     renderStagedFittingsSummary();
     renderFittingHeader();
   }
+
+  // Text written directly in the code (dialogs, sign-in, staff, backups...): i18n-phrases.js
+  if (typeof window.applyPhraseTranslations === "function") window.applyPhraseTranslations();
 }
 
 function setLanguage(lang) {
   currentLang = lang === "te" ? "te" : "en";
   localStorage.setItem(LANG_STORAGE_KEY, currentLang);
   applyLanguage();
+  // The sign-in screen writes its English title in code; redraw it so it can be translated
+  // (not during password recovery, which sets its own title).
+  if (currentViewId === "loginView" && typeof setAuthMode === "function" && !passwordRecoveryActive) {
+    try { setAuthMode(sessionStorage.getItem("fitfolio_auth_mode") || "signin"); } catch { /* storage blocked */ }
+  }
   updateNetIndicator();
   updateQueueStatus();
   if (document.getElementById("hubView")?.classList.contains("active")) refreshHubStats();
@@ -2987,6 +3010,7 @@ function collectFittingDraft() {
     email: val("email"),
     zipCode: val("zipCode"),
     address: val("address"),
+    clientNotes: val("clientNotes"),
     linkCustomerId: val("linkExistingCustomerSelect"),
     linkRelation: val("linkRelationType"),
     copyFamilyContact: Boolean(document.getElementById("copyFamilyContactCheck")?.checked)
@@ -3120,6 +3144,7 @@ async function restoreFittingDraft(d) {
     setVal("email", f.email);
     setVal("zipCode", f.zipCode);
     setVal("address", f.address);
+    setVal("clientNotes", f.clientNotes);
     setVal("linkRelationType", f.linkRelation);
     const linkSel = document.getElementById("linkExistingCustomerSelect");
     if (linkSel && f.linkCustomerId && !linkParent) linkSel.value = f.linkCustomerId;
@@ -3254,6 +3279,7 @@ async function openNewEntry(options = {}) {
     document.getElementById("preferredName").value = prefillCustomer.preferredName || "";
     document.getElementById("email").value = prefillCustomer.email || "";
     document.getElementById("address").value = prefillCustomer.address || "";
+    document.getElementById("clientNotes").value = prefillCustomer.notes || "";
     document.getElementById("zipCode").value = String(prefillCustomer.zipCode || "").replace(/\D+/g, "");
     document.getElementById("formLastEditedDisplay").textContent = formatDateTime(prefillCustomer.updatedAt);
     renderPhotoCardState(
@@ -4264,6 +4290,7 @@ async function handleSaveFitting(e) {
       zipCode,
       gender,
       birthYear: ageParsed.birthYear,
+      notes: readNotesField("clientNotes"),
       photoUrl: newClientPhotoDataUrl || "",
       createdAt: existingCustomer?.createdAt || now,
       updatedAt: now,
@@ -4477,13 +4504,32 @@ function isPhoneLayout() {
 }
 let mobileDetailCustomerId = null;
 
+let mobileDetailCloseTimer = null;
+
 function setMobileDetailOpen(open) {
   const view = document.getElementById("archiveView");
   if (!view) return;
   const show = Boolean(open) && isPhoneLayout() && currentViewId === "archiveView";
+  const wasOpen = view.classList.contains("detail-open") && !view.classList.contains("detail-closing");
+  clearTimeout(mobileDetailCloseTimer);
+  mobileDetailCustomerId = show ? activeCustomerId : null;
+
+  // Closing a visible full-screen view: let it slide out first (skipped when motion is reduced
+  // or when leaving Client records altogether).
+  const animateOut = !show && wasOpen && currentViewId === "archiveView" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (animateOut) {
+    view.classList.add("detail-closing");
+    mobileDetailCloseTimer = setTimeout(() => {
+      view.classList.remove("detail-open", "detail-closing");
+      document.documentElement.classList.remove("no-page-scroll");
+    }, 200);
+    return;
+  }
+
+  view.classList.remove("detail-closing");
   view.classList.toggle("detail-open", show);
   document.documentElement.classList.toggle("no-page-scroll", show);
-  mobileDetailCustomerId = show ? activeCustomerId : null;
   if (show) {
     const pane = document.getElementById("clientDetailPane");
     pane.scrollTop = 0;
@@ -4542,6 +4588,135 @@ const clientContactListHtml = (cust) => {
   </ul>`;
 };
 
+// Client notes: overall reminders for this client (separate from each garment's notes).
+function clientNotesCardHtml(cust) {
+  if (!cust.notes) {
+    return `<button type="button" class="client-notes-add" onclick="openClientNotesEditor('${cust.id}')">${escapeHtml(t("btnAddClientNotes"))}</button>`;
+  }
+  return `
+    <section class="client-notes-card" aria-label="${escapeHtml(t("lblClientNotes"))}">
+      <div class="client-notes-head">
+        <h4><span aria-hidden="true">📝</span> ${escapeHtml(t("lblClientNotes"))}</h4>
+        <button type="button" class="client-notes-edit" onclick="openClientNotesEditor('${cust.id}')">${escapeHtml(t("btnEditNotes"))}</button>
+      </div>
+      <p class="client-notes-text">${escapeHtml(cust.notes)}</p>
+    </section>`;
+}
+
+async function openClientNotesEditor(customerId) {
+  const cust = await db.customers.get(customerId);
+  if (!cust) return;
+  const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+  openEditEntityModal({
+    badgeText: t("lblClientNotes"),
+    title: t("clientNotesEditorTitle", { name }),
+    subtitle: t("clientNotesHint"),
+    bodyHtml: `
+      <form onsubmit="saveClientNotes(event, '${cust.id}')">
+        <div class="floating-field client-notes-field">
+          <label for="quickClientNotes">${escapeHtml(t("lblClientNotes"))}</label>
+          <textarea id="quickClientNotes" class="lux-input client-notes-input" rows="5" maxlength="2000" placeholder="${escapeHtml(t("phClientNotes"))}">${escapeHtml(cust.notes || "")}</textarea>
+        </div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
+          <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnYesSaveChanges"))}</button>
+        </div>
+      </form>`
+  });
+  requestAnimationFrame(() => {
+    const ta = document.getElementById("quickClientNotes");
+    if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  });
+}
+
+async function saveClientNotes(e, customerId) {
+  e.preventDefault();
+  const cust = await db.customers.get(customerId);
+  if (!cust) return;
+  const notes = readNotesField("quickClientNotes");
+  if (notes !== (cust.notes || "")) {
+    await db.customers.put({ ...cust, notes, updatedAt: new Date().toISOString(), syncStatus: "pending" });
+    await updateQueueStatus();
+    scheduleBackgroundSync(100);
+  }
+  closeEditEntityModal();
+  await renderClientDetail(customerId);
+}
+
+// A client's avatar. With a photo it is a button that opens the photo large (photo viewer);
+// with initials only it stays a plain circle.
+function clientAvatarHtml(cust, innerHtml, cls = "client-avatar-thumb lg") {
+  if (!cust.photoUrl) return `<div class="${cls}">${innerHtml}</div>`;
+  const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+  return `<button type="button" class="${cls} is-zoomable" aria-label="${escapeHtml(tx("View photo"))}: ${escapeHtml(name)}"
+            onclick="event.stopPropagation(); openClientPhoto('${cust.id}')">${innerHtml}</button>`;
+}
+
+async function openClientPhoto(customerId) {
+  const cust = await db.customers.get(customerId);
+  if (cust?.photoUrl) openPhotoViewer(cust.photoUrl, `${cust.firstName || ""} ${cust.lastName || ""}`.trim());
+}
+
+// Full-screen photo viewer. Sits above pop-ups, so it also works from the edit pop-up.
+// Closes on the ✕, a tap anywhere, Escape, or the phone's back button.
+let photoViewerOpen = false;
+let photoViewerSwallowPop = false; // our own history.back() on close shouldn't re-route the app
+function openPhotoViewer(src, caption = "") {
+  if (!src) return;
+  let viewer = document.getElementById("photoViewer");
+  if (!viewer) {
+    viewer = document.createElement("div");
+    viewer.id = "photoViewer";
+    viewer.className = "photo-viewer";
+    viewer.setAttribute("role", "dialog");
+    viewer.setAttribute("aria-modal", "true");
+    viewer.innerHTML = `
+      <button type="button" class="photo-viewer-close" aria-label="${escapeHtml(t("btnClose"))}">✕</button>
+      <figure class="photo-viewer-figure">
+        <img class="photo-viewer-img" alt="" />
+        <figcaption class="photo-viewer-caption"></figcaption>
+      </figure>`;
+    viewer.addEventListener("click", () => closePhotoViewer());
+    document.body.appendChild(viewer);
+  }
+  viewer.querySelector(".photo-viewer-img").src = src;
+  viewer.querySelector(".photo-viewer-img").alt = caption;
+  viewer.querySelector(".photo-viewer-caption").textContent = caption;
+  viewer.setAttribute("aria-label", caption || tx("Profile photo"));
+  photoViewerOpen = true;
+  history.pushState({ ...(history.state || {}), photoViewer: true }, "", location.hash || "#");
+  requestAnimationFrame(() => viewer.classList.add("open"));
+  viewer.querySelector(".photo-viewer-close").focus({ preventScroll: true });
+}
+
+function closePhotoViewer(fromPopstate = false) {
+  const viewer = document.getElementById("photoViewer");
+  if (!viewer || !photoViewerOpen) return;
+  photoViewerOpen = false;
+  viewer.classList.remove("open");
+  if (!fromPopstate && history.state?.photoViewer) { photoViewerSwallowPop = true; history.back(); }
+}
+
+// Escape closes only the viewer (not the pop-up underneath); back button closes it too.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && photoViewerOpen) { e.stopImmediatePropagation(); closePhotoViewer(); }
+}, true);
+window.addEventListener("popstate", (e) => {
+  if (photoViewerSwallowPop) { photoViewerSwallowPop = false; e.stopImmediatePropagation(); return; }
+  if (photoViewerOpen && !e.state?.photoViewer) { e.stopImmediatePropagation(); closePhotoViewer(true); }
+}, true);
+
+// Add-client and edit pop-up photo previews: tap the photo to see it large
+// (on the Add-client card an empty circle opens the file picker instead).
+function openPhotoFromPreview(imgId, inputId) {
+  const img = document.getElementById(imgId);
+  const inModal = imgId.startsWith("modal");
+  const name = [document.getElementById(inModal ? "modalEditFirstName" : "firstName")?.value,
+                document.getElementById(inModal ? "modalEditLastName" : "lastName")?.value].filter(Boolean).join(" ");
+  if (img && img.style.display !== "none" && img.getAttribute("src")) openPhotoViewer(img.src, name);
+  else if (inputId) document.getElementById(inputId)?.click();
+}
+
 // Tapping anywhere on the client card opens the full profile — except on its own buttons
 // (Share measurement link, Edit details, Delete client), which keep their actions.
 function handleClientHeroClick(e, customerId) {
@@ -4578,12 +4753,18 @@ async function openClientProfileView(customerId, fromProfileId = null) {
     bodyHtml: `
       <div class="profile-view">
         <div class="profile-view-head">
-          <div class="profile-view-avatar">${avatar}</div>
-          <div>
+          ${clientAvatarHtml(cust, avatar, "profile-view-avatar")}
+          <div class="profile-view-info">
             ${demographics ? `<div class="detail-demographics">${escapeHtml(demographics)}</div>` : ""}
             ${clientContactListHtml(cust)}
           </div>
         </div>
+
+        ${cust.notes ? `
+        <section class="profile-view-section">
+          <h4>${escapeHtml(t("lblClientNotes"))}</h4>
+          <p class="client-notes-text profile-notes-text">${escapeHtml(cust.notes)}</p>
+        </section>` : ""}
 
         <section class="profile-view-section">
           <h4>${escapeHtml(t("garmentsHeading"))}</h4>
@@ -4808,7 +4989,7 @@ async function renderClientDetail(customerId) {
     </div>
     <div class="detail-top-bar detail-hero is-clickable" onclick="handleClientHeroClick(event, '${cust.id}')">
       <div class="detail-hero-main">
-        <div class="client-avatar-thumb lg">${detailLgThumb}</div>
+        ${clientAvatarHtml(cust, detailLgThumb)}
         <div class="detail-hero-text">
           <h3>${escapeHtml(clientFullName)}</h3>
           ${cust.preferredName ? `<span class="client-mini-pref">${escapeHtml(t("preferredLabel"))}: ${escapeHtml(cust.preferredName)}</span>` : ""}
@@ -4835,6 +5016,8 @@ async function renderClientDetail(customerId) {
       </div>
     </div>
 
+    ${clientNotesCardHtml(cust)}
+
     <section class="detail-section">
       <div class="detail-section-head">
         <h4>${escapeHtml(t("garmentsHeading"))}</h4>
@@ -4853,6 +5036,15 @@ async function renderClientDetail(customerId) {
   `;
   // A newly picked client is shown from the top: if the page is scrolled past the top of
   // the details, bring it back just under the sticky header. A refresh of the same client keeps its place.
+  // A different client: soft crossfade of the details (not on background refreshes of the same client).
+  if (switchedClient) {
+    pane.classList.remove("is-switching");
+    void pane.offsetWidth; // restart the animation
+    pane.classList.add("is-switching");
+    // Drop the class once done, so later redraws of the same client (sync) don't replay it.
+    clearTimeout(pane._switchTimer);
+    pane._switchTimer = setTimeout(() => pane.classList.remove("is-switching"), 500);
+  }
   if (switchedClient && isPhoneLayout()) {
     pane.scrollTop = 0; // phones: the details are a full-screen view with their own scroll
   } else if (switchedClient) {
@@ -4972,7 +5164,8 @@ async function startEditClientProfile(customerId) {
     bodyHtml: `
       <form id="modalEditProfileForm" onsubmit="saveModalClientProfile(event, '${cust.id}')">
         <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; padding:12px 14px; background:var(--bg-blush); border:1px solid var(--border); border-radius:14px;">
-          <div class="client-avatar-thumb lg${hasPhoto ? " has-photo" : ""}" id="modalClientPhotoCard">${thumbHtml}</div>
+          <button type="button" class="client-avatar-thumb lg photo-preview-btn${hasPhoto ? " has-photo" : ""}" id="modalClientPhotoCard"
+               aria-label="${escapeHtml(tx("View photo"))}" onclick="openPhotoFromPreview('modalClientPhotoImg', 'modalClientPhotoInput')">${thumbHtml}</button>
           <div>
             <div style="font-weight:700; font-size:0.9rem; margin-bottom:6px;">${escapeHtml(t("clientPhotoTitle"))}</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -5034,6 +5227,11 @@ async function startEditClientProfile(customerId) {
         <div class="floating-field" style="margin-bottom:20px;">
           <label for="modalEditAddress">${escapeHtml(t("lblAddress"))}</label>
           <input type="text" id="modalEditAddress" class="lux-input" data-suggest="address" value="${escapeHtml(cust.address || "")}" />
+        </div>
+
+        <div class="floating-field client-notes-field" style="margin-bottom:20px;">
+          <label for="modalEditClientNotes">${escapeHtml(t("lblClientNotes"))}</label>
+          <textarea id="modalEditClientNotes" class="lux-input client-notes-input" rows="3" maxlength="2000" placeholder="${escapeHtml(t("phClientNotes"))}">${escapeHtml(cust.notes || "")}</textarea>
         </div>
 
         <div class="modal-actions">
@@ -5124,6 +5322,7 @@ async function saveModalClientProfile(e, customerId) {
     address,
     gender,
     birthYear: ageParsed.birthYear,
+    notes: readNotesField("modalEditClientNotes"),
     photoUrl: modalClientPhotoDataUrl || "",
     updatedAt: now,
     syncStatus: "pending"
@@ -5694,6 +5893,7 @@ function mapCloudCustomer(cc) {
     // Only when the cloud has these columns; otherwise keep what this device has.
     ...(cc.gender !== undefined ? { gender: cc.gender || "" } : {}),
     ...(cc.birth_year !== undefined ? { birthYear: cc.birth_year ?? null } : {}),
+    ...(cc.notes !== undefined ? { notes: cc.notes || "" } : {}),
     photoUrl: cc.photo_url || "",
     createdAt: cc.created_at,
     updatedAt: cc.updated_at,
@@ -5953,6 +6153,7 @@ async function syncNow(showAlertWhenDone = false) {
       zip_code: c.zipCode || "",
       gender: c.gender || "",
       birth_year: Number.isInteger(c.birthYear) ? c.birthYear : null,
+      notes: c.notes || "",
       photo_url: c.photoUrl || "",
       created_at: c.createdAt,
       updated_at: c.updatedAt,
@@ -6286,5 +6487,54 @@ if (navigator.storage && navigator.storage.persist) {
   if (typeof ResizeObserver === "function") new ResizeObserver(update).observe(list);
   window.addEventListener("resize", update);
   new MutationObserver(() => requestAnimationFrame(update)).observe(list, { childList: true });
+  update();
+})();
+
+// ================= MOTION & DEPTH =================
+// Sliding pill behind the active tab (top nav and phone bottom nav). It follows the active
+// tab whenever the active class moves, the tab sizes change (language switch) or the window resizes.
+(function initSlidingNavIndicators() {
+  const setup = (nav) => {
+    if (!nav) return;
+    const indicator = document.createElement("span");
+    indicator.className = "nav-indicator";
+    indicator.setAttribute("aria-hidden", "true");
+    nav.prepend(indicator);
+    nav.classList.add("has-indicator");
+
+    const place = () => {
+      const active = nav.querySelector("button.active");
+      if (!active || nav.getClientRects().length === 0) { indicator.style.opacity = "0"; return; } // hidden nav (also works for the fixed bottom bar)
+      indicator.style.opacity = "1";
+      indicator.style.width = `${active.offsetWidth}px`;
+      indicator.style.height = `${active.offsetHeight}px`;
+      indicator.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+    };
+    // First placement without animation, then glide from there on.
+    const schedule = () => requestAnimationFrame(place);
+    new MutationObserver(schedule).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true, characterData: true });
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(schedule);
+      ro.observe(nav);
+      nav.querySelectorAll("button").forEach(b => ro.observe(b));
+    }
+    window.addEventListener("resize", schedule);
+    place();
+    requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add("indicator-ready")));
+  };
+  setup(document.getElementById("navTabs"));
+  setup(document.getElementById("mobileBottomNav"));
+})();
+
+// Header gains depth once the page scrolls under it.
+(function initHeaderScrollDepth() {
+  let ticking = false;
+  const update = () => {
+    document.documentElement.classList.toggle("page-scrolled", window.scrollY > 6);
+    ticking = false;
+  };
+  window.addEventListener("scroll", () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
   update();
 })();
