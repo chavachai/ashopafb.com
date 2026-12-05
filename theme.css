@@ -2483,3 +2483,51 @@ button.gtile-notes:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); ou
 /* Client records: sort menu at the end of the filter row */
 .archive-sort { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
 .archive-sort select { min-width: 170px; }
+
+/* Account & password pop-up: password fields and rules on a light background */
+.acct-note {
+  display: flex; align-items: flex-start; gap: 10px; margin: 6px 0 14px; padding: 11px 14px;
+  border-radius: 12px; background: #fbf3f4; border: 1px solid rgba(124, 35, 61, 0.14);
+}
+.acct-note-icon { flex: 0 0 auto; margin-top: 1px; color: var(--burgundy, #7c233d); }
+.acct-note span { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; color: var(--muted, #69575c); line-height: 1.4; }
+.acct-note strong { font-size: 0.92rem; font-weight: 800; color: var(--ink, #272729); }
+#accountSettingsForm .password-input-wrap .lux-input { padding-right: 46px; width: 100%; }
+#accountSettingsForm .eye-toggle-btn { color: var(--muted, #69575c); }
+#accountSettingsForm .eye-toggle-btn:hover { background: rgba(124, 35, 61, 0.08); color: var(--burgundy, #7c233d); }
+#accountSettingsForm .pw-rules {
+  margin: 0 0 14px; padding: 10px 14px; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 16px;
+  background: #fff; border: 1px solid rgba(124, 35, 61, 0.12); border-radius: 12px; box-shadow: none;
+  font-size: 0.8rem; line-height: 1.35;
+}
+#accountSettingsForm .pw-rules[hidden] { display: none; }
+#accountSettingsForm .pw-rules li { color: var(--muted, #69575c); font-weight: 500; }
+#accountSettingsForm .pw-rules li.met { color: #1f7a45; font-weight: 700; }
+
+/* My profile: photo with its actions at the top */
+.acct-photo-row { display: flex; align-items: center; gap: 18px; margin: 0 0 18px; }
+.acct-photo {
+  width: 84px; height: 84px; flex: 0 0 84px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; color: #fff;
+  background: linear-gradient(145deg, #a65864, #7c233d);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(124, 35, 61, 0.25), 0 10px 22px -12px rgba(39, 39, 41, 0.45);
+}
+.acct-photo img { width: 100%; height: 100%; object-fit: cover; }
+.acct-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.acct-photo-actions .icon-btn[hidden] { display: none; }
+
+/* My profile: read-only rows, each with its own Edit / Add / Change */
+.acct-rows { display: grid; border: 1px solid rgba(124, 35, 61, 0.12); border-radius: 16px; background: #fff; overflow: hidden; }
+.acct-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; }
+.acct-row + .acct-row { border-top: 1px solid rgba(39, 39, 41, 0.07); }
+.acct-row.is-editing { display: block; background: #fdf8f8; }
+.acct-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.acct-row-label { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted, #69575c); }
+.acct-row-value { font-size: 0.98rem; font-weight: 600; color: var(--ink, #272729); overflow-wrap: anywhere; }
+.acct-row-value.is-empty { color: var(--muted, #69575c); font-weight: 500; font-style: italic; }
+.acct-row-note { font-size: 0.8rem; color: #8a6420; }
+.acct-row-btn { flex: 0 0 auto; padding: 7px 16px; font-size: 0.84rem; }
+.acct-row-help { font-size: 0.82rem; color: var(--muted, #69575c); margin: 0 0 10px; }
+.acct-row-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.acct-row-edit .floating-field { margin-bottom: 0; }
