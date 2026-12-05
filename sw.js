@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitfolio-rich-romance-v99";
+const CACHE_NAME = "fitfolio-rich-romance-v103";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -20,7 +20,10 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
+  // Cache each file on its own: with addAll, one file that failed to download (e.g. a CDN being
+  // unreachable) failed the whole install, so the app had no service worker at all.
+  e.waitUntil(caches.open(CACHE_NAME).then((cache) =>
+    Promise.all(STATIC_ASSETS.map((url) => cache.add(url).catch((err) => console.warn("not cached:", url, err))))));
   self.skipWaiting();
 });
 
@@ -51,15 +54,24 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const target = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
   e.waitUntil((async () => {
-    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const wins = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+      .filter((w) => w.url.startsWith(self.registration.scope))
+      // the tab the person was last looking at first
+      .sort((a, b) => (b.focused - a.focused) || ((b.visibilityState === "visible") - (a.visibilityState === "visible")));
     for (const w of wins) {
-      if (w.url.startsWith(self.registration.scope)) {
-        await w.focus();
-        w.postMessage({ type: "fitfolio-notification-open" });
-        return;
-      }
+      // focus() can be refused (it threw before, so the tap did nothing at all): try the next tab
+      try {
+        const focused = await w.focus();
+        // On Windows, Chrome can "focus" a tab in a minimized/background window without bringing
+        // it to the front, so nothing appears. Only count it if the tab really has focus now.
+        if (focused && focused.focused) {
+          focused.postMessage({ type: "fitfolio-notification-open" });
+          return;
+        }
+      } catch (_) { /* not allowed to focus this one */ }
     }
-    await self.clients.openWindow(target);
+    // No tab of the app open (or none could be focused): open one; it shows the bell's list
+    try { await self.clients.openWindow(target + (target.includes("#") ? "" : "#notifications")); } catch (_) { /* nothing more to do */ }
   })());
 });
 

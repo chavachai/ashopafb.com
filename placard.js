@@ -1172,7 +1172,10 @@
             <button type="button" class="placard-zoom-btn" data-zoom="${i}" aria-label="${escapeHtml(tx("View larger"))}" title="${escapeHtml(tx("View larger"))}">${zoomIcon}</button>
           </span>
           <figcaption>${escapeHtml(c.d.garment)}</figcaption></figure>`).join("");
+      // Pinch a card right here to zoom it (two fingers; one finger still scrolls the window)
+      preview.querySelectorAll("img[data-zoom]").forEach(img => { if (typeof enablePinchZoom === "function") enablePinchZoom(img); });
       preview.querySelectorAll("[data-zoom]").forEach(el => el.addEventListener("click", () => {
+        if (preview.querySelector(`img[data-zoom="${el.dataset.zoom}"]`)?._pinchZoom?.justGestured()) return; // end of a pinch, not a tap
         const c = cards[Number(el.dataset.zoom)];
         if (c && typeof openPhotoViewer === "function") openPhotoViewer(c.url, c.d.garment, { card: true });
       }));
@@ -1390,7 +1393,13 @@
     });
     if (onBack) setEditModalBack(onBack);
     // Magnifier (or tap the card): the card large, to read every value
-    const openLarge = () => { if (typeof openPhotoViewer === "function") openPhotoViewer(url, d.garment, { card: true }); };
+    // Pinch the card right here to zoom it (two fingers; one finger still scrolls the window)
+    const viewImg = document.getElementById("diagramViewImg");
+    const inlineZoom = typeof enablePinchZoom === "function" ? enablePinchZoom(viewImg) : null;
+    const openLarge = () => {
+      if (inlineZoom?.justGestured()) return; // end of a pinch, not a tap
+      if (typeof openPhotoViewer === "function") openPhotoViewer(url, d.garment, { card: true });
+    };
     document.getElementById("diagramZoomBtn")?.addEventListener("click", openLarge);
     document.getElementById("diagramViewImg")?.addEventListener("click", openLarge);
     document.getElementById("diagramShareBtn")?.addEventListener("click", async () => {

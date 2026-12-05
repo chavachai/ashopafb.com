@@ -96,7 +96,7 @@
     if (error || !data) return []; // not the owner: nothing to approve
     const out = data
       .filter(st => !st.is_owner && st.status !== "approved" && st.status !== "revoked")
-      .map(st => ({ kind: "staff", id: st.user_id, name: st.display_name || st.email, email: st.email, at: st.created_at || null }));
+      .map(st => ({ kind: "staff", id: st.user_id, name: st.display_name || st.email, email: st.email, at: st.requested_at || null }));
     // Staff who asked to receive the daily email / phone notifications (needs 15-notifications.sql)
     try {
       const { data: nd, error: ne } = await supabaseClient.rpc("fitfolio_list_notify");
@@ -381,4 +381,15 @@
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.refreshNotifications = refresh;
   refresh();
+
+  // Opened from a tapped phone/PC notification (sw.js adds #notifications): show the list once
+  // signed in, and take the marker out of the address.
+  if (location.hash === "#notifications") {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    const openWhenReady = (tries = 0) => {
+      if (signedIn()) setOpen(true);
+      else if (tries < 30) setTimeout(() => openWhenReady(tries + 1), 500);
+    };
+    openWhenReady();
+  }
 })();

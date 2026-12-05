@@ -2597,13 +2597,28 @@ button.gtile-notes:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); ou
 }
 @media (hover: hover) { .placard-zoom-btn:hover { background: #fff; transform: scale(1.06); } }
 .placard-zoom-btn:active { transform: scale(0.94); }
-/* Large view of a card: full width, scroll to read, pinch to zoom on iPad */
-.photo-viewer.is-card { align-items: flex-start; overflow-y: auto; overscroll-behavior: contain; padding: 64px 16px 32px; cursor: default; }
-.photo-viewer.is-card .photo-viewer-figure { margin: 0 auto; }
+/* Large view of a card: the whole card fits the screen; pinch / double-tap / Ctrl+wheel to zoom,
+   drag to move around (enablePinchZoom in app.js). touch-action: none hands every finger
+   gesture to the app, so the browser's page zoom can't take over. */
+.photo-viewer.is-card { overflow: hidden; overscroll-behavior: contain; padding: 64px 12px 24px; cursor: default; touch-action: none; }
+.photo-viewer.is-card .photo-viewer-figure { margin: 0 auto; max-width: 100%; }
 .photo-viewer.is-card .photo-viewer-img {
-  width: min(1080px, 94vw); max-height: none; border-radius: 18px; touch-action: pinch-zoom pan-y; cursor: default;
+  width: auto; height: auto;
+  max-width: min(1080px, 96vw);
+  max-height: calc(100vh - 130px);
+  max-height: calc(100dvh - 130px);
+  border-radius: 18px; cursor: zoom-in;
+  transform-origin: 0 0; will-change: transform; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.photo-viewer.is-card .photo-viewer-close { position: fixed; }
+.photo-viewer.is-card .photo-viewer-img.is-zoomed { cursor: grab; }
+.photo-viewer.is-card .photo-viewer-img.is-zoomed:active { cursor: grabbing; }
+.photo-viewer.is-card .photo-viewer-close { position: fixed; z-index: 1; }
+
+/* Cards inside the share / view windows: pinch to zoom in place. One finger keeps scrolling the
+   window (pan-y); the frame clips the picture only while it is zoomed, so shadows stay. */
+.placard-zoom-wrap img { touch-action: pan-y; transform-origin: 0 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.placard-zoom-wrap.has-zoomed-img { overflow: hidden; border-radius: 18px; }
+.placard-zoom-wrap img.is-zoomed { cursor: grab; }
 
 /* Card pictures carry their own frame: never put a white box behind them */
 .placard-preview img { background: transparent; }
