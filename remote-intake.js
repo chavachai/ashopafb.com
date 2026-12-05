@@ -961,8 +961,7 @@
     const cleanName = customerName || "Client";
     const firstName = cleanName.split(" ")[0];
     const allGarments = Object.keys(REMOTE_GARMENT_FIELDS);
-    // Not on iPad: the share menu opens cut off near the top there (WhatsApp and Copy cover it)
-    const canShareSheet = typeof navigator.share === "function" && !(typeof isIPadDevice === "function" && isIPadDevice());
+    const canShareSheet = typeof navigator.share === "function";
     const shareable = isLinkShareable();
     const label = g => (typeof garmentName === "function" ? garmentName(g) : g);
 
@@ -1164,7 +1163,24 @@
         : (clientPhone || "").replace(/\D/g, "");
       const msg = encodeURIComponent(`${message()}\n${urlInput.value}`);
       const waUrl = digits ? `https://wa.me/${digits}?text=${msg}` : `https://wa.me/?text=${msg}`;
-      window.open(waUrl, "_blank", "noopener");
+      // iPad / iPhone: open the WhatsApp app itself. Opening wa.me in a new window there leaves a
+      // blank white browser window behind it, which is what showed on coming back to the app.
+      // If WhatsApp doesn't open (not installed), fall back to wa.me.
+      const appleTouch = (typeof isIPadDevice === "function" && isIPadDevice()) || /iPhone|iPod/.test(navigator.userAgent);
+      if (appleTouch) {
+        let left = false;
+        const onLeave = () => { left = true; };
+        document.addEventListener("visibilitychange", onLeave, { once: true });
+        window.addEventListener("pagehide", onLeave, { once: true });
+        window.location.href = `whatsapp://send?${digits ? `phone=${digits}&` : ""}text=${msg}`;
+        setTimeout(() => {
+          document.removeEventListener("visibilitychange", onLeave);
+          window.removeEventListener("pagehide", onLeave);
+          if (!left && document.visibilityState === "visible") window.open(waUrl, "_blank", "noopener");
+        }, 1600);
+      } else {
+        window.open(waUrl, "_blank", "noopener");
+      }
       finishSharing(`WhatsApp opened for ${firstName}`);
     });
 

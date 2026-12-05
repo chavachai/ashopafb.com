@@ -837,9 +837,11 @@
     if (!preview) return;
     preview.classList.toggle("is-multi", n > 1);
     if (!n) {
+      state.readyCards = null;
       preview.innerHTML = `<p class="placard-empty">${escapeHtml(t("placardNeedOne"))}</p>`;
     } else {
       const cards = await selectedCards();
+      state.readyCards = cards; // ready before any tap, so the share menu opens straight from the tap
       preview.innerHTML = cards.map(c => `<figure class="placard-item"><img src="${c.url}" alt="${escapeHtml(c.d.garment)}" /><figcaption>${escapeHtml(c.d.garment)}</figcaption></figure>`).join("");
     }
     // Buttons that depend on how many cards are selected
@@ -968,7 +970,7 @@
             ${!useShareSheet && canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
             ${useShareSheet
               ? `<button type="button" class="btn-couture placard-send-btn is-share" id="placardSendBtn">${shareIcon} ${escapeHtml(t("btnSendCards"))}</button>`
-              : `${canShareAnyFiles && !onIPadCopy ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}</button>` : ""}
+              : `${canShareAnyFiles ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}${onIPadCopy ? ` ${escapeHtml(tx("Share"))}` : ""}</button>` : ""}
                  <button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>`}
           </div>
           <p class="placard-hint"><span id="placardHintText"></span>
@@ -1015,8 +1017,11 @@
       if (ipadQueue) ipadCopyCard(ipadQueue.cards, ipadQueue.next);
     });
     // Share icon (computers): the device's share menu, for any app.
+    // The share menu opens directly from the tap (cards are prepared beforehand), so iPad can
+    // anchor it to this button rather than the top of the window.
     document.getElementById("placardShareBtn")?.addEventListener("click", async () => {
-      const cards = await selectedCards();
+      const ready = state.readyCards && state.readyCards.length === state.selected.size ? state.readyCards : null;
+      const cards = ready || await selectedCards();
       if (cards.length && !(await shareFiles(cards))) setStatus(t("placardCopyFailed"), true);
     });
     document.getElementById("placardCopyBtn")?.addEventListener("click", async () => {

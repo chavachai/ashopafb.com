@@ -20,6 +20,7 @@
     "Remove photo": "ఫోటో తొలగించండి",
     "Account & password": "ఖాతా & పాస్‌వర్డ్",
     "My profile": "నా ప్రొఫైల్",
+    "Share": "షేర్ చేయండి",
     "Name": "పేరు",
     "Phone": "ఫోన్",
     "Sign-in email": "సైన్-ఇన్ ఈమెయిల్",
