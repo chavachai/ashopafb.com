@@ -123,7 +123,7 @@ const I18N = {
     browseBookLink: "Open records",
     recentClientsTitle: "Recently updated",
     btnViewAll: "View all →",
-    noClientsYet: "No clients yet. Tap New fitting to add your first client.",
+    noClientsYet: "No clients yet. Tap Add client to add your first client.",
     formSubheading: "Save the client's details, then add their measurements.",
     btnBackHub: "← Back",
     btnBackToClient: "← Back to {name}",
@@ -178,6 +178,7 @@ const I18N = {
     btnClearLink: "Remove link",
     lblLinkCustomer: "Link to an existing client",
     btnAddFamilyLink: "+ Add another family member",
+    familyWillUnlink: "Will be unlinked when you save",
     btnRemoveFamilyLink: "Remove this family member",
     noneOption: "— None —",
     lblRelation: "This client is their…",
@@ -221,6 +222,12 @@ const I18N = {
     clientSavedSub: "Add their measurements below — or tap Done for now at the bottom and add them later from Client records.",
     btnDoneForNow: "Done for now",
     btnDone: "Done",
+    btnDownloadProfile: "Download profile",
+    pdfMaking: "Making PDF…",
+    pdfSaved: "Profile PDF saved to your downloads.",
+    pdfFailed: "Couldn't make the PDF. Please try again.",
+    pdfMade: "Made {when}",
+    pdfPage: "Page {i} of {n}",
     garmentSavedToast: "{garment} saved.",
     garmentNotesLabel: "Notes for this garment",
     lblGender: "Gender",
@@ -496,8 +503,8 @@ const I18N = {
   },
   te: {
     brandName: "ఆస్వాని ఫ్యాషన్ బొటిక్",
-    tagline: "ఫిట్‌ఫోలియో కౌచర్ అటెలియర్",
-    navHub: "స్టూడియో హబ్",
+    tagline: "కస్టమర్ కొలతలు",
+    navHub: "హోమ్",
     navNew: "కస్టమర్‌ను చేర్చండి",
     navArchive: "కస్టమర్ రికార్డులు",
     syncNow: "ఇప్పుడే సింక్ చేయండి",
@@ -506,13 +513,13 @@ const I18N = {
     synced: "సింక్ పూర్తయింది",
     syncing: "సింక్ అవుతోంది...",
     syncError: "సింక్ లోపం",
-    localOnly: "లోకల్ మాత్రమే",
-    queued: "{n} పెండింగ్",
-    kickerTailoring: "ప్రత్యేక టైలరింగ్",
+    localOnly: "ఈ పరికరంలో సేవ్ అయ్యింది",
+    queued: "{n} సింక్ కోసం వేచి ఉన్నాయి",
+    kickerTailoring: "టైలరింగ్ & ఫిట్టింగ్‌లు",
     quote: "“ప్రతి ఆకృతి కచ్చితమైన కొలతతో మొదలవుతుంది.”",
-    hubTitle: "క్లయింట్ ఫిట్టింగ్ & కొలతల ఫోలియో",
+    hubTitle: "కస్టమర్ కొలతలు",
     hubSubtitle: "",
-    statClients: "క్లయింట్లు",
+    statClients: "కస్టమర్లు",
     statFittings: "కొలతల షీట్లు",
     filterAll: "అందరూ",
     filterMeasured: "కొలతలు ఉన్నవారు",
@@ -523,27 +530,27 @@ const I18N = {
     sortNewest: "కొత్త కస్టమర్లు ముందు",
     sortOldest: "పాత కస్టమర్లు ముందు",
     filterUnmeasured: "ఇంకా కొలవనివారు",
-    createEyebrow: "కొత్త / సవరణ నమోదు",
+    createEyebrow: "కొత్త నమోదు",
     newFittingCardTitle: "కస్టమర్‌ను చేర్చండి",
-    newFittingCardDesc: "కస్టమర్ వివరాలు, ప్రత్యేక పేరు, మరియు కొలతల రికార్డ్‌లను నమోదు చేయండి.",
+    newFittingCardDesc: "కస్టమర్‌ను చేర్చి, వారి కొలతలు నమోదు చేయండి.",
     openSheetLink: "మొదలుపెట్టండి",
-    archiveEyebrow: "సేవ్ చేసిన రికార్డ్‌లు",
+    archiveEyebrow: "సేవ్ చేసిన కస్టమర్లు",
     archiveCardTitle: "కస్టమర్ రికార్డులు",
-    archiveCardDesc: "పేరు లేదా ఫోన్ నంబర్‌తో వెతకండి, పాత కొలతలు సవరించండి, కస్టమ్ రికార్డ్‌లు చేర్చండి.",
+    archiveCardDesc: "కస్టమర్‌ను వెతకండి, వారి కొలతలు చూడండి, వివరాలు అప్‌డేట్ చేయండి.",
     browseBookLink: "రికార్డులు చూడండి",
-    recentClientsTitle: "ఇటీవలి కస్టమర్ ఫిట్టింగ్‌లు",
+    recentClientsTitle: "ఇటీవల మార్చినవి",
     btnViewAll: "అన్నీ చూడండి →",
-    noClientsYet: "ఇంకా కస్టమర్ రికార్డ్‌లు లేవు. కొత్త క్లయింట్ ఫిట్టింగ్ క్లిక్ చేయండి.",
+    noClientsYet: "ఇంకా కస్టమర్లు లేరు. మీ మొదటి కస్టమర్‌ను చేర్చడానికి “కస్టమర్‌ను చేర్చండి” నొక్కండి.",
     formSubheading: "కస్టమర్ వివరాలు సేవ్ చేసి, తర్వాత కొలతలు చేర్చండి.",
-    btnBackHub: "← హబ్‌కు వెళ్ళండి",
-    btnBackToClient: "← {name} ప్రొఫైల్‌కు వెళ్ళండి",
+    btnBackHub: "← వెనక్కి",
+    btnBackToClient: "← {name} వద్దకు వెనక్కి",
     draftTitle: "ఆపిన చోట నుండి కొనసాగించాలా?",
     draftBody: "ఈ ఫిట్టింగ్ సేవ్ కాలేదు. ఆపిన చోట నుండి కొనసాగించవచ్చు లేదా కొత్తది మొదలుపెట్టవచ్చు.",
     draftLastChanged: "చివరి మార్పు {when}",
     draftContinue: "కొనసాగించండి",
     draftStartFresh: "కొత్తగా మొదలుపెట్టండి",
-    draftUnnamedClient: "కొత్త క్లయింట్ (పేరు ఇంకా లేదు)",
-    draftClientDetailsOnly: "క్లయింట్ వివరాలు మాత్రమే — కొలతలు ఇంకా లేవు",
+    draftUnnamedClient: "కొత్త కస్టమర్ (పేరు ఇంకా లేదు)",
+    draftClientDetailsOnly: "కస్టమర్ వివరాలు మాత్రమే — కొలతలు ఇంకా లేవు",
     phoneCountryLabel: "దేశ కోడ్",
     phoneSearchCountry: "దేశం లేదా కోడ్ వెతకండి",
     phoneOtherCountries: "ఇతర దేశాలు",
@@ -564,73 +571,80 @@ const I18N = {
     addMeasurementSub: "{name} కోసం. దుస్తువు రకం ఎంచుకుని కొలతలు నమోదు చేయండి.",
     stepChooseGarment: "దుస్తువు రకం ఎంచుకోండి",
     btnSaveMeasurements: "కొలతలు సేవ్ చేయండి",
-    stepClient: "01 • కస్టమర్ వివరాలు",
-    clientPhotoTitle: "ప్రొఫైల్ ఫోటో",
-    btnChooseClientPhoto: "+ ఫోటో చేర్చండి / మార్చండి",
+    stepClient: "1 · కస్టమర్ వివరాలు",
+    clientPhotoTitle: "ఫోటో",
+    btnChooseClientPhoto: "ఫోటో చేర్చండి లేదా మార్చండి",
     btnRemoveClientPhoto: "తొలగించు",
-    lblFirstName: "మొదటి పేరు (FN) *",
+    lblFirstName: "మొదటి పేరు *",
     phFirstName: "అనన్య",
-    lblLastName: "ఇంటి పేరు / చివరి పేరు (LN) *",
+    lblLastName: "ఇంటి పేరు *",
     phLastName: "శర్మ",
-    lblPhone: "ఫోన్ నంబర్ (PN) *",
-    lblPreferredName: "ప్రత్యేక పేరు / గుర్తింపు నోట్",
-    phPreferredName: "ఉదా: జ్యోతి - నిర్మల లత కూతురు",
-    lblEmail: "ఈమెయిల్ చిరునామా",
+    lblPhone: "ఫోన్ నంబర్ *",
+    lblPreferredName: "ముద్దు పేరు (ఐచ్ఛికం)",
+    phPreferredName: "ఉదా: జ్యోతి (నిర్మల కూతురు)",
+    lblEmail: "ఈమెయిల్",
     phEmail: "client@example.com",
     lblAddress: "చిరునామా",
     phAddress: "ఇంటి నం., వీధి — జాబితా నుండి ప్రాంతం ఎంచుకోండి",
-    lblZipCode: "పిన్‌కోడ్ / జిప్ కోడ్",
+    lblZipCode: "పిన్ కోడ్",
     phZipCode: "500001",
-    lblLastEdited: "చివరిగా మార్చిన సమయం",
+    lblLastEdited: "చివరిగా అప్‌డేట్ చేసినది",
     recordedOnSave: "సేవ్ చేసినప్పుడు నమోదు అవుతుంది",
-    familyLinkTitle: "కుటుంబ సభ్యులు / బంధువుల లింక్ (ఐచ్ఛికం)",
+    familyLinkTitle: "కుటుంబ లింక్ (ఐచ్ఛికం)",
     linkingToExistingLabel: "ఈ కస్టమర్‌కు కుటుంబ సభ్యుడిని చేర్చుతున్నారు",
     btnClearLink: "లింక్ తొలగించు",
     lblLinkCustomer: "ఇప్పటికే ఉన్న కస్టమర్‌తో లింక్ చేయండి",
     btnAddFamilyLink: "+ మరో కుటుంబ సభ్యుడిని జోడించండి",
+    familyWillUnlink: "సేవ్ చేసినప్పుడు లింక్ తీసివేయబడుతుంది",
     btnRemoveFamilyLink: "ఈ కుటుంబ సభ్యుడిని తీసివేయండి",
     noneOption: "— ఏదీ లేదు —",
-    lblRelation: "బంధుత్వం (ఈ కస్టమర్ వారికి ఏమవుతారు)",
-    phRelation: "ఉదా., అమ్మ",
+    lblRelation: "ఈ కస్టమర్ వారికి…",
+    phRelation: "ఉదా., తల్లి",
     lblCopyFamilyContact: "బంధువు ఇంటి పేరు, ఫోన్, చిరునామా & పిన్ కాపీ చేయండి",
     missingRelationError: "బంధుత్వం (లింక్ చేసిన కస్టమర్‌తో సంబంధం నమోదు చేయండి)",
-    linkedMembersTitle: "లింక్ అయిన కుటుంబ సభ్యులు & బంధువులు",
+    linkedMembersTitle: "కుటుంబ సభ్యులు",
     noLinkedMembers: "ఇంకా కుటుంబ సభ్యులు ఎవరూ లింక్ కాలేదు.",
     btnAddRelative: "+ కుటుంబ సభ్యుడిని చేర్చండి",
     btnLinkExistingRelative: "+ ఉన్న కస్టమర్‌ను లింక్ చేయండి",
     btnUnlink: "లింక్ తీసివేయి",
-    confirmUnlinkTitle: "కుటుంబ లింక్ తొలగించండి",
+    confirmUnlinkTitle: "కుటుంబ లింక్ తొలగించాలా?",
     confirmUnlinkBody: "{a} మరియు {b} మధ్య లింక్ తొలగించాలా? ఇద్దరి రికార్డులు అలాగే ఉంటాయి.",
     linkExistingDialogTitle: "ఇప్పటికే ఉన్న కస్టమర్‌ను లింక్ చేయండి",
     linkExistingDialogBody: "కస్టమర్‌ను ఎంచుకుని {client} తో వారి బంధుత్వాన్ని నమోదు చేయండి.",
-    btnSaveLink: "లింక్ సేవ్ చేయండి",
-    stepGarment: "02 • కొలతలు",
+    btnSaveLink: "కస్టమర్లను లింక్ చేయండి",
+    stepGarment: "2 · కొలతలు",
     garmentFrock: "ఫ్రాక్",
-    descFrock: "19 కొలతలు • క్లయింట్‌కు 1 షీట్",
+    descFrock: "19 కొలతలు",
     garmentBlouse: "బ్లౌజ్",
-    descBlouse: "18 కొలతలు • క్లయింట్‌కు 1 షీట్",
+    descBlouse: "18 కొలతలు",
     garmentDress: "డ్రెస్",
-    descDress: "14 కొలతలు • క్లయింట్‌కు 1 షీట్",
+    descDress: "14 కొలతలు",
     garmentPant: "ప్యాంట్",
-    descPant: "5 కొలతలు • క్లయింట్‌కు 1 షీట్",
+    descPant: "5 కొలతలు",
     garmentLehanga: "లెహంగా",
-    descLehanga: "24 కొలతలు • క్లయింట్‌కు 1 షీట్",
+    descLehanga: "24 కొలతలు",
     garmentTops: "టాప్స్",
-    descTops: "5 కొలతలు • క్లయింట్‌కు 1 షీట్",
-    garmentCustom: "కస్టమ్ రికార్డ్",
-    descCustom: "పూర్తి పొడవు, ముందు మెడ లోతు వంటి ఫీల్డ్‌లు",
-    badgeOnePerClient: "క్లయింట్‌కు 1 షీట్",
-    badgeAlreadySaved: "ఉంది • సవరించండి",
-    badgeCustomSheet: "కస్టమ్ షీట్",
-    badgeReadyInSheet: "సిద్ధంగా ఉంది • సవరించండి",
+    descTops: "5 కొలతలు",
+    garmentCustom: "కస్టమ్",
+    descCustom: "మీ సొంత ఫీల్డ్‌లు, ఉదా: పూర్తి పొడవు లేదా ముందు మెడ లోతు",
+    badgeOnePerClient: "చేర్చండి",
+    badgeAlreadySaved: "సేవ్ అయింది · సవరించండి",
+    badgeCustomSheet: "చేర్చండి",
+    badgeReadyInSheet: "చేర్చబడింది · సవరించండి",
     btnCancel: "రద్దు చేయండి",
-    btnSaveRecord: "రికార్డ్ సేవ్ చేయండి",
+    btnSaveRecord: "కస్టమర్‌ను సేవ్ చేయండి",
     btnSaveClientOnly: "కస్టమర్‌ను సేవ్ చేయండి",
     measurementsLockedNote: "కొలతలు చేర్చడానికి ముందుగా పైన కస్టమర్‌ను సేవ్ చేయండి.",
     clientSavedTitle: "{name} సేవ్ అయ్యారు",
     clientSavedSub: "క్రింద కొలతలు చేర్చండి — లేదా కింద ఉన్న “ఇప్పటికి చాలు” నొక్కి తర్వాత కస్టమర్ రికార్డుల నుండి చేర్చండి.",
     btnDoneForNow: "ఇప్పటికి చాలు",
     btnDone: "పూర్తయింది",
+    btnDownloadProfile: "ప్రొఫైల్ డౌన్‌లోడ్ చేయండి",
+    pdfMaking: "PDF తయారవుతోంది…",
+    pdfSaved: "ప్రొఫైల్ PDF మీ డౌన్‌లోడ్స్‌లో సేవ్ అయ్యింది.",
+    pdfFailed: "PDF తయారు చేయలేకపోయాం. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+    pdfMade: "తయారైనది {when}",
+    pdfPage: "{n}లో {i}వ పేజీ",
     garmentSavedToast: "{garment} సేవ్ అయ్యింది.",
     garmentNotesLabel: "ఈ దుస్తువు కోసం గమనికలు",
     lblGender: "లింగం",
@@ -689,7 +703,7 @@ const I18N = {
     statGarmentOne: "దుస్తు",
     statGarmentMany: "దుస్తులు",
     statUpdated: "వివరాలు మార్చినది",
-    noGarmentsYet: "ఇంకా దుస్తుల కొలతలు లేవు",
+    noGarmentsYet: "ఇంకా దుస్తులు లేవు",
     clientProfileBadge: "కస్టమర్ ప్రొఫైల్",
     viewFullProfile: "పూర్తి ప్రొఫైల్ చూడండి",
     viewProfileAria: "{name} పూర్తి ప్రొఫైల్ చూడండి",
@@ -697,10 +711,10 @@ const I18N = {
     clientSinceLabel: "కస్టమర్ అయినప్పటి నుండి",
     btnClose: "మూసివేయండి",
     btnBackToProfile: "ప్రొఫైల్‌కు తిరిగి",
-    btnOpenClient: "క్లయింట్‌ను తెరవండి",
+    btnOpenClient: "కస్టమర్‌ను తెరవండి",
     statLastFitting: "చివరి కొలత",
     garmentsHeading: "దుస్తులు",
-    addGarmentLabel: "దుస్తులు చేర్చండి",
+    addGarmentLabel: "దుస్తు చేర్చండి",
     backToClients: "కస్టమర్లు",
     lblClientNotes: "కస్టమర్ నోట్స్",
     phClientNotes: "మొత్తం అవసరాలు, గుర్తుంచుకోవాల్సినవి — ఉదా., లూజ్ ఫిట్ ఇష్టం, ఎప్పుడూ లైనింగ్ కావాలి, 15వ తేదీలోపు ఇవ్వాలి.",
@@ -708,11 +722,11 @@ const I18N = {
     btnAddClientNotes: "+ కస్టమర్ నోట్స్ చేర్చండి",
     btnEditNotes: "నోట్స్ సవరించండి",
     clientNotesEditorTitle: "కస్టమర్ నోట్స్ — {name}",
-    btnShareCard: "కార్డ్ పంపండి",
+    btnShareCard: "కార్డ్ షేర్ చేయండి",
     placardTitle: "కొలతల కార్డ్",
     placardSub: "కొలతల కార్డ్‌లను మీ టైలర్లకు పంపండి. ప్రతి కార్డ్‌లో ఒక దుస్తు కొలతలు, అవి తీసుకున్న సమయం ఉంటాయి.",
     placardShowName: "కార్డ్‌పై కస్టమర్ పేరు చూపించు",
-    btnShareImage: "పంపండి…",
+    btnShareImage: "షేర్ చేయండి…",
     btnCopyImage: "చిత్రం కాపీ చేయండి",
     btnDownloadImage: "డౌన్‌లోడ్",
     btnWhatsAppText: "బదులుగా కొలతలను టెక్స్ట్‌గా పంపండి",
@@ -726,9 +740,9 @@ const I18N = {
     diagramViewTitle: "{garment} చిత్రం",
     diagramBack: "వెనుక",
     btnSendCards: "పంపండి…",
-    btnShareCards: "కార్డ్‌లు పంపండి",
+    btnShareCards: "కార్డ్‌లు షేర్ చేయండి",
     secBody: "శరీరం",
-    secSleeves: "చేతులు (స్లీవ్స్)",
+    secSleeves: "స్లీవ్స్",
     secOther: "ఇతర కొలతలు",
     secPantLengths: "ప్యాంట్ పొడవులు",
     secPantRounds: "నడుము & చుట్టు కొలతలు",
@@ -751,7 +765,7 @@ const I18N = {
     trashedToast: "{garment} కొలతలు తొలగించబడ్డాయి.",
     btnUndo: "రద్దు చేయండి",
     restoredToast: "{garment} కొలతలు తిరిగి వచ్చాయి.",
-    btnShareOther: "వేరే యాప్‌కు పంపండి",
+    btnShareOther: "వేరే యాప్‌కు షేర్ చేయండి",
     placardTitleMulti: "కొలతల కార్డ్‌లు",
     placardChooseGarments: "పంపాల్సిన దుస్తులు",
     placardCountLabel: "· {n} కార్డ్‌లు",
@@ -759,7 +773,7 @@ const I18N = {
     placardCopyOneOnly: "కాపీ ఒకసారి ఒక కార్డ్‌కే పనిచేస్తుంది. ఎక్కువ కార్డ్‌లకు పంపండి లేదా డౌన్‌లోడ్ ఉపయోగించండి.",
     placardHintShareMulti: "{n} కార్డ్‌లు పంపుతుంది: మెనూలో WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
     placardHintDownloadMulti: "{n} కార్డ్‌లను సేవ్ చేసి WhatsApp Web తెరుస్తుంది: చాట్‌లో జత చేయండి (📎).",
-    placardSharedMulti: "{n} కార్డ్‌లు పంపబడ్డాయి.",
+    placardSharedMulti: "{n} కార్డ్‌లు షేర్ అయ్యాయి.",
     placardDownloadedMulti: "{n} కార్డ్‌లు సేవ్ అయ్యాయి. ఒక్కటే వస్తే, అడ్రస్ బార్‌లోని డౌన్‌లోడ్ గుర్తును నొక్కి, ఎక్కువ డౌన్‌లోడ్‌లకు “ఎల్లప్పుడూ అనుమతించు” ఎంచుకోండి.",
     placardHintShare: "మెనూలో WhatsApp ఎంచుకుని, ఆపై వర్కర్ లేదా గ్రూప్‌ను ఎంచుకోండి.",
     placardHintCopy: "ఈ కార్డ్‌ను కాపీ చేసి WhatsApp Web తెరుస్తుంది: చాట్ తెరిచి పేస్ట్ చేయండి (Ctrl+V).",
@@ -773,7 +787,7 @@ const I18N = {
     placardCopied: "కార్డ్ కాపీ అయ్యింది — WhatsApp చాట్‌లో పేస్ట్ చేయండి.",
     placardCopyFailed: "ఇక్కడ చిత్రం కాపీ చేయలేము. డౌన్‌లోడ్ చేసి WhatsAppలో జత చేయండి.",
     placardDownloaded: "కార్డ్ సేవ్ అయ్యింది. డౌన్‌లోడ్స్ నుండి WhatsAppలో జత చేయండి.",
-    placardShared: "కార్డ్ పంపబడింది.",
+    placardShared: "కార్డ్ షేర్ అయ్యింది.",
     placardUpdated: "కొలిచిన / మార్చిన సమయం",
     placardCreated: "కార్డ్ తయారైన సమయం",
     placardClient: "కస్టమర్",
@@ -790,73 +804,73 @@ const I18N = {
     emailUpdateBody: "ఈ కొలతలతో కస్టమర్ {newEmail} ఇచ్చారు. ప్రొఫైల్‌లో {oldEmail} ఉంది.",
     btnUseNewEmail: "{newEmail} ఉపయోగించండి",
     btnKeepOldEmail: "{oldEmail} ఉంచండి",
-    btnSavePopupRecord: "రికార్డ్ సేవ్ చేయండి",
+    btnSavePopupRecord: "సేవ్ చేయండి",
     archiveHeading: "కస్టమర్ రికార్డులు",
-    archiveSub: "మొదటి పేరు, ఇంటి పేరు, ప్రత్యేక పేరు లేదా ఫోన్ నంబర్ ద్వారా శోధించండి.",
-    btnNewClient: "+ కొత్త క్లయింట్",
-    phSearch: "మొదటి పేరు, ఇంటి పేరు, ప్రత్యేక పేరు లేదా ఫోన్‌తో వెతకండి...",
-    archiveCountLabel: "{n} క్లయింట్లు",
-    noMatchingClients: "సరిపోయే క్లయింట్‌లు లేరు.",
-    noClientSelected: "క్లయింట్ ఎంచుకోబడలేదు.",
-    selectClientPrompt: "వివరాలు మరియు కొలతలు చూడటానికి జాబితా నుండి క్లయింట్‌ను ఎంచుకోండి.",
-    noFittingsForClient: "ఈ క్లయింట్‌కు ఇంకా కొలతల రికార్డ్‌లు లేవు.",
+    archiveSub: "పేరు, ముద్దు పేరు లేదా ఫోన్ నంబర్‌తో వెతకండి.",
+    btnNewClient: "+ కొత్త కస్టమర్",
+    phSearch: "పేరు, ముద్దు పేరు లేదా ఫోన్‌తో వెతకండి",
+    archiveCountLabel: "{n} కస్టమర్లు",
+    noMatchingClients: "మీ వెతుకుకు సరిపోయే కస్టమర్లు లేరు.",
+    noClientSelected: "కస్టమర్ ఎంచుకోబడలేదు.",
+    selectClientPrompt: "వివరాలు మరియు కొలతలు చూడటానికి కస్టమర్‌ను ఎంచుకోండి.",
+    noFittingsForClient: "ఈ కస్టమర్‌కు ఇంకా కొలతలు నమోదు కాలేదు.",
     noMeasurementValues: "కొలత విలువలు నమోదు కాలేదు",
-    editRecord: "రికార్డ్ సవరించండి",
-    editProfile: "ప్రొఫైల్ సవరించండి",
-    deleteCustomer: "తొలగించండి",
-    lastEditedLabel: "చివరిగా మార్చిన సమయం",
-    profileLastEditedLabel: "ప్రొఫైల్ చివరిగా మార్చిన సమయం",
-    preferredLabel: "ప్రత్యేక పేరు",
-    sheetSub: "కొలిచిన విలువలు నమోదు చేయండి • చాలా చిన్న విలువలు గుర్తించబడతాయి",
+    editRecord: "సవరించండి",
+    editProfile: "వివరాలు సవరించండి",
+    deleteCustomer: "కస్టమర్‌ను తొలగించండి",
+    lastEditedLabel: "చివరిగా అప్‌డేట్ చేసినది",
+    profileLastEditedLabel: "వివరాలు అప్‌డేట్ చేసినది",
+    preferredLabel: "ముద్దు పేరు",
+    sheetSub: "కొలిచిన విలువలు నమోదు చేయండి. చాలా చిన్న విలువలు గుర్తించబడతాయి.",
     sheetMeasureCount: "{n} కొలతలు",
     sheetFilledOf: "{total}లో {filled} నింపారు",
-    customSheetSub: "పూర్తి పొడవు, ముందు మెడ వంటి కొలత ఫీల్డ్‌లు మరియు సంఖ్యా విలువలు చేర్చండి.",
+    customSheetSub: "మీ సొంత కొలత పేర్లు, విలువలు చేర్చండి.",
     customFieldCount: "{n} కస్టమ్ ఫీల్డ్‌లు",
-    phCustomFieldName: "ఫీల్డ్ పేరు (ఉదా: పూర్తి పొడవు, ముందు మెడ)",
-    phCustomFieldValue: "సంఖ్య విలువ (ఉదా: 42 లేదా 8.5)",
+    phCustomFieldName: "పేరు (ఉదా: పూర్తి పొడవు)",
+    phCustomFieldValue: "విలువ (ఉదా: 42 లేదా 8.5)",
     btnRemoveRow: "తొలగించండి",
-    duplicateFieldTitle: "ఒకే కొలత ఫీల్డ్ మళ్ళీ ఉంది",
-    duplicateFieldBody: "\"{field}\" ఫీల్డ్ ఇప్పటికే ఈ కస్టమ్ రికార్డ్‌లో ఉంది. ఒకే పేరుతో రెండు ఫీల్డ్‌లు అనుమతించబడవు.",
-    exitCustomTitle: "మీరు ఖచ్చితంగా నిష్క్రమించాలనుకుంటున్నారా?",
-    exitCustomBody: "మీరు కస్టమ్ కొలత ఫీల్డ్‌లను నమోదు చేస్తున్నారు. సేవ్ చేయకుండా నిష్క్రమించాలనుకుంటున్నారా?",
-    btnYesExit: "అవును, నిష్క్రమించండి",
-    btnNoStay: "ఇక్కడే ఉండండి",
-    confirmSaveEditTitle: "సేవ్ చేసే ముందు సవరణ నిర్ధారణ",
-    confirmSaveEditBody: "మీరు {clientName} ({detail}) రికార్డ్‌ను సవరించబోతున్నారు. మార్పులను సేవ్ చేయాలా?",
+    duplicateFieldTitle: "ఈ ఫీల్డ్ ఇప్పటికే చేర్చబడింది",
+    duplicateFieldBody: "\"{field}\" ఇప్పటికే ఈ రికార్డ్‌లో ఉంది. దయచేసి వేరే పేరు వాడండి.",
+    exitCustomTitle: "సేవ్ చేయకుండా వెళ్ళిపోవాలా?",
+    exitCustomBody: "ఈ కస్టమ్ రికార్డ్‌లో సేవ్ చేయని మార్పులు ఉన్నాయి. అయినా వెళ్ళిపోవాలా?",
+    btnYesExit: "వెళ్ళిపోండి",
+    btnNoStay: "సవరణ కొనసాగించండి",
+    confirmSaveEditTitle: "మార్పులు సేవ్ చేయాలా?",
+    confirmSaveEditBody: "{clientName} ({detail}) కు చేసిన మార్పులు సేవ్ చేయాలా?",
     btnYesSaveChanges: "మార్పులు సేవ్ చేయండి",
     btnNoCancel: "రద్దు చేయండి",
-    minHint: "కనీస కొలత: {min} {unit}",
+    minHint: "కనీసం: {min} {unit}",
     reqFieldHint: "ఐచ్ఛికం",
-    missingFieldsTitle: "సేవ్ చేయలేము — దయచేసి ఈ ఖాళీ/తప్పు ఫీల్డ్‌లను సరిచేయండి:",
-    cautionTitle: "హెచ్చరిక — చాలా తక్కువ కొలత విలువ:",
+    missingFieldsTitle: "ఇంకా సేవ్ చేయలేము. దయచేసి ఈ ఫీల్డ్‌లను సరిచేయండి:",
+    cautionTitle: "దయచేసి ఈ విలువలను మళ్ళీ తనిఖీ చేయండి:",
     savedSmallValues: "సేవ్ అయ్యింది. దయచేసి మళ్ళీ చూడండి, ఇవి చిన్నగా ఉన్నాయి: {list}",
-    cautionBody: "సేవ్ చేసే ముందు ఈ కొలతలను మరొకసారి తనిఖీ చేయండి. కొనసాగాలంటే నిర్ధారించి సేవ్ చేయండి క్లిక్ చేయండి.",
-    cautionItem: "{field}: నమోదు చేసింది {entered} (సాధారణ కనీస పరిమితి {minVal})",
-    btnConfirmSave: "నిర్ధారించి సేవ్ చేయండి",
-    emptyMeasurementsTitle: "ఖాళీ కొలతల ఫీల్డ్‌లు",
-    emptyMeasurementsBody: "కొన్ని కొలతల ఫీల్డ్‌లు ఖాళీగా ఉంచబడ్డాయి ({summary}). సేవ్ చేసే ముందు వీటిని ఖాళీగా ఉంచడానికి మీరు ఖచ్చితంగా ఉన్నారా?",
-    emptyNoGarmentStaged: "ఇంకా ఏ దుస్తువు కొలతల షీట్ చేర్చలేదు",
-    emptyFieldsCountLabel: "{n} ఖాళీ కొలతల ఫీల్డ్‌లు",
-    btnConfirmEmptySave: "అవును, సేవ్ చేయండి",
-    btnOpenExisting: "ఉన్న క్లయింట్‌ను తెరచి సవరించండి",
-    switchedToEdit: "ఈ క్లయింట్‌కు {garment} షీట్ ఇప్పటికే ఉంది (చివరిగా మార్చినది: {stamp}). ఒకే రకం షీట్ మళ్ళీ చేర్చలేము—సవరణ మోడ్‌కు మార్చబడింది.",
-    savedDialogTitle: "రికార్డ్ సేవ్ చేయబడింది",
-    savedDialogBody: "{client} కోసం {garment} రికార్డ్ సేవ్ చేయబడింది (చివరిగా మార్చినది: {stamp}). మరిన్ని కొలతలు చేర్చాలా లేదా క్లయింట్ ప్రొఫైల్స్‌కు వెళ్ళాలా?",
-    addMorePrompt: "మరిన్ని కొలతలు చేర్చండి ({available}):",
-    btnGoToArchive: "క్లయింట్ ప్రొఫైల్స్‌కు వెళ్ళండి",
+    cautionBody: "ఇవి సాధారణం కంటే చిన్నగా ఉన్నాయి. తనిఖీ చేయండి, లేదా “అయినా సేవ్ చేయండి” ఎంచుకోండి.",
+    cautionItem: "{field}: {entered} (సాధారణంగా కనీసం {minVal})",
+    btnConfirmSave: "అయినా సేవ్ చేయండి",
+    emptyMeasurementsTitle: "కొన్ని ఫీల్డ్‌లు ఖాళీగా ఉన్నాయి",
+    emptyMeasurementsBody: "{summary}. వీటిని తర్వాత నింపవచ్చు. ఇప్పుడు సేవ్ చేయాలా?",
+    emptyNoGarmentStaged: "ఇంకా కొలతలు చేర్చలేదు",
+    emptyFieldsCountLabel: "{n} కొలత ఫీల్డ్(లు) ఖాళీగా ఉన్నాయి",
+    btnConfirmEmptySave: "అయినా సేవ్ చేయండి",
+    btnOpenExisting: "ఉన్న కస్టమర్‌ను తెరవండి",
+    switchedToEdit: "ఈ కస్టమర్‌కు {garment} కొలతలు ఇప్పటికే ఉన్నాయి (చివరిగా అప్‌డేట్: {stamp}), కాబట్టి వాటిని సవరించడానికి తెరిచాం.",
+    savedDialogTitle: "సేవ్ అయింది",
+    savedDialogBody: "{client} కోసం {garment} కొలతలు సేవ్ అయ్యాయి. మరో దుస్తు చేర్చాలా, లేక వారి ప్రొఫైల్ చూడాలా?",
+    addMorePrompt: "మరొకటి చేర్చండి ({available}):",
+    btnGoToArchive: "కస్టమర్ ప్రొఫైల్ చూడండి",
     btnOk: "సరే",
     dialogInfoBadge: "సమాచారం",
-    dialogErrorBadge: "లోపం",
-    dialogWarnBadge: "హెచ్చరిక",
+    dialogErrorBadge: "ఏదో తప్పు జరిగింది",
+    dialogWarnBadge: "దయచేసి తనిఖీ చేయండి",
     dialogOkBadge: "సేవ్ అయింది",
     fields: {
       "Full Length": "పూర్తి పొడవు",
       "Front Dot Shape – 1": "ముందు డాట్ ఆకారం – 1",
       "Front Dot Shape – 2": "ముందు డాట్ ఆకారం – 2",
-      "Short Sleeve – Length": "పొట్టి చేయి – పొడవు",
-      "Elbow Sleeve – Length": "మోచేతి చేయి – పొడవు",
-      "3/4 Sleeve – Length": "3/4 చేయి – పొడవు",
-      "Full Sleeve – Length": "పూర్తి చేయి – పొడవు",
+      "Short Sleeve – Length": "పొట్టి స్లీవ్ – పొడవు",
+      "Elbow Sleeve – Length": "మోచేతి స్లీవ్ – పొడవు",
+      "3/4 Sleeve – Length": "3/4 స్లీవ్ – పొడవు",
+      "Full Sleeve – Length": "పూర్తి స్లీవ్ – పొడవు",
       "Upper Chest": "పై ఛాతీ",
       "Lower Chest Round": "కింది ఛాతీ చుట్టు",
       "Gear Loose": "గేర్ లూజ్",
@@ -866,10 +880,10 @@ const I18N = {
       "Anarkali Length": "అనార్కలి పొడవు",
       "Bicep Round": "బైసెప్ చుట్టు",
       "Pant Full Length": "ప్యాంట్ పూర్తి పొడవు",
-      "Short Sleeve – Round": "పొట్టి చేయి – చుట్టు",
-      "Elbow Sleeve – Round": "మోచేతి చేయి – చుట్టు",
-      "3/4 Sleeve – Round": "3/4 చేయి – చుట్టు",
-      "Full Sleeve – Round": "పూర్తి చేయి – చుట్టు",
+      "Short Sleeve – Round": "పొట్టి స్లీవ్ – చుట్టు",
+      "Elbow Sleeve – Round": "మోచేతి స్లీవ్ – చుట్టు",
+      "3/4 Sleeve – Round": "3/4 స్లీవ్ – చుట్టు",
+      "Full Sleeve – Round": "పూర్తి స్లీవ్ – చుట్టు",
       "Front Neck Depth": "ముందు మెడ లోతు",
       "Back Neck Depth": "వెనుక మెడ లోతు",
       "Collar Neck": "కాలర్ మెడ",
@@ -1742,7 +1756,7 @@ function renderHeaderProfile() {
 
   container.style.display = "inline-block";
   nameEl.textContent = activeUser.displayName || activeUser.email;
-  if (emailEl) emailEl.textContent = activeUser.email;
+  if (emailEl) emailEl.textContent = activeUser.displayName || activeUser.email; // the menu shows who you are by name
 
   if (activeUser.avatarUrl) {
     avatarContent.innerHTML = `<img src="${activeUser.avatarUrl}" alt="Profile photo" />`;
@@ -1856,7 +1870,7 @@ function openAccountSettingsFromMenu() {
   openEditEntityModal({
     badgeText: tx("My profile"),
     title: activeUser.displayName || activeUser.email || "",
-    subtitle: activeUser.email || "",
+    subtitle: "",
     bodyHtml: `
       <div class="acct-view" id="accountSettingsForm">
         <div class="acct-photo-row">
@@ -1872,6 +1886,11 @@ function openAccountSettingsFromMenu() {
           <div class="acct-row" data-field="email"></div>
           <div class="acct-row" data-field="password"></div>
         </div>
+        <h4 class="acct-section-heading">${escapeHtml(tx("Notifications"))}</h4>
+        <div class="acct-rows" id="acctNotify">
+          <div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(tx("Loading…"))}</span></div></div>
+        </div>
+        <div class="field-hint is-error" id="acctNotifyError" hidden></div>
         <div class="modal-actions" style="margin-top:16px;">
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
         </div>
@@ -1879,6 +1898,143 @@ function openAccountSettingsFromMenu() {
   });
   refreshAccountPhoto();
   ["name", "phone", "email", "password"].forEach(f => renderAccountRow(f));
+  loadNotifySettings();
+}
+
+// ---------------- Notifications (My profile): daily email + phone notifications ----------------
+// Staff ask to receive them; the owner approves in Staff access (owner's own: straight on).
+// Phone notifications also need "Turn on for this device" on each phone (supabase/15-notifications.sql).
+const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-push`;
+let notifyState = null;
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isAppleMobile = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandaloneApp = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+async function currentPushSubscription() {
+  if (!pushSupported()) return null;
+  try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch { return null; }
+}
+function urlBase64ToUint8Array(base64) {
+  const pad = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+async function loadNotifySettings() {
+  const box = document.getElementById("acctNotify");
+  if (!box) return;
+  const errEl = document.getElementById("acctNotifyError");
+  if (errEl) errEl.hidden = true;
+  if (!supabaseClient || !navigator.onLine) {
+    box.innerHTML = `<div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(tx("Notification settings need an internet connection."))}</span></div></div>`;
+    return;
+  }
+  const { data, error } = await supabaseClient.rpc("fitfolio_my_notify");
+  if (error || !data || !data.ok) {
+    box.innerHTML = `<div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(tx("Notifications aren't set up yet (database update 15-notifications.sql)."))}</span></div></div>`;
+    return;
+  }
+  const sub = await currentPushSubscription();
+  notifyState = { ...data, thisDevice: Boolean(sub) };
+  renderNotifyRows();
+}
+
+function renderNotifyRows() {
+  const box = document.getElementById("acctNotify");
+  if (!box || !notifyState) return;
+  const st = notifyState;
+  const statusText = (s) => s === "on" ? tx("On") : s === "requested" ? tx("Waiting for the owner's approval") : tx("Off");
+  const askBtns = (kind, s) => {
+    if (st.is_owner) return s === "on"
+      ? `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', false)">${escapeHtml(tx("Turn off"))}</button>`
+      : `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', true)">${escapeHtml(tx("Turn on"))}</button>`;
+    if (s === "on") return `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', false)">${escapeHtml(tx("Stop"))}</button>`;
+    if (s === "requested") return `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', false)">${escapeHtml(tx("Cancel request"))}</button>`;
+    return `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', true)">${escapeHtml(tx("Ask to receive"))}</button>`;
+  };
+  let pushValue = statusText(st.push_status);
+  let deviceBtn = "";
+  if (st.push_status === "on") {
+    pushValue += " · " + (st.thisDevice ? tx("on this device") : tx("not on this device yet"));
+    deviceBtn = st.thisDevice
+      ? `<button type="button" class="icon-btn acct-row-btn" onclick="togglePushThisDevice(false)">${escapeHtml(tx("Turn off for this device"))}</button>`
+      : `<button type="button" class="btn-couture acct-row-btn" onclick="togglePushThisDevice(true)">${escapeHtml(tx("Turn on for this device"))}</button>`;
+  }
+  box.innerHTML = `
+    <div class="acct-row">
+      <div class="acct-row-main">
+        <span class="acct-row-label">${escapeHtml(tx("Daily email summary"))}</span>
+        <span class="acct-row-value${st.email_status === "on" ? "" : " is-empty"}">${escapeHtml(statusText(st.email_status))}</span>
+        <span class="acct-row-note acct-row-note-muted">${escapeHtml(tx("One email at 8 pm with the day's activity, only when there's something to report."))}</span>
+      </div>
+      <div class="acct-row-btns">${askBtns("email", st.email_status)}</div>
+    </div>
+    <div class="acct-row">
+      <div class="acct-row-main">
+        <span class="acct-row-label">${escapeHtml(tx("Phone notifications"))}</span>
+        <span class="acct-row-value${st.push_status === "on" ? "" : " is-empty"}">${escapeHtml(pushValue)}</span>
+        <span class="acct-row-note acct-row-note-muted">${escapeHtml(tx("New client measurements, new-link requests, client notes and staff requests."))}</span>
+      </div>
+      <div class="acct-row-btns">${deviceBtn}${askBtns("push", st.push_status)}</div>
+    </div>`;
+}
+
+async function requestNotify(kind, on) {
+  const errEl = document.getElementById("acctNotifyError");
+  if (errEl) errEl.hidden = true;
+  if (!on && kind === "push") await togglePushThisDevice(false, true);
+  const { data, error } = await supabaseClient.rpc("fitfolio_request_notify", { p_kind: kind, p_on: on });
+  if (error || !data?.ok) {
+    if (errEl) { errEl.textContent = error?.message || tx("Couldn't change this. Please try again."); errEl.hidden = false; }
+    return;
+  }
+  if (on && data.status === "requested") showAppToast(tx("Request sent. The owner will approve it in Staff access."), "info", 5000);
+  await loadNotifySettings();
+}
+
+// Registers (or removes) this phone/computer for phone notifications
+async function togglePushThisDevice(on, quiet = false) {
+  const errEl = document.getElementById("acctNotifyError");
+  const fail = (msg) => { if (quiet) return; if (errEl) { errEl.textContent = msg; errEl.hidden = false; } };
+  if (errEl && !quiet) errEl.hidden = true;
+  try {
+    if (!on) {
+      const sub = await currentPushSubscription();
+      if (sub) {
+        await supabaseClient.rpc("fitfolio_remove_push_subscription", { p_endpoint: sub.endpoint });
+        await sub.unsubscribe();
+      }
+      if (!quiet) await loadNotifySettings();
+      return;
+    }
+    if (!pushSupported()) return fail(tx("This browser can't show notifications. On iPhone/iPad, add the app to the Home Screen and open it from there."));
+    if (isAppleMobile() && !isStandaloneApp()) return fail(tx("On iPhone/iPad, first add the app to the Home Screen (Share → Add to Home Screen), then open it from there and turn this on."));
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") return fail(tx("Notifications are blocked for this app. Allow them in the device's settings, then try again."));
+    const res = await fetch(PUSH_FUNCTION_URL).catch(() => null);
+    const keyInfo = res && res.ok ? await res.json().catch(() => null) : null;
+    if (!keyInfo?.publicKey) return fail(tx("Phone notifications aren't set up on the server yet (see supabase/15-notifications.sql)."));
+    const reg = await navigator.serviceWorker.ready;
+    const old = await reg.pushManager.getSubscription();
+    if (old) await old.unsubscribe().catch(() => {});
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(keyInfo.publicKey) });
+    const j = sub.toJSON();
+    const { data, error } = await supabaseClient.rpc("fitfolio_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if (error || !data?.ok) { await sub.unsubscribe().catch(() => {}); return fail(error?.message || tx("Couldn't turn this on. Please try again.")); }
+    showAppToast(tx("Phone notifications are on for this device."), "info", 4000);
+    await loadNotifySettings();
+  } catch (err) {
+    fail(err?.message || String(err));
+  }
+}
+
+// Tapping a notification while the app is open: show the bell's list
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.type === "fitfolio-notification-open") {
+      if (typeof window.refreshNotifications === "function") window.refreshNotifications();
+      document.getElementById("notifBellBtn")?.click();
+    }
+  });
 }
 
 // My profile rows: each shows its value with its own Edit / Add / Change button; only that one
@@ -1914,7 +2070,10 @@ function renderAccountRow(field, editing = false) {
         <span class="acct-row-value${value ? "" : " is-empty"}">${escapeHtml(value || tx("Not added"))}</span>
         ${note}
       </div>
-      <button type="button" class="icon-btn acct-row-btn" onclick="renderAccountRow('${field}', true)">${escapeHtml(action)}</button>`;
+      <div class="acct-row-btns">
+        ${field === "password" ? `<button type="button" class="auth-link acct-forgot-link" onclick="sendProfilePasswordReset()">${escapeHtml(tx("Forgot password?"))}</button>` : ""}
+        <button type="button" class="icon-btn acct-row-btn" onclick="renderAccountRow('${field}', true)">${escapeHtml(action)}</button>
+      </div>`;
     return;
   }
   // Only one row open at a time
@@ -1933,7 +2092,8 @@ function renderAccountRow(field, editing = false) {
       <input type="text" id="acctName" class="lux-input" autocomplete="name" maxlength="80" value="${escapeHtml(value)}" /></div>`;
   } else if (field === "phone") {
     fields = `<div class="floating-field"><label for="acctPhone">${escapeHtml(label)}</label>
-      <input type="tel" id="acctPhone" class="lux-input" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+91 98765 43210" value="${escapeHtml(value)}" /></div>`;
+      <input type="tel" id="acctPhone" class="lux-input" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+91 98765 43210" value="${escapeHtml(value)}"
+             oninput="sanitizePhoneInput(this)" /></div>`;
   } else if (field === "email") {
     fields = `<p class="acct-row-help">${escapeHtml(tx("You'll sign in with the new email after confirming it from the link we email you."))}</p>
       <div class="floating-field"><label for="acctNewEmail">${escapeHtml(tx("New sign-in email"))}</label>
@@ -1942,7 +2102,8 @@ function renderAccountRow(field, editing = false) {
     fields = `${pwField("acctCurrentPw", "Current password", "current-password")}
       ${pwField("acctNewPw", "New password", "new-password")}
       <ul class="pw-rules" id="acctPwRules" hidden></ul>
-      ${pwField("acctConfirmPw", "Confirm new password", "new-password")}`;
+      ${pwField("acctConfirmPw", "Confirm new password", "new-password")}
+      <button type="button" class="auth-link acct-forgot-link" onclick="sendProfilePasswordReset()">${escapeHtml(tx("Forgot your current password?"))}</button>`;
   }
   row.innerHTML = `
     <div class="acct-row-edit">
@@ -1967,6 +2128,20 @@ function renderAccountRow(field, editing = false) {
     syncRules();
   }
   row.querySelector("input")?.focus({ preventScroll: true });
+}
+
+// "Forgot your current password?" in My profile: emails a reset link to the sign-in email
+// (the same link as "Forgot password?" on the sign-in screen).
+async function sendProfilePasswordReset() {
+  const errEl = document.querySelector('#accountSettingsForm .acct-row[data-field="password"] #acctError');
+  const fail = (msg) => { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } else showAppToast(msg, "warn", 6000); };
+  const email = activeUser?.email || "";
+  if (!email) return;
+  if (!supabaseClient || !navigator.onLine) return fail(tx("Sending a reset link needs an internet connection."));
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: appBaseUrl() });
+  if (error) return fail(error.message);
+  renderAccountRow("password");
+  showAppToast(tx("We've emailed you a link to set a new password.") + ` (${email})`, "info", 7000);
 }
 
 // Saves one row. Name and phone save on this device and sync; email and password go to the
@@ -2629,24 +2804,70 @@ async function openStaffAccess() {
     await showAuthError("<p>Managing staff needs an internet connection.</p>");
     return;
   }
+  const noAccess = () => showDialog({
+    title: tx("Staff access"),
+    bodyHtml: `<p>${escapeHtml(tx("You don't have access to view this. Only the boutique owner can manage staff access."))}</p>`,
+    badgeType: "info"
+  });
+  if (!cloudIsOwner) {
+    try { await cloudIsApprovedStaff(); } catch { /* fall through to the server's answer */ }
+    if (!cloudIsOwner) { await noAccess(); return; }
+  }
   const { data, error } = await supabaseClient.rpc("fitfolio_list_staff");
   if (error) {
-    await showAuthError(`<p>${escapeHtml(/owner/i.test(error.message) ? "Only the boutique owner can manage staff access." : error.message)}</p>`);
+    // Not the owner (or not allowed): say so plainly instead of showing the server's error
+    if (/owner|permission|denied|not allowed|42501/i.test(`${error.message} ${error.code || ""}`)) { await noAccess(); return; }
+    await showAuthError(`<p>${escapeHtml(error.message)}</p>`);
     return;
   }
+  // Who gets updates (needs 15-notifications.sql; without it this part is simply left out)
+  const notify = new Map();
+  try {
+    const { data: nd, error: ne } = await supabaseClient.rpc("fitfolio_list_notify");
+    if (!ne && Array.isArray(nd)) nd.forEach(n => notify.set(n.user_id, n));
+  } catch { /* not set up yet */ }
+  const updatesHtml = (st) => {
+    const n = notify.get(st.user_id);
+    if (!n || st.status !== "approved") return "";
+    const part = (kind, label, status) => {
+      const uid = escapeJsSingle(st.user_id);
+      const text = status === "on" ? tx("On") : status === "requested" ? tx("Asked") : tx("Off");
+      const btns = status === "requested"
+        ? `<button type="button" class="btn-couture staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','on')">${escapeHtml(tx("Approve"))}</button>
+           <button type="button" class="icon-btn staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','off')">${escapeHtml(tx("Decline"))}</button>`
+        : status === "on" ? `<button type="button" class="icon-btn staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','off')">${escapeHtml(tx("Turn off"))}</button>`
+        : (st.is_owner ? `<button type="button" class="icon-btn staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','on')">${escapeHtml(tx("Turn on"))}</button>` : "");
+      return `<span class="staff-upd${status === "requested" ? " is-asked" : ""}"><span>${escapeHtml(tx(label))}: <b>${escapeHtml(text)}</b></span>${btns}</span>`;
+    };
+    return `<div class="staff-upd-row">${part("email", "Daily email", n.email_status)}${part("push", "Phone notifications", n.push_status)}</div>`;
+  };
   const rows = (data || []).map(st => {
     const label = st.is_owner ? "Owner" : st.status === "approved" ? "Approved" : st.status === "revoked" ? "Removed" : "Waiting";
     const btn = st.is_owner ? "" : st.status === "approved"
       ? `<button type="button" class="icon-btn" style="padding:6px 10px;font-size:0.78rem;" onclick="setStaffAccess('${escapeJsSingle(st.user_id)}','revoked')">Remove</button>`
       : `<button type="button" class="btn-couture" style="padding:6px 10px;font-size:0.78rem;" onclick="setStaffAccess('${escapeJsSingle(st.user_id)}','approved')">Approve</button>`;
-    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee;">
-      <div><strong>${escapeHtml(st.display_name || st.email)}</strong><br><span style="font-size:0.8rem;color:var(--muted);">${escapeHtml(st.email)} · ${label}</span></div>${btn}</div>`;
+    return `<div style="padding:8px 0;border-bottom:1px solid #eee;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div><strong>${escapeHtml(st.display_name || st.email)}</strong><br><span style="font-size:0.8rem;color:var(--muted);">${escapeHtml(st.email)} · ${label}</span></div>${btn}</div>
+      ${updatesHtml(st)}</div>`;
   }).join("");
   await showDialog({
     title: "Staff Access",
     bodyHtml: rows || "<p>No staff accounts yet.</p>",
     badgeType: "info"
   });
+}
+
+// Owner: approve / decline / turn off someone's daily email or phone notifications
+async function setNotifyFor(userId, kind, status) {
+  const { data, error } = await supabaseClient.rpc("fitfolio_set_notify", { p_user_id: userId, p_kind: kind, p_status: status });
+  closeDialog(false);
+  if (error || !data?.ok) {
+    await showAuthError(`<p>${escapeHtml(error?.message || tx("Couldn't change this. Please try again."))}</p>`);
+    return;
+  }
+  if (typeof window.refreshNotifications === "function") window.refreshNotifications();
+  setTimeout(openStaffAccess, 300);
 }
 
 async function setStaffAccess(userId, status) {
@@ -2762,7 +2983,11 @@ function lockPortal() {
   // Signing out also ends the cloud session. Any unsent changes stay safely on this
   // device and upload at the next sign-in.
   if (wasSignedIn && supabaseClient) {
-    Promise.resolve(syncNow(false)).finally(() => supabaseClient.auth.signOut().catch(() => {}));
+    // This device stops getting phone notifications for the person signing out (shared phones)
+    Promise.resolve(typeof togglePushThisDevice === "function" ? togglePushThisDevice(false, true) : null)
+      .catch(() => {})
+      .then(() => syncNow(false))
+      .finally(() => supabaseClient.auth.signOut().catch(() => {}));
   }
   renderHeaderProfile();
   const pwInput = document.getElementById("loginPassword");
@@ -3085,10 +3310,10 @@ async function clearPresetFamilyLink() {
 // Adding a client: more than one family member. Each extra row (client + relation) becomes
 // its own link when the client is saved, like the first one above it.
 let extraFamilyLinkSeq = 0;
-async function addExtraFamilyLinkRow() {
-  const box = document.getElementById("extraFamilyLinks");
+async function addExtraFamilyLinkRow(containerId = "extraFamilyLinks", excludeCustomerId = editingCustomerId) {
+  const box = document.getElementById(containerId);
   if (!box) return;
-  const customers = (await getActiveCustomers()).filter(c => c.id !== editingCustomerId);
+  const customers = (await getActiveCustomers()).filter(c => c.id !== excludeCustomerId);
   const n = ++extraFamilyLinkSeq;
   const row = document.createElement("div");
   row.className = "family-link-grid extra-family-link";
@@ -3115,8 +3340,8 @@ function clearExtraFamilyLinks() {
   if (box) box.innerHTML = "";
 }
 // [{ id, relation, relEl }] for every extra row with a client chosen
-function readExtraFamilyLinks() {
-  return Array.from(document.querySelectorAll("#extraFamilyLinks .extra-family-link")).map(row => {
+function readExtraFamilyLinks(containerId = "extraFamilyLinks") {
+  return Array.from(document.querySelectorAll(`#${containerId} .extra-family-link`)).map(row => {
     const relEl = row.querySelector(".extra-link-relation");
     return { id: row.querySelector(".extra-link-select")?.value || "", relation: (relEl?.value || "").trim(), relEl };
   }).filter(l => l.id);
@@ -3254,6 +3479,12 @@ async function removeCustomerLink(linkId, currentCustomerId, otherCustomerName) 
 }
 
 // ================= NUMERIC & UNIT HELPERS =================
+// Phone typed freely (My profile): digits, one leading "+", spaces, brackets and dashes only
+function sanitizePhoneInput(inputEl) {
+  if (!inputEl) return;
+  inputEl.value = inputEl.value.replace(/[^\d+\s()-]/g, "").replace(/(?!^)\+/g, "");
+}
+
 function sanitizeDigitsOnly(inputEl) {
   if (!inputEl) return;
   inputEl.value = inputEl.value.replace(/\D+/g, "");
@@ -3261,7 +3492,7 @@ function sanitizeDigitsOnly(inputEl) {
 }
 
 function sanitizeDecimalInput(inputEl, scopeSelector = "#dynamicSheetWrap") {
-  let cleaned = inputEl.value.replace(/[^0-9.]/g, "");
+  let cleaned = inputEl.value.replace(/,/g, ".").replace(/[^0-9.]/g, ""); // a decimal comma counts as a point
   const parts = cleaned.split(".");
   if (parts.length > 2) cleaned = parts[0] + "." + parts.slice(1).join("");
   inputEl.value = cleaned;
@@ -3272,7 +3503,7 @@ function sanitizeDecimalInput(inputEl, scopeSelector = "#dynamicSheetWrap") {
 }
 
 function sanitizeCustomNumericValueInput(inputEl, listContainerId = "customRowsList") {
-  let cleaned = inputEl.value.replace(/[^0-9.]/g, "");
+  let cleaned = inputEl.value.replace(/,/g, ".").replace(/[^0-9.]/g, "");
   const parts = cleaned.split(".");
   if (parts.length > 2) cleaned = parts[0] + "." + parts.slice(1).join("");
   inputEl.value = cleaned;
@@ -5404,7 +5635,9 @@ async function openClientPhoto(customerId) {
 // Closes on the ✕, a tap anywhere, Escape, or the phone's back button.
 let photoViewerOpen = false;
 let photoViewerSwallowPop = false; // our own history.back() on close shouldn't re-route the app
-function openPhotoViewer(src, caption = "") {
+// opts.card: a measurement card — shown at full width and scrollable (pinch to zoom on iPad);
+// tapping the card itself doesn't close it, only ✕, a tap outside it, Escape or Back.
+function openPhotoViewer(src, caption = "", opts = {}) {
   if (!src) return;
   let viewer = document.getElementById("photoViewer");
   if (!viewer) {
@@ -5419,9 +5652,14 @@ function openPhotoViewer(src, caption = "") {
         <img class="photo-viewer-img" alt="" />
         <figcaption class="photo-viewer-caption"></figcaption>
       </figure>`;
-    viewer.addEventListener("click", () => closePhotoViewer());
+    viewer.addEventListener("click", (e) => {
+      if (viewer.classList.contains("is-card") && e.target.closest(".photo-viewer-img")) return;
+      closePhotoViewer();
+    });
     document.body.appendChild(viewer);
   }
+  viewer.classList.toggle("is-card", Boolean(opts.card));
+  viewer.scrollTop = 0;
   viewer.querySelector(".photo-viewer-img").src = src;
   viewer.querySelector(".photo-viewer-img").alt = caption;
   viewer.querySelector(".photo-viewer-caption").textContent = caption;
@@ -5548,6 +5786,7 @@ async function openClientProfileView(customerId, fromProfileId = null) {
           <button type="button" class="detail-delete-btn" onclick="deleteClientFromProfileView('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
           ${cust.id !== window.currentSelectedCustomerId ? `<button type="button" class="icon-btn" onclick="openClientFromProfileView('${cust.id}')">${escapeHtml(t("btnOpenClient"))}</button>` : ""}
+          <button type="button" class="icon-btn" onclick="downloadClientProfilePdf('${cust.id}', this)">${escapeHtml(t("btnDownloadProfile"))}</button>
           <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;" onclick="editClientFromProfileView('${cust.id}', ${fromProfileId ? `'${fromProfileId}'` : "null"})">${escapeHtml(t("editProfile"))}</button>
         </div>
       </div>`
@@ -5848,6 +6087,7 @@ async function renderClientDetail(customerId) {
       </div>
       <div class="detail-actions-row">
         <button type="button" class="icon-btn" onclick="startEditClientProfile('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
+        <button type="button" class="icon-btn" onclick="downloadClientProfilePdf('${cust.id}', this)">${escapeHtml(t("btnDownloadProfile"))}</button>
       </div>
     </div>
 
@@ -6178,6 +6418,13 @@ async function startEditClientProfile(customerId) {
           <textarea id="modalEditClientNotes" class="lux-input client-notes-input" rows="3" maxlength="2000" placeholder="${escapeHtml(t("phClientNotes"))}">${escapeHtml(cust.notes || "")}</textarea>
         </div>
 
+        <div class="family-link-box modal-family-box">
+          <div class="family-link-box-head"><span class="family-link-box-title">${escapeHtml(t("linkedMembersTitle"))}</span></div>
+          <div id="modalFamilyExisting" class="modal-family-existing"></div>
+          <div id="modalExtraFamilyLinks"></div>
+          <button type="button" class="family-add-link-btn" onclick="addExtraFamilyLinkRow('modalExtraFamilyLinks', '${cust.id}')">${escapeHtml(t("btnAddFamilyLink"))}</button>
+        </div>
+
         <div class="modal-actions">
           <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
           <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnYesSaveChanges"))}</button>
@@ -6185,6 +6432,34 @@ async function startEditClientProfile(customerId) {
       </form>
     `
   });
+  modalPendingUnlinks = new Set();
+  renderModalFamilyExisting(cust.id);
+}
+
+// Edit details: the client's current family members. "Unlink" takes effect with Save Changes
+// (until then the row says so and can be undone), like every other change in this window.
+let modalPendingUnlinks = new Set();
+async function renderModalFamilyExisting(customerId) {
+  const box = document.getElementById("modalFamilyExisting");
+  if (!box) return;
+  const relatives = await getLinkedRelativesForCustomer(customerId);
+  box.innerHTML = relatives.map(r => {
+    const c = r.customer;
+    const pending = modalPendingUnlinks.has(r.linkId);
+    return `
+      <div class="modal-family-row${pending ? " is-unlinking" : ""}">
+        <span class="client-avatar-thumb">${c.photoUrl ? `<img src="${c.photoUrl}" alt="" />` : escapeHtml(getClientInitials(c))}</span>
+        <span class="modal-family-text">
+          <strong>${escapeHtml(`${c.firstName || ""} ${c.lastName || ""}`.trim())}</strong>
+          <span>${escapeHtml(pending ? t("familyWillUnlink") : r.relation)}</span>
+        </span>
+        <button type="button" class="icon-btn modal-family-btn" onclick="toggleModalUnlink('${r.linkId}', '${customerId}')">${escapeHtml(pending ? t("btnUndo") : t("btnUnlink"))}</button>
+      </div>`;
+  }).join("");
+}
+function toggleModalUnlink(linkId, customerId) {
+  if (modalPendingUnlinks.has(linkId)) modalPendingUnlinks.delete(linkId); else modalPendingUnlinks.add(linkId);
+  renderModalFamilyExisting(customerId);
 }
 
 async function saveModalClientProfile(e, customerId) {
@@ -6210,6 +6485,11 @@ async function saveModalClientProfile(e, customerId) {
   if (!firstName) { fnEl.classList.add("field-error"); missing.push(t("lblFirstName")); }
   if (!lastName) { lnEl.classList.add("field-error"); missing.push(t("lblLastName")); }
   if (!phone) { pnEl.classList.add("field-error"); missing.push(t("lblPhone")); }
+  const newFamilyLinks = readExtraFamilyLinks("modalExtraFamilyLinks");
+  newFamilyLinks.filter(l => !l.relation).forEach((l, i) => {
+    l.relEl?.classList.add("field-error");
+    if (i === 0) missing.push(t("missingRelationError"));
+  });
 
   if (missing.length > 0) {
     await showDialog({
@@ -6258,6 +6538,19 @@ async function saveModalClientProfile(e, customerId) {
     updatedAt: now,
     syncStatus: "pending"
   });
+
+  // Family members: unlink the ones marked, link the new rows (each relative once)
+  for (const linkId of modalPendingUnlinks) {
+    const linkRec = await db.customerLinks.get(linkId);
+    if (linkRec && !linkRec.deletedAt) await db.customerLinks.put({ ...linkRec, deletedAt: now, updatedAt: now, syncStatus: "pending" });
+  }
+  modalPendingUnlinks = new Set();
+  const alreadyLinked = new Set((await getLinkedRelativesForCustomer(customerId)).map(r => r.customer.id));
+  for (const l of newFamilyLinks) {
+    if (l.id === customerId || alreadyLinked.has(l.id)) continue;
+    alreadyLinked.add(l.id);
+    await upsertCustomerLink(l.id, customerId, l.relation || "Relative");
+  }
 
   activeCustomerId = customerId;
   closeEditEntityModal();

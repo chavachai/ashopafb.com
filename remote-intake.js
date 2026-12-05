@@ -595,7 +595,7 @@
       card.querySelectorAll(".remote-unit-label").forEach(el => { el.textContent = unit; });
     }));
     card.querySelectorAll(".measure-cell input").forEach(inp => inp.addEventListener("input", () => {
-      inp.value = inp.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+      inp.value = inp.value.replace(/,/g, ".").replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
       inp.closest(".measure-cell").classList.remove("field-error");
     }));
     document.getElementById("rm_email").addEventListener("input", e => e.target.classList.remove("field-error"));
@@ -991,11 +991,7 @@
       <div class="field-hint" id="shareLinkNote" style="margin-bottom:18px;">Works once · expires in ${LINK_VALID_DAYS} days</div>
       <div class="modal-actions share-actions">
         <button type="button" class="icon-btn" onclick="dismissEditModal()">Close</button>
-        ${canShareSheet ? '<button type="button" class="icon-btn" id="shareViaBtn" disabled>Share via…</button>' : ""}
-        <button type="button" class="btn-couture share-wa-btn" id="shareWhatsAppBtn" disabled>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
-          WhatsApp
-        </button>
+        ${canShareSheet ? `<button type="button" class="btn-couture share-main-btn" id="shareViaBtn" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> ${escapeHtml(tx_("Share"))}</button>` : ""}
       </div>`;
 
     const backdrop = document.getElementById("editEntityModalBackdrop");
@@ -1017,7 +1013,6 @@
     const chips = Array.from(document.querySelectorAll(".share-chip"));
     const urlInput = document.getElementById("generatedIntakeUrl");
     const copyBtn = document.getElementById("copyIntakeUrlBtn");
-    const waBtn = document.getElementById("shareWhatsAppBtn");
     const viaBtn = document.getElementById("shareViaBtn");
     const note = document.getElementById("shareLinkNote");
     const DEFAULT_NOTE = `Works once · expires in ${LINK_VALID_DAYS} days`;
@@ -1038,7 +1033,7 @@
     }
 
     const selected = () => chips.filter(c => c.getAttribute("aria-pressed") === "true").map(c => c.dataset.garment);
-    const setReady = (ready) => [copyBtn, waBtn, viaBtn].forEach(b => { if (b) b.disabled = !ready; });
+    const setReady = (ready) => [copyBtn, viaBtn].forEach(b => { if (b) b.disabled = !ready; });
     const setNote = (text, isError = false) => { note.textContent = text; note.classList.toggle("is-error", isError); };
     const linkUrl = () => {
       const base = window.location.origin && window.location.origin !== "null"
@@ -1055,7 +1050,7 @@
     };
     const message = () => inTelugu()
       ? `నమస్తే ${firstName}! దయచేసి ${BOUTIQUE_NAME} కోసం మీ ${listText(selected())} కొలతలను ఈ లింక్ ద్వారా నింపండి (ఇది ఒక్కసారే పనిచేస్తుంది):`
-      : `Namaste ${firstName}! Please fill in your ${listText(selected())} measurements for ${BOUTIQUE_NAME} using this link (it works once):`;
+      : `Hi ${firstName}! Please fill in your ${listText(selected())} measurements for ${BOUTIQUE_NAME} using this link (it works once):`;
     const setupError = (err) => {
       urlInput.value = "";
       const missingSetup = err && /client_name|expires_at|garments|column|schema cache/i.test(err.message || "");
@@ -1133,12 +1128,36 @@
       }
     };
 
+    // Copies the finished link on the first tap. The visible link box is never selected (that
+    // scrolled the long link and, on iPad, moved the page), and a failed copy says so.
+    const copyText = async (text) => {
+      if (navigator.clipboard && window.isSecureContext) {
+        try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* try the fallback */ }
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px;";
+      document.body.appendChild(ta);
+      ta.focus({ preventScroll: true });
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+      ta.remove();
+      copyBtn.focus({ preventScroll: true });
+      return ok;
+    };
     copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(urlInput.value);
-      } catch (_) {
-        urlInput.select();
-        document.execCommand("copy");
+      const text = urlInput.value;
+      if (!code || !/\?intake=/.test(text)) return; // link still being made
+      if (copyBtn.dataset.copying) return;
+      copyBtn.dataset.copying = "1";
+      const ok = await copyText(text);
+      delete copyBtn.dataset.copying;
+      if (!ok) {
+        setNote("Couldn't copy automatically. Press and hold the link above to copy it.", true);
+        return;
       }
       markShared();
       copyBtn.innerHTML = CHECK_ICON;
@@ -1155,19 +1174,6 @@
       if (typeof closeEditEntityModal === "function") closeEditEntityModal();
       showShareToast(`${how} — the link works once and expires in ${LINK_VALID_DAYS} days.`);
     };
-
-    waBtn.addEventListener("click", () => {
-      // wa.me needs the country code; old records were often saved as bare 10-digit numbers.
-      const digits = typeof window.phoneKey === "function"
-        ? window.phoneKey(clientPhone)
-        : (clientPhone || "").replace(/\D/g, "");
-      const msg = encodeURIComponent(`${message()}\n${urlInput.value}`);
-      const waUrl = digits ? `https://wa.me/${digits}?text=${msg}` : `https://wa.me/?text=${msg}`;
-      // Opened straight from the tap: WhatsApp opens directly (the leftover blank window is closed)
-      if (typeof openWhatsAppLink === "function") openWhatsAppLink(waUrl);
-      else window.open(waUrl, "_blank", "noopener");
-      finishSharing(`WhatsApp opened for ${firstName}`);
-    });
 
     if (viaBtn) viaBtn.addEventListener("click", async () => {
       try {
@@ -1292,7 +1298,7 @@
     if (typeof setEditModalBack === "function") setEditModalBack(() => openSubmissionPopup(submissionId));
     const form = document.getElementById("editApproveForm");
     form.querySelectorAll("input[data-key]").forEach(inp => inp.addEventListener("input", () => {
-      inp.value = inp.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+      inp.value = inp.value.replace(/,/g, ".").replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
       inp.closest(".measure-cell").classList.remove("field-error");
     }));
     form.addEventListener("submit", async (e) => {

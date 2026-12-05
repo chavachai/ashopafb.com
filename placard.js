@@ -79,33 +79,38 @@
       updated: labels.updated ?? t("placardUpdated"), created: labels.created ?? t("placardCreated")
     };
     const measure = document.createElement("canvas").getContext("2d");
-    const innerW = W - PAD * 2;
-    const COLS = 2, GAP = 20, TILE_H = 92;
-    const tileW = (innerW - GAP * (COLS - 1)) / COLS;
-    const rowCount = Math.ceil(d.rows.length / COLS);
-    measure.font = font(500, 30);
-    const noteLines = d.notes ? wrapLines(measure, d.notes, innerW - 56, 8) : [];
-
-    // Layout heights
+    const GAP = 20, TILE_H = 92;
     const HEADER = 170;
     const IDENT = showName && d.clientName ? 150 : 96;
-    const GRID = rowCount * TILE_H + Math.max(0, rowCount - 1) * GAP;
-    const NOTES = noteLines.length ? 40 + 58 + noteLines.length * 44 + 28 : 0;
     const FOOTER = 170;
-    const H = HEADER + 48 + IDENT + 28 + GRID + NOTES + FOOTER;
+    // The card gets wider (more columns) as it fills up, so it never ends up much taller than wide:
+    // WhatsApp shrinks long pictures until the long side is ~1600px, which blurs tall cards.
+    const layoutFor = (cols) => {
+      const cw = { 2: W, 3: 1440, 4: 1880 }[cols];
+      const innerW = cw - PAD * 2;
+      measure.font = font(500, 30);
+      const noteLines = d.notes ? wrapLines(measure, d.notes, innerW - 56, 8) : [];
+      const rowCount = Math.ceil(d.rows.length / cols);
+      const GRID = rowCount * TILE_H + Math.max(0, rowCount - 1) * GAP;
+      const NOTES = noteLines.length ? 40 + 58 + noteLines.length * 44 + 28 : 0;
+      return { cols, cw, innerW, noteLines, GRID, H: HEADER + 48 + IDENT + 28 + GRID + NOTES + FOOTER };
+    };
+    const lay = [2, 3, 4].map(layoutFor).find(l => l.H <= l.cw * 1.3) || layoutFor(4);
+    const { cols: COLS, cw: CW, innerW, noteLines, GRID, H } = lay;
+    const tileW = (innerW - GAP * (COLS - 1)) / COLS;
 
     const canvas = document.createElement("canvas");
-    canvas.width = W; canvas.height = H;
+    canvas.width = CW; canvas.height = H;
     const ctx = canvas.getContext("2d");
     ctx.textBaseline = "middle";
 
     // Paper
-    ctx.fillStyle = COLORS.paper; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = COLORS.paper; ctx.fillRect(0, 0, CW, H);
 
     // Header band
-    const grad = ctx.createLinearGradient(0, 0, W, HEADER);
+    const grad = ctx.createLinearGradient(0, 0, CW, HEADER);
     grad.addColorStop(0, COLORS.plum); grad.addColorStop(1, COLORS.burgundy);
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, HEADER);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, CW, HEADER);
     ctx.fillStyle = "#FFFFFF";
     ctx.font = font(800, 44);
     ctx.fillText(fitText(ctx, L.brand, innerW), PAD, 70);
@@ -168,13 +173,13 @@
     // Footer: timestamps
     y += 44;
     ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(CW - PAD, y); ctx.stroke();
     ctx.font = font(600, 27); ctx.fillStyle = COLORS.muted;
     ctx.fillText(`${L.updated}:`, PAD, y + 44);
     ctx.fillText(`${L.created}:`, PAD, y + 92);
     ctx.textAlign = "right"; ctx.fillStyle = COLORS.ink; ctx.font = font(800, 28);
-    ctx.fillText(formatDateTime(d.updatedAt), W - PAD, y + 44);
-    ctx.fillText(formatDateTime(d.createdAt), W - PAD, y + 92);
+    ctx.fillText(formatDateTime(d.updatedAt), CW - PAD, y + 44);
+    ctx.fillText(formatDateTime(d.createdAt), CW - PAD, y + 92);
     ctx.textAlign = "left";
 
     return frameCard(canvas);
@@ -327,6 +332,15 @@
           Q: (cx, cy, x, y) => ctx.quadraticCurveTo(X(cx), Y(cy), X(x), Y(y)), Z: () => ctx.closePath() });
         ctx.fillStyle = "#f6ebee"; ctx.fill();
         ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.restore();
+      },
+      // Any filled shape with its own colours (e.g. the hand coming out of the sleeve)
+      shape(build, { fill = "#fff", stroke = COLORS.ink, width = 2.5 } = {}) {
+        ctx.save(); ctx.beginPath();
+        build({ M: (x, y) => ctx.moveTo(X(x), Y(y)), L: (x, y) => ctx.lineTo(X(x), Y(y)),
+          Q: (cx, cy, x, y) => ctx.quadraticCurveTo(X(cx), Y(cy), X(x), Y(y)), Z: () => ctx.closePath() });
+        ctx.fillStyle = fill; ctx.fill();
+        ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.stroke();
         ctx.restore();
       },
       // A thin construction line (seams, slits, hem layers)
@@ -594,11 +608,27 @@
   const SLEEVE_ROWS = [["Bicep Round", null, 120], ["Short Sleeve – Round", "Short Sleeve – Length", 190], ["Elbow Sleeve – Round", "Elbow Sleeve – Length", 290],
     ["3/4 Sleeve – Round", "3/4 Sleeve – Length", 390], ["Full Sleeve – Round", "Full Sleeve – Length", 490]];
   function hasSleevePanel(fields) { return SLEEVE_ROWS.some(([r, l]) => fields.has(r) || (l && fields.has(l))); }
-  function drawSleevePanel(k) {
-    const c = CX;
+  function drawSleevePanel(k, c = CX) {
     k.caption(t("diagramSleeve"), c, 12);
     const half = (y) => 55 - (y - 80) * (19 / 430);
+    // An arm in the sleeve, so the drawing reads as a sleeve at a glance: the hand comes out of
+    // the cuff (drawn first, the sleeve covers its wrist) and the arm shows faintly through the fabric.
+    const skin = { fill: "#f3e1d6", stroke: "rgba(39,39,41,0.55)", width: 2.2 };
+    // fingers (middle one longest), then the thumb, then the palm over their bases
+    [[c - 27, 584], [c - 14, 594], [c - 1, 592], [c + 12, 582]].forEach(([fx, tip]) => k.shape(({ M, L, Q, Z }) => {
+      M(fx, 548); L(fx, tip - 6); Q(fx, tip, fx + 6, tip); Q(fx + 12, tip, fx + 12, tip - 6); L(fx + 12, 548); Z();
+    }, skin));
+    k.shape(({ M, Q, Z }) => {
+      M(c + 18, 526); Q(c + 40, 528, c + 44, 552); Q(c + 46, 564, c + 37, 563); Q(c + 31, 552, c + 20, 552); Z();
+    }, skin);
+    k.shape(({ M, L, Q, Z }) => {
+      M(c - 23, 490); L(c + 23, 490); L(c + 24, 520); Q(c + 29, 532, c + 25, 556);
+      L(c - 28, 556); Q(c - 32, 532, c - 24, 520); Z();
+    }, skin);
     k.garment(({ M, L, Q, Z }) => { M(c - 55, 80); Q(c, 20, c + 55, 80); L(c + 36, 510); L(c - 36, 510); Z(); });
+    k.seam(({ M, Q, L }) => {
+      M(c - 25, 506); L(c - 37, 110); Q(c, 70, c + 37, 110); L(c + 25, 506);
+    }, true, "rgba(39,39,41,0.32)", 2);
     let x = 0;
     const lengths = SLEEVE_ROWS.filter(([, l]) => l && k.on(l)).reverse(); // longest first = innermost
     SLEEVE_ROWS.forEach(([r, , y]) => {
@@ -607,7 +637,7 @@
       k.chip(r, c - 112, y, "right", [c - half(y) - 9, y]);
     });
     lengths.forEach(([, l, y], i) => { const bx = c + 80 + i * 18; k.bracket(bx, 70, y); k.chip(l, c + 80 + lengths.length * 18 + 8, y, "left", [bx, y]); });
-    return 545;
+    return 615; // room for the hand below the cuff
   }
 
   // ---- Small detail drawings: front dot shape, collar, neck depths ----
@@ -645,7 +675,10 @@
   }
 
   // Draw the whole diagram (template + sleeve + detail drawings). Returns { used, height }.
-  function drawGarmentDiagram(ctx, type, vals, area) {
+  // opts.sideX: put the sleeve in its own column starting there (beside the garment) instead of
+  // under it — used by the measurement card so it stays about as tall as it is wide.
+  const SIDE_W = 640, SIDE_GAP = 48;
+  function drawGarmentDiagram(ctx, type, vals, area, opts = {}) {
     const fields = new Set(GARMENT_TEMPLATES[type] || []);
     const used = new Set();
     let y = area.y;
@@ -660,21 +693,62 @@
       ctx.beginPath(); ctx.moveTo(area.x, y + 14); ctx.lineTo(area.x + area.w, y + 14); ctx.stroke(); ctx.restore();
       y += 40;
     };
-    if (hasSleevePanel(fields)) { divider(); y += drawSleevePanel(kitAt(y)); }
+    let sideBottom = area.y;
+    if (hasSleevePanel(fields)) {
+      if (opts.sideX) {
+        // the sleeve's own column (a dotted line between the columns is drawn at the end)
+        sideBottom = area.y + drawSleevePanel(makeKit(ctx, opts.sideX, area.y, vals, fields, used), SIDE_W / 2);
+      } else {
+        divider(); y += drawSleevePanel(kitAt(y));
+      }
+    }
     // Blouse shows its neck depths on the main drawing (crop top sketch); others get a small drawing
     const details = [
       (fields.has("Front Dot Shape – 1") || fields.has("Front Dot Shape – 2")) && "dots",
       ["Collar Neck", "Half Collar", "Full Collar"].some(f => fields.has(f)) && "collar",
       TEMPLATE_OF[type] !== "bodice" && (fields.has("Front Neck Depth") || fields.has("Back Neck Depth")) && "neck"
     ].filter(Boolean);
-    if (details.length) {
+    // Beside-the-garment layout: some small drawings can go under the sleeve (two per row) so the
+    // two columns end up about the same height, leaving no big empty area on one side.
+    const DETAIL_H = 240, DETAIL_GAP = 40, SIDE_PW = SIDE_W / 2;
+    let rightDetails = [];
+    if (opts.sideX && sideBottom > area.y && details.length) {
+      const leftMain = y - area.y, sleeveH = sideBottom - area.y;
+      let best = null;
+      for (let k = 0; k <= details.length; k++) {
+        const r = sleeveH + (k ? DETAIL_GAP + Math.ceil(k / 2) * DETAIL_H : 0);
+        const l = leftMain + (details.length - k ? DETAIL_GAP + DETAIL_H : 0);
+        const score = [Math.max(l, r), Math.abs(l - r)];
+        if (!best || score[0] < best.s[0] - 1 || (Math.abs(score[0] - best.s[0]) <= 1 && score[1] < best.s[1])) best = { k, s: score };
+      }
+      rightDetails = details.slice(0, best.k);
+    }
+    const leftDetails = details.slice(rightDetails.length);
+    if (rightDetails.length) {
+      ctx.save(); ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.setLineDash([2, 8]); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(opts.sideX, sideBottom + 14); ctx.lineTo(opts.sideX + SIDE_W, sideBottom + 14); ctx.stroke(); ctx.restore();
+      const top = sideBottom + DETAIL_GAP;
+      rightDetails.forEach((d, i) => {
+        const row = Math.floor(i / 2), col = i % 2;
+        // a lone last drawing is centred
+        const px = rightDetails.length - i === 1 && col === 0 ? (SIDE_W - SIDE_PW) / 2 : col * SIDE_PW;
+        drawDetail(makeKit(ctx, opts.sideX, top + row * DETAIL_H, vals, fields, used), d, px, SIDE_PW);
+      });
+      sideBottom = top + Math.ceil(rightDetails.length / 2) * DETAIL_H;
+    }
+    if (leftDetails.length) {
       divider();
-      const pw = area.w / 3, start = (area.w - pw * details.length) / 2;
+      const pw = area.w / 3, start = (area.w - pw * leftDetails.length) / 2;
       let h = 0;
-      details.forEach((d, i) => { h = Math.max(h, drawDetail(kitAt(y), d, start + i * pw, pw)); });
+      leftDetails.forEach((d, i) => { h = Math.max(h, drawDetail(kitAt(y), d, start + i * pw, pw)); });
       y += h;
     }
-    return { used, height: y - area.y };
+    if (opts.sideX && sideBottom > area.y) {
+      ctx.save(); ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.setLineDash([2, 8]); ctx.lineCap = "round";
+      const lx = opts.sideX - SIDE_GAP / 2;
+      ctx.beginPath(); ctx.moveTo(lx, area.y + 10); ctx.lineTo(lx, Math.max(y, sideBottom) - 10); ctx.stroke(); ctx.restore();
+    }
+    return { used, height: Math.max(y, sideBottom) - area.y };
   }
 
   // The bare drawing for a garment (no values, no client) — the "Where to measure" guide on
@@ -693,30 +767,35 @@
 
   function drawDiagramPlacard(d, showName) {
     if (!TEMPLATE_OF[d.type]) return drawPlacard(d, showName); // no drawing for this garment: list card
-    const innerW = W - PAD * 2;
     const vals = Object.fromEntries(d.raw);
+    // Garments with sleeves: the sleeve sits beside the garment (a wider, less tall card)
+    const wide = hasSleevePanel(new Set(GARMENT_TEMPLATES[d.type] || []));
+    const MAIN_W = W - PAD * 2;
+    const CW = wide ? PAD * 2 + MAIN_W + SIDE_GAP + SIDE_W : W;
+    const innerW = CW - PAD * 2;
+    const diagramArea = (yy) => [{ x: PAD, y: yy, w: MAIN_W }, wide ? { sideX: PAD + MAIN_W + SIDE_GAP } : {}];
     // First pass on a scratch canvas: which values the drawing places, and how tall it is
-    const scratch = document.createElement("canvas"); scratch.width = W; scratch.height = 3200;
-    const probe = drawGarmentDiagram(scratch.getContext("2d"), d.type, vals, { x: PAD, y: 0, w: innerW });
+    const scratch = document.createElement("canvas"); scratch.width = CW; scratch.height = 3200;
+    const probe = drawGarmentDiagram(scratch.getContext("2d"), d.type, vals, ...diagramArea(0));
     // Everything else, grouped under its sheet section (e.g. "Other top lengths")
     const sectionOf = (k) => (GARMENT_SECTIONS[d.type] || []).find(([, fs]) => fs.includes(k))?.[0] || "secOther";
     const groups = new Map();
     d.raw.filter(([k]) => !probe.used.has(k)).forEach(([k, v]) => {
       const s = sectionOf(k); if (!groups.has(s)) groups.set(s, []); groups.get(s).push([k, v]);
     });
-    const COLS = 3, GAP = 14, TILE_H = 78;
+    const COLS = wide ? 5 : 3, GAP = 14, TILE_H = 78;
     const tileW = (innerW - GAP * (COLS - 1)) / COLS;
     const groupH = (n) => { const r = Math.ceil(n / COLS); return 56 + r * TILE_H + (r - 1) * GAP + 18; };
     const OTHERS = [...groups.values()].reduce((s, g) => s + groupH(g.length), 0);
     const HEADER = 170, IDENT = showName && d.clientName ? 150 : 96, FOOTER = 170;
     const H = HEADER + 48 + IDENT + 20 + probe.height + OTHERS + FOOTER;
 
-    const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    const canvas = document.createElement("canvas"); canvas.width = CW; canvas.height = H;
     const ctx = canvas.getContext("2d"); ctx.textBaseline = "middle";
-    ctx.fillStyle = COLORS.paper; ctx.fillRect(0, 0, W, H);
-    const grad = ctx.createLinearGradient(0, 0, W, HEADER);
+    ctx.fillStyle = COLORS.paper; ctx.fillRect(0, 0, CW, H);
+    const grad = ctx.createLinearGradient(0, 0, CW, HEADER);
     grad.addColorStop(0, COLORS.plum); grad.addColorStop(1, COLORS.burgundy);
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, HEADER);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, CW, HEADER);
     ctx.fillStyle = "#fff"; ctx.font = font(800, 44); ctx.fillText(fitText(ctx, t("brandName"), innerW), PAD, 70);
     ctx.globalAlpha = 0.85; ctx.font = font(600, 28); ctx.fillText(t("placardTitle").toUpperCase(), PAD, 122); ctx.globalAlpha = 1;
     let y = HEADER + 48;
@@ -729,7 +808,7 @@
     ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, showName && d.clientName ? 38 : 50);
     ctx.fillText(fitText(ctx, `${d.garment}  ·  ${d.unitName}`, innerW), PAD, y + (showName && d.clientName ? 20 : 40));
     y = HEADER + 48 + IDENT + 20;
-    drawGarmentDiagram(ctx, d.type, vals, { x: PAD, y, w: innerW });
+    drawGarmentDiagram(ctx, d.type, vals, ...diagramArea(y));
     y += probe.height;
     groups.forEach((items, sec) => {
       ctx.fillStyle = "#7a5a1c"; ctx.font = font(800, 24); ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -748,14 +827,257 @@
       y += groupH(items.length);
     });
     y += 44;
-    ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+    ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(CW - PAD, y); ctx.stroke();
     ctx.textAlign = "left"; ctx.font = font(600, 27); ctx.fillStyle = COLORS.muted;
     ctx.fillText(`${t("placardUpdated")}:`, PAD, y + 44); ctx.fillText(`${t("placardCreated")}:`, PAD, y + 92);
     ctx.textAlign = "right"; ctx.fillStyle = COLORS.ink; ctx.font = font(800, 28);
-    ctx.fillText(formatDateTime(d.updatedAt), W - PAD, y + 44); ctx.fillText(formatDateTime(d.createdAt), W - PAD, y + 92);
+    ctx.fillText(formatDateTime(d.updatedAt), CW - PAD, y + 44); ctx.fillText(formatDateTime(d.createdAt), CW - PAD, y + 92);
     ctx.textAlign = "left";
     return frameCard(canvas);
   }
+
+  // =====================================================================================
+  // CLIENT PROFILE PDF — "Download profile" on a client: one A4 PDF with the client's details,
+  // notes and family, every garment's measurements and notes, and each garment's diagram.
+  // Pages are drawn on canvas (so Telugu and the diagrams come out exactly as in the app) and
+  // packed into a small PDF here, so it downloads the same way on iPad and computers.
+  // =====================================================================================
+  const PDF_W = 1240, PDF_H = 1754, PDF_M = 88;   // A4 at 150 dpi; page margin
+
+  // A minimal PDF: one full-page JPEG per page.
+  function buildPdfFromJpegs(images) {
+    const enc = new TextEncoder();
+    const chunks = []; let offset = 0; const offsets = [];
+    const push = (data) => { const b = typeof data === "string" ? enc.encode(data) : data; chunks.push(b); offset += b.length; };
+    const obj = (num, body) => { offsets[num] = offset; push(`${num} 0 obj\n`); body(); push("\nendobj\n"); };
+    const W = 595.28, H = 841.89, n = images.length;
+    push("%PDF-1.4\n"); push(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+    obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${images.map((_, i) => `${3 + 3 * i} 0 R`).join(" ")}] >>`));
+    images.forEach((im, i) => {
+      const p = 3 + 3 * i, c = p + 1, x = p + 2;
+      obj(p, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${x} 0 R >> >> /Contents ${c} 0 R >>`));
+      const stream = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+      obj(c, () => { push(`<< /Length ${stream.length} >>\nstream\n`); push(stream); push("\nendstream"); });
+      obj(x, () => {
+        push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`);
+        push(im.bytes); push("\nendstream");
+      });
+    });
+    const xrefAt = offset, total = 3 + 3 * n;
+    let xref = `xref\n0 ${total}\n0000000000 65535 f \n`;
+    for (let i = 1; i < total; i++) xref += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+    push(xref);
+    push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`);
+    return new Blob(chunks, { type: "application/pdf" });
+  }
+
+  async function drawProfilePages(cust, relatives, recs) {
+    const pages = [];
+    const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+    const label = (key) => String(t(key)).replace(/\s*\*\s*$/, "");
+    const innerW = PDF_W - PDF_M * 2;
+    let ctx, y;
+    const newPage = (first = false) => {
+      const c = document.createElement("canvas"); c.width = PDF_W; c.height = PDF_H;
+      ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, PDF_W, PDF_H); ctx.textBaseline = "top";
+      pages.push(c);
+      y = PDF_M;
+      if (!first) { // running header
+        ctx.fillStyle = COLORS.muted; ctx.font = font(700, 22);
+        ctx.fillText(fitText(ctx, `${name} — ${t("clientProfileBadge")}`, innerW), PDF_M, y);
+        ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PDF_M, y + 40); ctx.lineTo(PDF_W - PDF_M, y + 40); ctx.stroke();
+        y += 64;
+      }
+    };
+    const ensure = (h) => { if (y + h > PDF_H - PDF_M - 40) newPage(); };
+    const heading = (text) => {
+      ensure(90);
+      y += 18;
+      ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, 34); ctx.fillText(text, PDF_M, y);
+      y += 52;
+      ctx.strokeStyle = "rgba(124,35,61,0.25)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PDF_M, y); ctx.lineTo(PDF_W - PDF_M, y); ctx.stroke();
+      y += 22;
+    };
+    const paragraphBox = (title, text) => {
+      ctx.font = font(500, 26);
+      const lines = wrapLines(ctx, text, innerW - 48, 40);
+      const h = 64 + lines.length * 38 + 18;
+      ensure(Math.min(h, 400));
+      ctx.fillStyle = COLORS.noteBg; roundRect(ctx, PDF_M, y, innerW, h, 16); ctx.fill();
+      ctx.strokeStyle = COLORS.noteBorder; ctx.lineWidth = 2; roundRect(ctx, PDF_M, y, innerW, h, 16); ctx.stroke();
+      ctx.fillStyle = "#7a5a1c"; ctx.font = font(800, 22); ctx.fillText(title.toUpperCase(), PDF_M + 24, y + 22);
+      ctx.fillStyle = COLORS.noteInk; ctx.font = font(500, 26);
+      lines.forEach((ln, i) => ctx.fillText(ln, PDF_M + 24, y + 62 + i * 38));
+      y += h + 18;
+    };
+
+    // ---- Page 1: header band, photo, name, details
+    newPage(true);
+    const band = 210;
+    const grad = ctx.createLinearGradient(0, 0, PDF_W, band);
+    grad.addColorStop(0, COLORS.plum); grad.addColorStop(1, COLORS.burgundy);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, PDF_W, band);
+    ctx.fillStyle = "#fff"; ctx.font = font(800, 50); ctx.fillText(fitText(ctx, t("brandName"), innerW), PDF_M, 62);
+    ctx.globalAlpha = 0.85; ctx.font = font(600, 28); ctx.fillText(String(t("clientProfileBadge")).toUpperCase(), PDF_M, 132); ctx.globalAlpha = 1;
+    y = band + 56;
+
+    const photoSize = 170;
+    let textX = PDF_M;
+    if (cust.photoUrl && String(cust.photoUrl).startsWith("data:")) {
+      try {
+        const img = new Image(); img.src = cust.photoUrl; await img.decode();
+        ctx.save(); ctx.beginPath(); ctx.arc(PDF_M + photoSize / 2, y + photoSize / 2, photoSize / 2, 0, Math.PI * 2); ctx.clip();
+        const s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, PDF_M, y, photoSize, photoSize);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(124,35,61,0.3)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(PDF_M + photoSize / 2, y + photoSize / 2, photoSize / 2, 0, Math.PI * 2); ctx.stroke();
+        textX = PDF_M + photoSize + 40;
+      } catch { /* no photo */ }
+    }
+    ctx.fillStyle = COLORS.ink; ctx.font = font(800, 58);
+    ctx.fillText(fitText(ctx, name, PDF_W - PDF_M - textX), textX, y + 30);
+    if (cust.preferredName) { ctx.fillStyle = COLORS.muted; ctx.font = font(600, 30); ctx.fillText(fitText(ctx, `${label("preferredLabel")}: ${cust.preferredName}`, PDF_W - PDF_M - textX), textX, y + 104); }
+    y += Math.max(photoSize, 150) + 36;
+
+    // details grid (two columns)
+    const age = typeof ageFromBirthYear === "function" ? ageFromBirthYear(cust.birthYear) : "";
+    const details = [
+      [label("lblPhone"), cust.phone],
+      [label("lblEmail"), cust.email],
+      [label("lblGender"), typeof genderLabel === "function" ? genderLabel(cust.gender) : ""],
+      [label("lblAge"), age !== "" ? String(age) : ""],
+      [label("lblZipCode"), cust.zipCode],
+      [label("clientSinceLabel"), cust.createdAt ? formatDateTime(cust.createdAt) : ""],
+      [label("lblAddress"), cust.address, true]
+    ].filter(([, v]) => v);
+    const colW = (innerW - 40) / 2;
+    let col = 0;
+    for (const [k, v, wide] of details) {
+      if (wide && col === 1) { col = 0; y += 96; }
+      const w = wide ? innerW : colW;
+      ctx.font = font(500, 30);
+      const lines = wrapLines(ctx, String(v), w, 4);
+      const h = 40 + lines.length * 40;
+      ensure(h + 10);
+      const x = PDF_M + (wide ? 0 : col * (colW + 40));
+      ctx.fillStyle = COLORS.muted; ctx.font = font(700, 22); ctx.fillText(k.toUpperCase(), x, y);
+      ctx.fillStyle = COLORS.ink; ctx.font = font(600, 30);
+      lines.forEach((ln, i) => ctx.fillText(ln, x, y + 34 + i * 40));
+      if (wide) { y += h + 22; col = 0; }
+      else if (col === 0) { col = 1; }
+      else { col = 0; y += 96; }
+    }
+    if (col === 1) y += 96;
+
+    if (cust.notes) { y += 6; paragraphBox(label("lblClientNotes"), cust.notes); }
+
+    if (relatives.length) {
+      heading(label("linkedMembersTitle"));
+      for (const r of relatives) {
+        ensure(64);
+        const rc = r.customer;
+        ctx.fillStyle = COLORS.ink; ctx.font = font(700, 30);
+        const nm = `${rc.firstName || ""} ${rc.lastName || ""}`.trim();
+        ctx.fillText(fitText(ctx, nm, innerW * 0.5), PDF_M, y);
+        ctx.fillStyle = COLORS.muted; ctx.font = font(600, 26);
+        const rel = typeof tx === "function" ? tx(r.relation) : r.relation;
+        ctx.fillText(fitText(ctx, [rel, rc.phone].filter(Boolean).join(" · "), innerW * 0.48), PDF_M + innerW * 0.52, y + 3);
+        y += 56;
+      }
+    }
+
+    // ---- Garments: measurements and notes
+    heading(`${label("garmentsHeading")} (${recs.length})`);
+    if (!recs.length) {
+      ctx.fillStyle = COLORS.muted; ctx.font = font(500, 28); ctx.fillText(label("noGarmentsYet"), PDF_M, y); y += 50;
+    }
+    const datas = recs.map(r => toPlacardData(r, cust));
+    for (const d of datas) {
+      ensure(170);
+      ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, 38); ctx.fillText(fitText(ctx, d.garment, innerW), PDF_M, y);
+      y += 52;
+      ctx.fillStyle = COLORS.muted; ctx.font = font(600, 24);
+      ctx.fillText(fitText(ctx, `${d.unitName} · ${t("placardUpdated")}: ${formatDateTime(d.updatedAt)}`, innerW), PDF_M, y);
+      y += 46;
+      const tileW = (innerW - 20) / 2, tileH = 64;
+      for (let i = 0; i < d.rows.length; i += 2) {
+        ensure(tileH + 12);
+        [d.rows[i], d.rows[i + 1]].forEach((row, j) => {
+          if (!row) return;
+          const [lbl, val] = row, x = PDF_M + j * (tileW + 20);
+          ctx.fillStyle = "#fbf7f6"; roundRect(ctx, x, y, tileW, tileH, 12); ctx.fill();
+          ctx.strokeStyle = COLORS.tileBorder; ctx.lineWidth = 1.5; roundRect(ctx, x, y, tileW, tileH, 12); ctx.stroke();
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, 28);
+          const vw = ctx.measureText(val).width;
+          ctx.textAlign = "right"; ctx.fillText(val, x + tileW - 18, y + tileH / 2);
+          ctx.textAlign = "left"; ctx.fillStyle = "#4a3d42"; ctx.font = font(600, 24);
+          ctx.fillText(fitText(ctx, lbl, tileW - 54 - vw), x + 18, y + tileH / 2);
+          ctx.textBaseline = "top";
+        });
+        y += tileH + 12;
+      }
+      if (!d.rows.length) { ctx.fillStyle = COLORS.muted; ctx.font = font(500, 26); ctx.fillText(label("noMeasurementValues"), PDF_M, y); y += 44; }
+      if (d.notes) { y += 6; paragraphBox(label("recordNotesLabel"), d.notes); }
+      y += 24;
+    }
+
+    // ---- One page per garment diagram
+    for (const d of datas) {
+      if (!TEMPLATE_OF[d.type] || !d.raw.length) continue;
+      const card = drawDiagramPlacard(d, true);
+      newPage();
+      ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, 34);
+      ctx.fillText(fitText(ctx, t("diagramViewTitle", { garment: d.garment }), innerW), PDF_M, y);
+      y += 60;
+      const maxW = innerW, maxH = PDF_H - y - PDF_M - 40;
+      const scale = Math.min(maxW / card.width, maxH / card.height, 1);
+      const w = card.width * scale, h = card.height * scale;
+      ctx.drawImage(card, PDF_M + (innerW - w) / 2, y, w, h);
+    }
+
+    // ---- Footer on every page
+    const made = formatDateTime(new Date().toISOString());
+    pages.forEach((c, i) => {
+      const g = c.getContext("2d"); g.textBaseline = "top";
+      g.fillStyle = COLORS.muted; g.font = font(600, 20);
+      g.textAlign = "left"; g.fillText(fitText(g, `${t("brandName")} · ${t("pdfMade", { when: made })}`, innerW * 0.7), PDF_M, PDF_H - PDF_M + 20);
+      g.textAlign = "right"; g.fillText(t("pdfPage", { i: i + 1, n: pages.length }), PDF_W - PDF_M, PDF_H - PDF_M + 20);
+      g.textAlign = "left";
+    });
+    return pages;
+  }
+
+  // "Download profile": makes the PDF and saves it (btn: the button pressed, shown as busy)
+  window.downloadClientProfilePdf = async function (customerId, btn = null) {
+    const cust = await db.customers.get(customerId);
+    if (!cust) return;
+    const label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = t("pdfMaking"); }
+    try {
+      if (document.fonts?.ready) await document.fonts.ready;
+      const relatives = typeof getLinkedRelativesForCustomer === "function" ? await getLinkedRelativesForCustomer(customerId) : [];
+      const recs = (await getAllRecordsForCustomer(customerId))
+        .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+      const pages = await drawProfilePages(cust, relatives, recs);
+      const images = [];
+      for (const c of pages) {
+        const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+        images.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
+      }
+      const pdf = buildPdfFromJpegs(images);
+      const safe = (s) => String(s || "").normalize("NFKD").replace(/[^\wఀ-౿-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+      const fname = `${[safe(cust.firstName), safe(cust.lastName)].filter(Boolean).join("_") || "client"}_profile_${new Date().toISOString().slice(0, 10)}.pdf`;
+      window.saveBlobAs(pdf, fname);
+      if (typeof showAppToast === "function") showAppToast(t("pdfSaved"), "info", 4000);
+    } catch (err) {
+      console.warn("[FitFolio profile PDF]", err);
+      if (typeof showAppToast === "function") showAppToast(t("pdfFailed"), "warn", 6000);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+    }
+  };
 
   // ---------- multi-garment pop-up ----------
   // One card per garment (a single tall image would be shrunk by WhatsApp until unreadable).
@@ -842,7 +1164,18 @@
     } else {
       const cards = await selectedCards();
       state.readyCards = cards; // ready before any tap, so the share menu opens straight from the tap
-      preview.innerHTML = cards.map(c => `<figure class="placard-item"><img src="${c.url}" alt="${escapeHtml(c.d.garment)}" /><figcaption>${escapeHtml(c.d.garment)}</figcaption></figure>`).join("");
+      // Each card can be opened large (magnifier, or tap the card) to read every value
+      const zoomIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6M11 8v6M8 11h6"/></svg>';
+      preview.innerHTML = cards.map((c, i) => `<figure class="placard-item">
+          <span class="placard-zoom-wrap">
+            <img src="${c.url}" alt="${escapeHtml(c.d.garment)}" data-zoom="${i}" />
+            <button type="button" class="placard-zoom-btn" data-zoom="${i}" aria-label="${escapeHtml(tx("View larger"))}" title="${escapeHtml(tx("View larger"))}">${zoomIcon}</button>
+          </span>
+          <figcaption>${escapeHtml(c.d.garment)}</figcaption></figure>`).join("");
+      preview.querySelectorAll("[data-zoom]").forEach(el => el.addEventListener("click", () => {
+        const c = cards[Number(el.dataset.zoom)];
+        if (c && typeof openPhotoViewer === "function") openPhotoViewer(c.url, c.d.garment, { card: true });
+      }));
     }
     // Buttons that depend on how many cards are selected
     const copyBtn = document.getElementById("placardCopyBtn");
@@ -971,12 +1304,9 @@
             <button type="button" class="icon-btn" id="placardDownloadBtn">${escapeHtml(t("btnDownloadImage"))}</button>
             ${!useShareSheet && canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
             ${useShareSheet
-              ? `<button type="button" class="btn-couture placard-send-btn is-share" id="placardSendBtn">${shareIcon} ${escapeHtml(t("btnSendCards"))}</button>`
-              : `${canShareAnyFiles ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}</button>` : ""}
-                 <button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>`}
+              ? `<button type="button" class="btn-couture share-main-btn" id="placardSendBtn">${shareIcon} ${escapeHtml(tx("Share"))}</button>`
+              : `${canShareAnyFiles ? `<button type="button" class="btn-couture share-main-btn" id="placardShareBtn" title="${escapeHtml(t("btnShareOther"))}">${shareIcon} ${escapeHtml(tx("Share"))}</button>` : ""}`}
           </div>
-          <p class="placard-hint"><span id="placardHintText"></span>
-            <button type="button" class="placard-text-link" id="placardWaBtn">${escapeHtml(t("btnWhatsAppText"))}</button></p>
         </div>`
     });
     if (onBack) setEditModalBack(onBack);
@@ -994,29 +1324,10 @@
       refreshPreview();
     }));
 
-    // Send on WhatsApp: the pictures themselves.
+    // Phones: "Send…" opens the device's share menu with the card pictures.
     document.getElementById("placardSendBtn")?.addEventListener("click", async () => {
       const cards = await selectedCards();
-      if (!cards.length) return;
-      // iPad: copy the card(s) one at a time and open WhatsApp to paste
-      if (onIPadCopy) return ipadCopyCard(cards, 0);
-      // Phones: the share menu with the pictures (tap WhatsApp there).
-      if (useShareSheet && await shareFiles(cards)) return;
-      // Computers: WhatsApp Web. One card is copied, ready to paste; several are saved to attach.
-      if (canCopy && cards.length === 1) {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": cards[0].blob })]);
-          window.open("https://web.whatsapp.com/", "_blank", "noopener");
-          setStatus(t("placardCopiedWeb"));
-          return;
-        } catch { /* fall through */ }
-      }
-      await window.saveImagesIndividually(cards.map(c => ({ name: c.file.name, blob: c.blob })));
-      window.open("https://web.whatsapp.com/", "_blank", "noopener");
-      setStatus(cards.length > 1 ? t("placardDownloadedMulti", { n: cards.length }) : t("placardDownloaded"));
-    });
-    document.getElementById("placardNextBtn")?.addEventListener("click", () => {
-      if (ipadQueue) ipadCopyCard(ipadQueue.cards, ipadQueue.next);
+      if (cards.length && !(await shareFiles(cards))) setStatus(t("placardCopyFailed"), true);
     });
     // Share icon (computers): the device's share menu, for any app.
     // The share menu opens directly from the tap (cards are prepared beforehand), so iPad can
@@ -1042,12 +1353,6 @@
       if (how === "shared") setStatus(t("placardSharedMulti", { n: cards.length }));
       else if (how === "downloaded") setStatus(t("placardDownloadedMulti", { n: cards.length }));
     });
-    document.getElementById("placardWaBtn")?.addEventListener("click", async () => {
-      const cards = await selectedCards();
-      if (!cards.length) return;
-      const text = cards.map(c => c.text).join("\n\n————————\n\n");
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-    });
 
     await refreshPreview();
   };
@@ -1061,7 +1366,9 @@
     if (document.fonts?.ready) await document.fonts.ready;
     const d = toPlacardData(rec, cust);
     const blob = await new Promise(res => drawDiagramPlacard(d, true).toBlob(res, "image/png"));
+    if (window._diagramViewUrl) URL.revokeObjectURL(window._diagramViewUrl); // the previous one
     const url = URL.createObjectURL(blob);
+    window._diagramViewUrl = url; // kept while open, so the large view can still show it
     const name = cust ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim() : "";
     openEditEntityModal({
       badgeText: d.garment,
@@ -1069,7 +1376,12 @@
       subtitle: name,
       bodyHtml: `
         <div class="placard-view">
-          <div class="placard-preview diagram-viewer"><img src="${url}" alt="${escapeHtml(t("diagramViewTitle", { garment: d.garment }))}" /></div>
+          <div class="placard-preview diagram-viewer">
+            <span class="placard-zoom-wrap">
+              <img src="${url}" alt="${escapeHtml(t("diagramViewTitle", { garment: d.garment }))}" id="diagramViewImg" />
+              <button type="button" class="placard-zoom-btn" id="diagramZoomBtn" aria-label="${escapeHtml(tx("View larger"))}" title="${escapeHtml(tx("View larger"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6M11 8v6M8 11h6"/></svg></button>
+            </span>
+          </div>
           <div class="modal-actions" style="margin-top:16px;">
             <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(onBack ? tx("← Back") : t("btnClose"))}</button>
             <button type="button" class="btn-couture" id="diagramShareBtn" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(t("btnShareCard"))}</button>
@@ -1077,7 +1389,10 @@
         </div>`
     });
     if (onBack) setEditModalBack(onBack);
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    // Magnifier (or tap the card): the card large, to read every value
+    const openLarge = () => { if (typeof openPhotoViewer === "function") openPhotoViewer(url, d.garment, { card: true }); };
+    document.getElementById("diagramZoomBtn")?.addEventListener("click", openLarge);
+    document.getElementById("diagramViewImg")?.addEventListener("click", openLarge);
     document.getElementById("diagramShareBtn")?.addEventListener("click", async () => {
       state.style = "diagram";
       await window.openClientPlacards(rec.customerId, [recordId], () => window.openGarmentDiagram(recordId, onBack));

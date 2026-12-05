@@ -119,6 +119,40 @@
     });
   }
 
+  // Backup manager (profile menu): the three backup actions in one place, each with a short note
+  // on what it does. Their own messages open on top of this window.
+  window.openBackupManager = function () {
+    const T = (str) => (typeof tx === "function" ? tx(str) : str);
+    const card = (icon, title, note, btnLabel, action, primary) => `
+      <div class="backup-card">
+        <span class="backup-card-icon" aria-hidden="true">${icon}</span>
+        <div class="backup-card-text">
+          <strong>${esc(T(title))}</strong>
+          <span>${esc(T(note))}</span>
+        </div>
+        <button type="button" class="${primary ? "btn-couture" : "icon-btn"} backup-card-btn" onclick="${action}">${esc(T(btnLabel))}</button>
+      </div>`;
+    const ICON = {
+      download: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>',
+      file: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9 14l3-3 3 3"/></svg>',
+      device: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 7.5a4 4 0 1 1-.5 5"/><path d="M8.5 6v2.5H11"/></svg>'
+    };
+    openEditEntityModal({
+      badgeText: T("Backups"),
+      title: T("Backup manager"),
+      subtitle: T("Your records sync to the cloud automatically. Backups are an extra safety copy."),
+      bodyHtml: `
+        <div class="backup-cards">
+          ${card(ICON.download, "Download backup", "Saves a file with all your clients and measurements to this device. Keep it somewhere safe, such as your PC or Google Drive.", "Download", "downloadFitfolioBackup()", true)}
+          ${card(ICON.file, "Restore from a backup file", "Brings back records from a backup file you downloaded earlier. It only adds missing or older records. Nothing is deleted.", "Choose file", "openRestoreBackupFile()", false)}
+          ${card(ICON.device, "Restore a device backup", "This device saves a backup by itself every 12 hours. Pick one to bring back missing or older records. Nothing is deleted.", "View backups", "openDeviceSnapshots()", false)}
+        </div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${esc(typeof t === "function" ? t("btnClose") : "Close")}</button>
+        </div>`
+    });
+  };
+
   window.downloadFitfolioBackup = async function () {
     const { tables, counts } = await collectAllData();
     const payload = {

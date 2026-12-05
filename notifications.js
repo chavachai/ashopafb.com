@@ -94,9 +94,17 @@
     if (typeof supabaseClient === "undefined" || !supabaseClient) return [];
     const { data, error } = await supabaseClient.rpc("fitfolio_list_staff");
     if (error || !data) return []; // not the owner: nothing to approve
-    return data
+    const out = data
       .filter(st => !st.is_owner && st.status !== "approved" && st.status !== "revoked")
       .map(st => ({ kind: "staff", id: st.user_id, name: st.display_name || st.email, email: st.email, at: st.created_at || null }));
+    // Staff who asked to receive the daily email / phone notifications (needs 15-notifications.sql)
+    try {
+      const { data: nd, error: ne } = await supabaseClient.rpc("fitfolio_list_notify");
+      if (!ne && Array.isArray(nd)) nd.filter(n => !n.is_owner && n.staff_status === "approved" && (n.email_status === "requested" || n.push_status === "requested"))
+        .forEach(n => out.push({ kind: "updates", id: `upd:${n.user_id}:${n.email_status}:${n.push_status}`, name: n.display_name || n.email, email: n.email,
+          wantsEmail: n.email_status === "requested", wantsPush: n.push_status === "requested", at: n.updated_at || null }));
+    } catch { /* not set up yet */ }
+    return out;
   }
 
   async function refresh() {
@@ -190,6 +198,14 @@
         ? { title: `${n} కొత్త లింక్ అడిగారు (${g})`, sub: "ఏదో తప్పు ఉందని చెప్పారు" }
         : { title: `${n} asked for a new link (${g})`, sub: "Says something was wrong" };
     }
+    if (row.kind === "updates") {
+      const what = te()
+        ? [it.wantsEmail && "రోజువారీ ఈమెయిల్", it.wantsPush && "ఫోన్ నోటిఫికేషన్లు"].filter(Boolean).join(" మరియు ")
+        : [it.wantsEmail && "the daily email", it.wantsPush && "phone notifications"].filter(Boolean).join(" and ");
+      return te()
+        ? { title: `${n} అప్‌డేట్‌లు అడుగుతున్నారు`, sub: `${esc(what)} · ఆమోదించడానికి సిబ్బంది యాక్సెస్ తెరవండి` }
+        : { title: `${n} asked for updates`, sub: `Wants ${esc(what)} · open Staff access to approve` };
+    }
     return te()
       ? { title: `${n} సిబ్బంది యాక్సెస్ అడుగుతున్నారు`, sub: esc(it.email || "") }
       : { title: `${n} wants staff access`, sub: esc(it.email || "") };
@@ -239,7 +255,7 @@
     list.innerHTML = rows.map((row, i) => {
       const it = row.items[0];
       const { title, sub } = rowText(row);
-      const avatar = row.kind === "staff"
+      const avatar = (row.kind === "staff" || row.kind === "updates")
         ? `<span class="notif-avatar is-staff" aria-hidden="true">👤</span>`
         : it.photoUrl
           ? `<span class="notif-avatar"><img src="${it.photoUrl}" alt="" /></span>`
@@ -247,6 +263,7 @@
       const tag = row.kind === "newLink" ? (te() ? "కొత్త లింక్" : "New link")
         : row.kind === "note" ? (te() ? "గమనిక" : "Note")
         : row.kind === "staff" ? (te() ? "సిబ్బంది" : "Staff")
+        : row.kind === "updates" ? (te() ? "అప్‌డేట్‌లు" : "Updates")
         : row.items.length > 1 ? String(row.items.length) : (te() ? "సమీక్ష" : "Review");
       return `<button type="button" class="notif-item kind-${row.kind}" data-index="${i}">
         ${avatar}
@@ -287,7 +304,7 @@
     if (!row) return;
     setOpen(false);
     const it = row.items[0];
-    if (row.kind === "staff") {
+    if (row.kind === "staff" || row.kind === "updates") {
       if (typeof openStaffAccess === "function") openStaffAccess();
       return;
     }
@@ -348,7 +365,7 @@
 
   // ---- Keep the count fresh ----
   // After handling a request, refresh right away.
-  ["approveRemoteSubmission", "dismissRemoteSubmission", "markCorrectionHandled", "sendCorrectionLink", "setStaffAccess"].forEach(name => {
+  ["approveRemoteSubmission", "dismissRemoteSubmission", "markCorrectionHandled", "sendCorrectionLink", "setStaffAccess", "setNotifyFor"].forEach(name => {
     const orig = window[name];
     if (typeof orig !== "function") return;
     window[name] = async function (...args) {
