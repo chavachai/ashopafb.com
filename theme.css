@@ -2392,3 +2392,94 @@ input[type="checkbox"]:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45
 /* Diagram viewer: the card picture, scrollable when tall */
 .diagram-viewer { max-height: min(70vh, 900px); overflow-y: auto; border-radius: 16px; }
 .diagram-viewer img { display: block; width: 100%; height: auto; }
+
+/* Client measurement form: section headings and the "Where to measure" drawing */
+.intake-section-title { margin: 6px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.intake-guide { margin: 0 0 14px; border: 1px solid rgba(124, 35, 61, 0.16); border-radius: 14px; background: #fff; overflow: hidden; }
+.intake-guide > summary { cursor: pointer; padding: 11px 14px; font-weight: 700; font-size: 0.88rem; color: var(--burgundy, #7c233d); list-style-position: inside; }
+.intake-guide[open] > summary { border-bottom: 1px solid rgba(124, 35, 61, 0.10); }
+.intake-guide img { display: block; width: 100%; height: auto; }
+.intake-guide img:not([src]) { min-height: 200px; }
+
+/* Client page: "Made a mistake, or want to add something?" — two choices */
+.intake-corr-lead { margin: 4px 0 10px; font-weight: 700; }
+.intake-corr-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.intake-corr-choice {
+  display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid rgba(124, 35, 61, 0.18); background: #fff; color: var(--ink, #272729); font: inherit;
+}
+.intake-corr-choice strong { color: var(--burgundy, #7c233d); font-size: 0.95rem; }
+.intake-corr-choice span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+.intake-corr-choice.is-active { border-color: var(--burgundy, #7c233d); background: #fbf1f3; box-shadow: 0 0 0 3px rgba(124, 35, 61, 0.12); }
+.intake-corr-pane { margin-bottom: 10px; }
+.intake-corr-garments { margin-bottom: 10px; }
+.intake-corr-notes { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #fff8ec; border: 1px solid rgba(179, 134, 52, 0.3); }
+.intake-corr-notes-title { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #7a5a1c; margin-bottom: 4px; }
+.intake-corr-note { font-size: 0.88rem; padding: 2px 0; }
+
+/* Staff: notes a client sent after their measurements */
+.sub-followups { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #fff8ec; border: 1px solid rgba(179, 134, 52, 0.3); display: grid; gap: 4px; }
+.sub-followups > strong { font-size: 0.82rem; color: #7a5a1c; }
+.sub-followup { font-size: 0.9rem; }
+.sub-followup span, .sub-followups-hint { color: var(--muted); font-size: 0.78rem; }
+.corr-banner-actions { flex-wrap: wrap; }
+
+/* Small notice at the bottom of the screen (e.g. "Saved. Please double-check…") */
+.app-toast {
+  position: fixed; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 76px)); z-index: 300;
+  max-width: min(92vw, 520px); padding: 12px 18px; border-radius: 14px;
+  background: #272729; color: #fff; font-size: 0.9rem; font-weight: 600; line-height: 1.4; text-align: center;
+  box-shadow: 0 14px 34px -12px rgba(39, 39, 41, 0.55);
+  opacity: 0; transform: translate(-50%, 12px); pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.3s var(--ease-spring, ease);
+}
+.app-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.app-toast[data-kind="warn"] { background: #5c3d0f; }
+
+/* iPad: "Copy next card (2 of 3)" under the status line */
+.placard-next-btn { display: flex; margin: 8px auto 0; padding: 10px 20px; font-size: 0.88rem; }
+.placard-next-btn[hidden] { display: none; }
+
+/* Adding a client: more family members */
+.extra-family-link { position: relative; margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(124, 35, 61, 0.18); padding-right: 40px; }
+.extra-link-remove {
+  position: absolute; top: 12px; right: 0; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid rgba(124, 35, 61, 0.22); background: #fff; color: var(--burgundy, #7c233d); cursor: pointer; font-size: 0.8rem;
+}
+.extra-link-remove:hover { background: var(--burgundy, #7c233d); color: #fff; }
+.family-add-link-btn {
+  display: inline-flex; align-items: center; margin-top: 12px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px dashed rgba(124, 35, 61, 0.45); background: transparent; color: var(--burgundy, #7c233d); font: inherit; font-size: 0.84rem; font-weight: 700;
+}
+.family-add-link-btn:hover { background: rgba(124, 35, 61, 0.06); }
+.family-add-link-btn + .family-prefill-check { margin-left: 0; }
+
+/* Garment tile: the Notes label is its own button (opens the notes) */
+button.gtile-notes {
+  border: 1px solid rgba(179, 134, 52, 0.35); background: #fff8ec; border-radius: 999px; padding: 1px 8px 1px 6px;
+  font: inherit; font-size: inherit; cursor: pointer; color: #8a6420;
+}
+@media (hover: hover) { button.gtile-notes:hover { background: #f6e6c6; } }
+button.gtile-notes:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); outline-offset: 2px; }
+.record-notes.is-flash { animation: notesFlash 1.6s ease; }
+@keyframes notesFlash { 0%, 60% { box-shadow: 0 0 0 4px rgba(179, 134, 52, 0.45); } 100% { box-shadow: 0 0 0 0 rgba(179, 134, 52, 0); } }
+
+/* Client page: limits reached */
+.intake-corr-limit { margin: 8px 0; font-size: 0.86rem; color: var(--muted); }
+
+/* Pop-ups: scrolling stays inside them (the page's own overflow is never changed) */
+.modal-backdrop, .modal-card { overscroll-behavior: contain; }
+/* One pop-up replacing another: a short, soft cross-fade instead of an instant swap */
+.modal-card.is-swapping .modal-header-bar,
+.modal-card.is-swapping #editEntityModalBody { animation: popupSwap 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes popupSwap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .modal-card.is-swapping .modal-header-bar, .modal-card.is-swapping #editEntityModalBody { animation: none; }
+}
+
+/* Add-measurements page: only "Done" at the bottom (each garment saves from its pop-up) */
+#saveFittingBtn[hidden] { display: none; }
+
+/* Client records: sort menu at the end of the filter row */
+.archive-sort { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+.archive-sort select { min-width: 170px; }

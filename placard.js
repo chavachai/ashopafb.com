@@ -209,7 +209,8 @@
   // Returns "shared" | "cancelled" | "downloaded".
   window.saveImagesIndividually = async function (files) { // files: [{ name, blob }]
     const asFiles = files.map(f => new File([f.blob], f.name, { type: "image/png" }));
-    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const touch = window.matchMedia("(pointer: coarse)").matches
+      && !(typeof isIPadDevice === "function" && isIPadDevice()); // iPad: no share menu (see isIPadDevice)
     let canShare = false;
     try { canShare = touch && !!navigator.canShare?.({ files: asFiles }); } catch { canShare = false; }
     if (canShare) {
@@ -236,7 +237,7 @@
   // =====================================================================================
   const TEMPLATE_OF = {
     Blouse: "bodice", CropTop: "bodice",
-    Tops: "long", Dress: "long", Kurta: "long",
+    Tops: "long", Dress: "long", Kurta: "kurta",
     Frock: "frock", Pant: "pant", Pancha: "pant", Lehanga: "lehenga"
   };
   window.garmentHasDiagram = (type) => Boolean(TEMPLATE_OF[type]);
@@ -431,22 +432,17 @@
     return k.on("Hip") ? 520 : 470;
   }
 
-  // ---- Tops / dress / kurta: long top with a side slit (tops sketch) ----
+  // ---- Tops / dress: long top with a side slit (tops sketch) ----
   function tplLong(k, type) {
     const c = CX;
     const side = (y) => y <= 225 ? 141 + (y - 205) * 0.45 : y <= 400 ? 150 - (y - 225) * (12 / 175) : y <= 510 ? 138 + (y - 400) * (14 / 110) : 152 + (y - 510) * (28 / 330);
     k.garment(({ M, L, Q, Z }) => {
       M(c - 58, 110); L(c - 170, 135); Q(c - 128, 175, c - 150, 225); L(c - 138, 400); L(c - 152, 510); L(c - 180, 840);
       L(c + 180, 840); L(c + 165, 560); L(c + 152, 510); L(c + 138, 400); L(c + 150, 225); Q(c + 128, 175, c + 170, 135); L(c + 58, 110);
-      if (type === "Kurta") { Q(c, 160, c - 58, 110); } else { L(c, 230); }
-      Z();
+      L(c, 230); Z();
     });
     // side slit on the right
     k.seam(({ M, L }) => { M(c + 165, 560); L(c + 148, 840); });
-    if (type === "Kurta") { // button placket
-      k.seam(({ M, L }) => { M(c - 11, 135); L(c - 11, 290); L(c + 11, 290); L(c + 11, 135); });
-      [175, 220, 265].forEach(y => k.loop(c, y, 3, 3));
-    }
     if (k.on("Back Neck Depth")) k.seam(({ M, Q }) => { M(c - 58, 110); Q(c - 70, 272, c, 272); Q(c + 70, 272, c + 58, 110); }, true, "rgba(39,39,41,0.4)", 2);
     if (k.on("Shoulder")) { k.arrow(c - 170, 80, c + 170, 80); k.chip("Shoulder", c, 36, "center"); }
     // Left: armhole, upper chest, lower chest, full length
@@ -469,7 +465,42 @@
     return 870;
   }
 
-  // ---- Frock: fitted bodice, flared skirt with a high-low hem (frock sketch) ----
+  // ---- Men's kurta: broad straight shoulders, boxy straight body (no waist shaping), stand
+  //      (mandarin) collar with a button placket, slits on both sides. Value spots as the long top.
+  function tplKurta(k) {
+    const c = CX;
+    const side = (y) => y <= 225 ? 150 + (y - 205) * 0.6 : y <= 560 ? 162 + (y - 225) * (4 / 335) : 166 + (y - 560) * (10 / 300);
+    k.garment(({ M, L, Q, Z }) => {
+      M(c - 50, 112); L(c - 182, 128); Q(c - 140, 170, c - 162, 225); L(c - 166, 560); L(c - 176, 860);
+      L(c + 176, 860); L(c + 166, 560); L(c + 162, 225); Q(c + 140, 170, c + 182, 128); L(c + 50, 112);
+      Q(c, 132, c - 50, 112); Z();
+    });
+    // stand collar
+    k.garment(({ M, L, Q, Z }) => { M(c - 50, 112); Q(c, 132, c + 50, 112); L(c + 47, 92); Q(c, 110, c - 47, 92); Z(); });
+    // button placket
+    k.seam(({ M, L }) => { M(c - 12, 124); L(c - 12, 300); L(c + 12, 300); L(c + 12, 124); });
+    [160, 205, 250].forEach(y => k.loop(c, y, 3.5, 3.5));
+    // side slits (both sides, from the hip down)
+    k.seam(({ M, L }) => { M(c - 166, 560); L(c - 150, 860); });
+    k.seam(({ M, L }) => { M(c + 166, 560); L(c + 150, 860); });
+    if (k.on("Shoulder")) { k.arrow(c - 182, 74, c + 182, 74); k.chip("Shoulder", c, 34, "center"); }
+    // Left: armhole, full length
+    const ar = k.pick("Armhole", "Armhole Round");
+    if (ar) {
+      k.seam(({ M, Q }) => { M(c - 182, 128); Q(c - 140, 170, c - 162, 225); }, false, COLORS.burgundy, 5);
+      k.chip(ar, c - 225, 150, "right", [c - 158, 178]);
+    }
+    if (k.on("Full Length")) { k.bracket(c - 205, 128, 860); k.chip("Full Length", c - 225, 600, "right", [c - 205, 600]); }
+    // Right: chest, waist, hip
+    [["Chest", 275], ["Waist", 400], ["Hip", 510]].forEach(([f, y]) => {
+      const key = f === "Waist" ? k.pick("Waist", "Waist Round") : (k.on(f) ? f : null);
+      if (!key) return;
+      k.level(y, c - side(y) + 6, c + side(y) - 6); k.chip(key, c + 215, y, "left", [c + side(y) - 4, y]);
+    });
+    return 890;
+  }
+
+  // ---- Frock: fitted bodice, flared skirt with a one-sided asymmetric hem (frock sketch) ----
   function tplFrock(k) {
     const c = CX;
     const side = (y) => y <= 225 ? 141 + (y - 205) * 0.45 : y <= 360 ? 150 - (y - 225) * (22 / 135) : y <= 450 ? 128 + (y - 360) * (22 / 90) : 150 + (y - 450) * (55 / 370);
@@ -479,7 +510,9 @@
       L(c, 225); Z();
     });
     k.seam(({ M, L }) => { M(c - 128, 360); L(c + 128, 360); });                                  // waist seam
-    k.seam(({ M, Q }) => { M(c - 203, 816); Q(c - 70, 790, c, 650); Q(c + 70, 790, c + 203, 816); }); // high-low front layer
+    // Asymmetric hem: one direction only, low on the left rising to the right side, where the
+    // "Asymmetric" length bar ends (y 650)
+    k.seam(({ M, Q }) => { M(c - 203, 816); Q(c + 60, 800, c + side(650) - 2, 650); });
     // Left: armhole, yoke, chest, waist, hip
     const ar = k.pick("Armhole", "Armhole Round");
     if (ar) {
@@ -538,7 +571,9 @@
     k.seam(({ M, Q }) => { M(c - 116, 175); Q(c, 195, c + 116, 175); });                          // waist belt
     // Belt width: top of the lehenga down to the belt seam, value on the left
     if (k.on("Waist Belt Width")) { k.arrow(c - 70, 117, c - 70, 180); k.chip("Waist Belt Width", c - 248, 95, "right", [c - 70, 148]); }
-    k.seam(({ M, Q }) => { M(c - half(640), 640); Q(c - 60, 650, c - 30, 590); Q(c, 560, c + 40, 620); Q(c + 80, 650, c + half(640), 640); }); // asymmetric layer
+    // Asymmetric layer: one direction only, low on the left rising to the right side, where the
+    // "Asymmetric" length bar ends (y 625)
+    k.seam(({ M, Q }) => { M(c - half(692) + 3, 692); Q(c + 50, 690, c + half(625) - 3, 625); });
     const w = k.pick("Waist Round", "Waist");
     if (w) {
       k.seam(({ M, Q }) => { M(c - 110, 110); Q(c, 88, c + 110, 110); }, false, COLORS.burgundy, 2.5);
@@ -616,7 +651,7 @@
     let y = area.y;
     const kitAt = (yy) => makeKit(ctx, area.x, yy, vals, fields, used);
     const kind = TEMPLATE_OF[type];
-    const tpl = { bodice: tplBodice, long: tplLong, frock: tplFrock, pant: tplPant, lehenga: tplLehenga }[kind];
+    const tpl = { bodice: tplBodice, long: tplLong, kurta: tplKurta, frock: tplFrock, pant: tplPant, lehenga: tplLehenga }[kind];
     // Skip the empty band above drawings with nothing on top (no shoulder line, lehenga…)
     const trim = kind === "frock" ? 95 : kind === "lehenga" ? 46 : kind === "pant" ? 0 : fields.has("Shoulder") ? 0 : 92;
     y += tpl(kitAt(y - trim), type) - trim;
@@ -641,6 +676,20 @@
     }
     return { used, height: y - area.y };
   }
+
+  // The bare drawing for a garment (no values, no client) — the "Where to measure" guide on
+  // the client's measurement form. Every spot shows its name with "—".
+  window.drawGarmentGuide = function (type) {
+    if (!TEMPLATE_OF[type]) return null;
+    const innerW = W - PAD * 2;
+    const scratch = document.createElement("canvas"); scratch.width = W; scratch.height = 3200;
+    const probe = drawGarmentDiagram(scratch.getContext("2d"), type, {}, { x: PAD, y: 0, w: innerW });
+    const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = probe.height + 48;
+    const ctx = canvas.getContext("2d"); ctx.textBaseline = "middle";
+    ctx.fillStyle = COLORS.paper; ctx.fillRect(0, 0, W, canvas.height);
+    drawGarmentDiagram(ctx, type, {}, { x: PAD, y: 24, w: innerW });
+    return canvas;
+  };
 
   function drawDiagramPlacard(d, showName) {
     if (!TEMPLATE_OF[d.type]) return drawPlacard(d, showName); // no drawing for this garment: list card
@@ -778,6 +827,8 @@
   const canCopy = !!(window.isSecureContext && navigator.clipboard?.write && window.ClipboardItem);
   const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
   let useShareSheet = false;
+  let onIPadCopy = false;
+  let ipadQueue = null; // iPad: cards still to copy one by one { cards, next }
 
   async function refreshPreview() {
     if (document.fonts?.ready) await document.fonts.ready; // the app's fonts on the card
@@ -798,12 +849,35 @@
     const hint = document.getElementById("placardHintText");
     if (hint) {
       const key = useShareSheet ? "placardHintShare"
+        : onIPadCopy ? "placardHintCopyApp"
         : (canCopy && n === 1) ? "placardHintCopy" : "placardHintDownload";
       hint.textContent = t(key + (n > 1 ? "Multi" : ""), { n });
     }
     const countEl = document.getElementById("placardCount");
     if (countEl) countEl.textContent = n > 1 ? t("placardCountLabel", { n }) : "";
     setStatus("");
+    ipadQueue = null;
+    const nextBtn = document.getElementById("placardNextBtn");
+    if (nextBtn) nextBtn.hidden = true;
+  }
+
+  // iPad: copy card i, open WhatsApp, and offer the next card (one picture can be pasted at a time).
+  async function ipadCopyCard(cards, i) {
+    const nextBtn = document.getElementById("placardNextBtn");
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": cards[i].blob })]);
+    } catch {
+      setStatus(t("placardCopyFailed"), true);
+      return;
+    }
+    const n = cards.length;
+    setStatus(n > 1 ? t("placardCopiedAppStep", { i: i + 1, n }) : t("placardCopiedApp"));
+    ipadQueue = i + 1 < n ? { cards, next: i + 1 } : null;
+    if (nextBtn) {
+      nextBtn.hidden = !ipadQueue;
+      if (ipadQueue) nextBtn.textContent = t("btnCopyNextCard", { i: i + 2, n });
+    }
+    window.location.href = "whatsapp://"; // opens the WhatsApp app
   }
 
   function downloadCards(cards) {
@@ -844,11 +918,17 @@
     if (!cust || !withValues.length) return;
     state.urls.forEach(u => URL.revokeObjectURL(u));
     Object.assign(state, { customerId, cust, records: withValues, cache: new Map(), urls: [] });
-    state.selected = new Set((preselect && preselect.length ? preselect : withValues.map(r => r.id)).filter(id => withValues.some(r => r.id === id)));
+    // From the client's page nothing is ticked (usually one garment is sent): pick it above.
+    // From a garment, that garment is ticked; a client with a single garment has it ticked.
+    const initial = preselect && preselect.length ? preselect : (withValues.length === 1 ? [withValues[0].id] : []);
+    state.selected = new Set(initial.filter(id => withValues.some(r => r.id === id)));
     const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
     // Phones/tablets: one "Send…" button = the share menu (the only way a web app can attach a
     // picture; pick WhatsApp there). Computers: one "Send on WhatsApp" = WhatsApp Web.
-    useShareSheet = isTouch() && canShareAnyFiles;
+    // iPad: copy the card and open WhatsApp, from centred buttons (the share menu is cut off there)
+    onIPadCopy = typeof isIPadDevice === "function" && isIPadDevice() && canCopy;
+    useShareSheet = isTouch() && canShareAnyFiles && !onIPadCopy;
+    ipadQueue = null;
     const shareIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
     const waIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
 
@@ -881,13 +961,14 @@
             </label>
           </div>
           <p class="placard-status" id="placardStatus" role="status" aria-live="polite"></p>
+          <button type="button" class="btn-couture placard-next-btn" id="placardNextBtn" hidden></button>
           <div class="modal-actions placard-actions">
             <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(onBack ? tx("← Back") : t("btnClose"))}</button>
             <button type="button" class="icon-btn" id="placardDownloadBtn">${escapeHtml(t("btnDownloadImage"))}</button>
             ${!useShareSheet && canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
             ${useShareSheet
               ? `<button type="button" class="btn-couture placard-send-btn is-share" id="placardSendBtn">${shareIcon} ${escapeHtml(t("btnSendCards"))}</button>`
-              : `${canShareAnyFiles ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}</button>` : ""}
+              : `${canShareAnyFiles && !onIPadCopy ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}</button>` : ""}
                  <button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>`}
           </div>
           <p class="placard-hint"><span id="placardHintText"></span>
@@ -913,7 +994,9 @@
     document.getElementById("placardSendBtn")?.addEventListener("click", async () => {
       const cards = await selectedCards();
       if (!cards.length) return;
-      // Phones/tablets: the share menu with the pictures (tap WhatsApp there).
+      // iPad: copy the card(s) one at a time and open WhatsApp to paste
+      if (onIPadCopy) return ipadCopyCard(cards, 0);
+      // Phones: the share menu with the pictures (tap WhatsApp there).
       if (useShareSheet && await shareFiles(cards)) return;
       // Computers: WhatsApp Web. One card is copied, ready to paste; several are saved to attach.
       if (canCopy && cards.length === 1) {
@@ -927,6 +1010,9 @@
       await window.saveImagesIndividually(cards.map(c => ({ name: c.file.name, blob: c.blob })));
       window.open("https://web.whatsapp.com/", "_blank", "noopener");
       setStatus(cards.length > 1 ? t("placardDownloadedMulti", { n: cards.length }) : t("placardDownloaded"));
+    });
+    document.getElementById("placardNextBtn")?.addEventListener("click", () => {
+      if (ipadQueue) ipadCopyCard(ipadQueue.cards, ipadQueue.next);
     });
     // Share icon (computers): the device's share menu, for any app.
     document.getElementById("placardShareBtn")?.addEventListener("click", async () => {
