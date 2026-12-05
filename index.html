@@ -2654,6 +2654,10 @@
                 </div>
               </div>
 
+              <!-- More family members (each row is its own link) -->
+              <div id="extraFamilyLinks"></div>
+              <button type="button" class="family-add-link-btn" id="addFamilyLinkBtn" onclick="addExtraFamilyLinkRow()" data-i18n="btnAddFamilyLink">+ Add another family member</button>
+
               <label class="family-prefill-check" id="copyFamilyContactWrap" style="display:none;">
                 <input type="checkbox" id="copyFamilyContactCheck" onchange="toggleCopyFamilyContact()" />
                 <span data-i18n="lblCopyFamilyContact">Copy Last Name, Phone, Address &amp; Pincode from linked relative</span>
@@ -2817,6 +2821,16 @@
           <button type="button" class="archive-filter-chip" data-filter="all" aria-pressed="true" onclick="setArchiveFilter('all')" data-i18n="filterAll">All</button>
           <button type="button" class="archive-filter-chip" data-filter="measured" aria-pressed="false" onclick="setArchiveFilter('measured')" data-i18n="filterMeasured">Measured</button>
           <button type="button" class="archive-filter-chip" data-filter="unmeasured" aria-pressed="false" onclick="setArchiveFilter('unmeasured')" data-i18n="filterUnmeasured">Not measured yet</button>
+          <label class="archive-sort">
+            <span class="archive-sort-label" data-i18n="sortLabel">Sort</span>
+            <select id="archiveSortSelect" onchange="setArchiveSort(this.value)">
+              <option value="recent" data-i18n="sortRecent">Recently updated</option>
+              <option value="nameAZ" data-i18n="sortNameAZ">Name A–Z</option>
+              <option value="nameZA" data-i18n="sortNameZA">Name Z–A</option>
+              <option value="newest" data-i18n="sortNewest">Newest clients</option>
+              <option value="oldest" data-i18n="sortOldest">Oldest clients</option>
+            </select>
+          </label>
         </div>
 
         <div class="archive-layout">

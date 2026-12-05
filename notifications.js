@@ -60,6 +60,36 @@
     return out;
   }
 
+  // Notes a client sent after their measurements ("Send a note"). They're added to the garment's
+  // notes automatically (applyClientFollowupNotes); the bell says so until the note is opened.
+  async function fetchClientNotes() {
+    if (typeof window.applyClientFollowupNotes !== "function") return [];
+    const rows = await window.applyClientFollowupNotes();
+    const out = [];
+    for (const sub of rows) {
+      const cust = await db.customers.get(sub.customer_id);
+      if (!cust || cust.deletedAt) continue;
+      const notes = Array.isArray(sub.followup_notes) ? sub.followup_notes : [];
+      const last = notes[notes.length - 1];
+      if (!last) continue;
+      out.push({
+        kind: "note",
+        id: `note:${sub.id}`,
+        subId: sub.id,
+        status: sub.status,
+        customerId: sub.customer_id,
+        name: `${cust.firstName || ""} ${cust.lastName || ""}`.trim(),
+        initials: typeof getClientInitials === "function" ? getClientInitials(cust) : "",
+        photoUrl: cust.photoUrl || "",
+        garment: sub.garment_type,
+        note: String(last.note || ""),
+        count: notes.length,
+        at: last.at
+      });
+    }
+    return out;
+  }
+
   async function fetchStaffRequests() {
     if (typeof supabaseClient === "undefined" || !supabaseClient) return [];
     const { data, error } = await supabaseClient.rpc("fitfolio_list_staff");
@@ -75,8 +105,8 @@
     loading = (async () => {
       try {
         if (typeof getCloudSession === "function" && !(await getCloudSession())) { items = []; return; }
-        const [subs, staff] = await Promise.all([fetchSubmissions().catch(() => []), fetchStaffRequests().catch(() => [])]);
-        items = [...subs, ...staff].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+        const [subs, staff, notes] = await Promise.all([fetchSubmissions().catch(() => []), fetchStaffRequests().catch(() => []), fetchClientNotes().catch(() => [])]);
+        items = [...subs, ...staff, ...notes].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
       } finally {
         loading = null;
         render();
@@ -94,7 +124,7 @@
     const cid = pane?.dataset.customerId;
     if (!cid || !document.getElementById("archiveView")?.classList.contains("active")) return;
     const differs = () => {
-      const want = items.filter(i => i.kind !== "staff" && i.customerId === cid).map(i => i.id).sort().join(",");
+      const want = items.filter(i => (i.kind === "review" || i.kind === "newLink") && i.customerId === cid).map(i => i.id).sort().join(",");
       const shown = [...pane.querySelectorAll("[data-sub-card]")].map(el => el.dataset.subCard).sort().join(",");
       return want !== shown && pane.dataset.customerId === cid;
     };
@@ -149,6 +179,12 @@
         : { title: `${n} sent ${names.length} garments`, sub: `${list} · waiting for your review` };
     }
     const g = esc(garment(it.garment));
+    if (row.kind === "note") {
+      const text = it.note.length > 70 ? `${it.note.slice(0, 70)}…` : it.note;
+      return te()
+        ? { title: `${n} ${g} కోసం గమనిక పంపారు`, sub: `“${esc(text)}”` }
+        : { title: `${n} added a note to ${g}`, sub: `“${esc(text)}”` };
+    }
     if (row.kind === "newLink") {
       return te()
         ? { title: `${n} కొత్త లింక్ అడిగారు (${g})`, sub: "ఏదో తప్పు ఉందని చెప్పారు" }
@@ -209,6 +245,7 @@
           ? `<span class="notif-avatar"><img src="${it.photoUrl}" alt="" /></span>`
           : `<span class="notif-avatar">${esc(it.initials)}</span>`;
       const tag = row.kind === "newLink" ? (te() ? "కొత్త లింక్" : "New link")
+        : row.kind === "note" ? (te() ? "గమనిక" : "Note")
         : row.kind === "staff" ? (te() ? "సిబ్బంది" : "Staff")
         : row.items.length > 1 ? String(row.items.length) : (te() ? "సమీక్ష" : "Review");
       return `<button type="button" class="notif-item kind-${row.kind}" data-index="${i}">
@@ -252,6 +289,21 @@
     const it = row.items[0];
     if (row.kind === "staff") {
       if (typeof openStaffAccess === "function") openStaffAccess();
+      return;
+    }
+    // A client's note: open the garment (its notes now include it); still waiting for review → the request
+    if (row.kind === "note") {
+      if (typeof window.markFollowupSeen === "function") window.markFollowupSeen(it.subId);
+      items = items.filter(x => x.id !== it.id); render();
+      if (it.status === "pending") {
+        window.__openReviewId = it.subId; window.__openReviewGroup = null;
+        if (typeof openArchive === "function") await openArchive(it.customerId);
+        window.openPendingReviewCard();
+        return;
+      }
+      if (typeof openArchive === "function") await openArchive(it.customerId);
+      const rec = typeof findLatestMeasurementForType === "function" ? await findLatestMeasurementForType(it.customerId, it.garment) : null;
+      if (rec && typeof openGarmentView === "function") openGarmentView(rec.id, false);
       return;
     }
     // One request: open it in its pop-up. Several from one client: open the client and mark them.

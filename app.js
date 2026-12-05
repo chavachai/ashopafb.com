@@ -106,6 +106,12 @@ const I18N = {
     statFittings: "Measurement sheets",
     filterAll: "All",
     filterMeasured: "Measured",
+    sortLabel: "Sort",
+    sortRecent: "Recently updated",
+    sortNameAZ: "Name A–Z",
+    sortNameZA: "Name Z–A",
+    sortNewest: "Newest clients",
+    sortOldest: "Oldest clients",
     filterUnmeasured: "Not measured yet",
     createEyebrow: "New entry",
     newFittingCardTitle: "Add client",
@@ -171,6 +177,8 @@ const I18N = {
     linkingToExistingLabel: "Adding a family member for",
     btnClearLink: "Remove link",
     lblLinkCustomer: "Link to an existing client",
+    btnAddFamilyLink: "+ Add another family member",
+    btnRemoveFamilyLink: "Remove this family member",
     noneOption: "— None —",
     lblRelation: "This client is their…",
     phRelation: "e.g., Mother",
@@ -212,6 +220,8 @@ const I18N = {
     clientSavedTitle: "{name} is saved",
     clientSavedSub: "Add their measurements below — or tap Done for now at the bottom and add them later from Client records.",
     btnDoneForNow: "Done for now",
+    btnDone: "Done",
+    garmentSavedToast: "{garment} saved.",
     garmentNotesLabel: "Notes for this garment",
     lblGender: "Gender",
     dupExactTitle: "This client already exists",
@@ -345,6 +355,11 @@ const I18N = {
     placardHintCopy: "Copies this card and opens WhatsApp Web: open the chat and paste (Ctrl+V).",
     placardHintDownload: "Saves this card as a picture: attach it in WhatsApp from your downloads.",
     placardCopiedWeb: "Card copied. In WhatsApp Web, open the chat and paste it (Ctrl+V).",
+    placardHintCopyApp: "Copies this card and opens WhatsApp: open the chat, tap the message box and choose Paste.",
+    placardHintCopyAppMulti: "Copies the {n} cards one at a time and opens WhatsApp: paste each one into the chat.",
+    placardCopiedApp: "Card copied. In WhatsApp, open the chat, tap the message box and choose Paste.",
+    placardCopiedAppStep: "Card {i} of {n} copied. In WhatsApp, open the chat and paste it, then come back here for the next card.",
+    btnCopyNextCard: "Copy next card ({i} of {n})",
     placardCopied: "Card copied — paste it into a WhatsApp chat.",
     placardCopyFailed: "Copying images isn't available here. Use Download, then attach it in WhatsApp.",
     placardDownloaded: "Card saved. Attach it in WhatsApp from your downloads.",
@@ -407,6 +422,7 @@ const I18N = {
     cautionBody: "They look smaller than usual. Check them, or choose Save anyway.",
     cautionItem: "{field}: {entered} (usually at least {minVal})",
     btnConfirmSave: "Save anyway",
+    savedSmallValues: "Saved. Please double-check, these look small: {list}",
     emptyMeasurementsTitle: "Some fields are empty",
     emptyMeasurementsBody: "{summary}. You can fill them in later. Save now?",
     emptyNoGarmentStaged: "No measurements added yet",
@@ -500,6 +516,12 @@ const I18N = {
     statFittings: "కొలతల షీట్లు",
     filterAll: "అందరూ",
     filterMeasured: "కొలతలు ఉన్నవారు",
+    sortLabel: "క్రమం",
+    sortRecent: "ఇటీవల మార్చినవి",
+    sortNameAZ: "పేరు (A–Z)",
+    sortNameZA: "పేరు (Z–A)",
+    sortNewest: "కొత్త కస్టమర్లు ముందు",
+    sortOldest: "పాత కస్టమర్లు ముందు",
     filterUnmeasured: "ఇంకా కొలవనివారు",
     createEyebrow: "కొత్త / సవరణ నమోదు",
     newFittingCardTitle: "కస్టమర్‌ను చేర్చండి",
@@ -565,6 +587,8 @@ const I18N = {
     linkingToExistingLabel: "ఈ కస్టమర్‌కు కుటుంబ సభ్యుడిని చేర్చుతున్నారు",
     btnClearLink: "లింక్ తొలగించు",
     lblLinkCustomer: "ఇప్పటికే ఉన్న కస్టమర్‌తో లింక్ చేయండి",
+    btnAddFamilyLink: "+ మరో కుటుంబ సభ్యుడిని జోడించండి",
+    btnRemoveFamilyLink: "ఈ కుటుంబ సభ్యుడిని తీసివేయండి",
     noneOption: "— ఏదీ లేదు —",
     lblRelation: "బంధుత్వం (ఈ కస్టమర్ వారికి ఏమవుతారు)",
     phRelation: "ఉదా., అమ్మ",
@@ -606,6 +630,8 @@ const I18N = {
     clientSavedTitle: "{name} సేవ్ అయ్యారు",
     clientSavedSub: "క్రింద కొలతలు చేర్చండి — లేదా కింద ఉన్న “ఇప్పటికి చాలు” నొక్కి తర్వాత కస్టమర్ రికార్డుల నుండి చేర్చండి.",
     btnDoneForNow: "ఇప్పటికి చాలు",
+    btnDone: "పూర్తయింది",
+    garmentSavedToast: "{garment} సేవ్ అయ్యింది.",
     garmentNotesLabel: "ఈ దుస్తువు కోసం గమనికలు",
     lblGender: "లింగం",
     dupExactTitle: "ఈ కస్టమర్ ఇప్పటికే ఉన్నారు",
@@ -739,6 +765,11 @@ const I18N = {
     placardHintCopy: "ఈ కార్డ్‌ను కాపీ చేసి WhatsApp Web తెరుస్తుంది: చాట్ తెరిచి పేస్ట్ చేయండి (Ctrl+V).",
     placardHintDownload: "ఈ కార్డ్‌ను చిత్రంగా సేవ్ చేస్తుంది: డౌన్‌లోడ్స్ నుండి WhatsAppలో జత చేయండి.",
     placardCopiedWeb: "కార్డ్ కాపీ అయ్యింది. WhatsApp Webలో చాట్ తెరిచి పేస్ట్ చేయండి (Ctrl+V).",
+    placardHintCopyApp: "ఈ కార్డ్‌ను కాపీ చేసి WhatsApp తెరుస్తుంది: చాట్ తెరిచి, మెసేజ్ బాక్స్‌ను నొక్కి పేస్ట్ ఎంచుకోండి.",
+    placardHintCopyAppMulti: "{n} కార్డ్‌లను ఒక్కొక్కటిగా కాపీ చేసి WhatsApp తెరుస్తుంది: ప్రతిదాన్ని చాట్‌లో పేస్ట్ చేయండి.",
+    placardCopiedApp: "కార్డ్ కాపీ అయ్యింది. WhatsAppలో చాట్ తెరిచి, మెసేజ్ బాక్స్‌ను నొక్కి పేస్ట్ ఎంచుకోండి.",
+    placardCopiedAppStep: "{n}లో {i}వ కార్డ్ కాపీ అయ్యింది. WhatsAppలో చాట్ తెరిచి పేస్ట్ చేయండి, తర్వాత తదుపరి కార్డ్ కోసం ఇక్కడికి తిరిగి రండి.",
+    btnCopyNextCard: "తదుపరి కార్డ్ కాపీ చేయండి ({n}లో {i})",
     placardCopied: "కార్డ్ కాపీ అయ్యింది — WhatsApp చాట్‌లో పేస్ట్ చేయండి.",
     placardCopyFailed: "ఇక్కడ చిత్రం కాపీ చేయలేము. డౌన్‌లోడ్ చేసి WhatsAppలో జత చేయండి.",
     placardDownloaded: "కార్డ్ సేవ్ అయ్యింది. డౌన్‌లోడ్స్ నుండి WhatsAppలో జత చేయండి.",
@@ -798,6 +829,7 @@ const I18N = {
     reqFieldHint: "ఐచ్ఛికం",
     missingFieldsTitle: "సేవ్ చేయలేము — దయచేసి ఈ ఖాళీ/తప్పు ఫీల్డ్‌లను సరిచేయండి:",
     cautionTitle: "హెచ్చరిక — చాలా తక్కువ కొలత విలువ:",
+    savedSmallValues: "సేవ్ అయ్యింది. దయచేసి మళ్ళీ చూడండి, ఇవి చిన్నగా ఉన్నాయి: {list}",
     cautionBody: "సేవ్ చేసే ముందు ఈ కొలతలను మరొకసారి తనిఖీ చేయండి. కొనసాగాలంటే నిర్ధారించి సేవ్ చేయండి క్లిక్ చేయండి.",
     cautionItem: "{field}: నమోదు చేసింది {entered} (సాధారణ కనీస పరిమితి {minVal})",
     btnConfirmSave: "నిర్ధారించి సేవ్ చేయండి",
@@ -1375,18 +1407,51 @@ function showDialog({ title, bodyHtml = "", badgeType = "info", badgeText = "", 
       el.onclick = () => closeDialog(btn.value);
       actionsEl.appendChild(el);
     });
-    requestAnimationFrame(() => backdrop.classList.add("open"));
+    requestAnimationFrame(() => { backdrop.classList.add("open"); syncPopupScrollLock(); });
   });
 }
 
 function closeDialog(resultValue = false) {
   const backdrop = document.getElementById("appDialogBackdrop");
   backdrop.classList.remove("open");
+  syncPopupScrollLock();
   if (dialogResolve) {
     const fn = dialogResolve;
     dialogResolve = null;
     fn(resultValue);
   }
+}
+
+// iPad (iPadOS reports itself as a Mac, so also check for a touch screen). On iPad the system
+// share menu opens as a pop-over pinned near the top of the window, often cut off in home-screen
+// apps, and a web page can't move it, so iPad uses the app's own centred buttons instead.
+function isIPadDevice() {
+  return /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+// Small notice at the bottom of the screen that goes away by itself (never blocks anything).
+function showAppToast(text, kind = "info", ms = 6000) {
+  let el = document.getElementById("appToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "appToast";
+    el.className = "app-toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.addEventListener("click", () => el.classList.remove("show"));
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.dataset.kind = kind;
+  el.classList.add("show");
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove("show"), ms);
+}
+// After a save: point out values that look unusually small (a possible typo), without asking first.
+function noteSmallValues(cautions) {
+  if (!cautions || !cautions.length) return;
+  const list = cautions.map(c => `${c.fieldName} ${c.entered}`).join(", ");
+  showAppToast(t("savedSmallValues", { list }), "warn", 9000);
 }
 
 // ================= LANGUAGE & TIMESTAMP HELPERS =================
@@ -2799,6 +2864,46 @@ async function clearPresetFamilyLink() {
   await populateLinkCustomerDropdown(editingCustomerId, null);
 }
 
+// Adding a client: more than one family member. Each extra row (client + relation) becomes
+// its own link when the client is saved, like the first one above it.
+let extraFamilyLinkSeq = 0;
+async function addExtraFamilyLinkRow() {
+  const box = document.getElementById("extraFamilyLinks");
+  if (!box) return;
+  const customers = (await getActiveCustomers()).filter(c => c.id !== editingCustomerId);
+  const n = ++extraFamilyLinkSeq;
+  const row = document.createElement("div");
+  row.className = "family-link-grid extra-family-link";
+  row.innerHTML = `
+    <div class="floating-field">
+      <label for="xlinkSel_${n}">${escapeHtml(t("lblLinkCustomer"))}</label>
+      <select id="xlinkSel_${n}" class="lux-input extra-link-select" data-client-picker="1">
+        <option value="">${escapeHtml(t("noneOption"))}</option>
+        ${customers.map(c => `<option value="${escapeHtml(c.id)}" ${clientOptionData(c)}>${escapeHtml(c.firstName)} ${escapeHtml(c.lastName)}${c.preferredName ? ` (${escapeHtml(c.preferredName)})` : ""} — ${escapeHtml(c.phone || "")}</option>`).join("")}
+      </select>
+    </div>
+    <div class="floating-field">
+      <label for="xlinkRel_${n}">${escapeHtml(t("lblRelation"))}</label>
+      <input type="text" id="xlinkRel_${n}" class="lux-input extra-link-relation" placeholder="${escapeHtml(t("phRelation"))}" oninput="clearFieldHighlight(this)" />
+    </div>
+    <button type="button" class="extra-link-remove" aria-label="${escapeHtml(t("btnRemoveFamilyLink"))}" title="${escapeHtml(t("btnRemoveFamilyLink"))}"
+            onclick="this.closest('.extra-family-link').remove()">✕</button>`;
+  box.appendChild(row);
+  if (typeof enhanceClientSelect === "function") enhanceClientSelect(row.querySelector("select"));
+  if (typeof addRelationChips === "function") addRelationChips(row.querySelector(".extra-link-relation"));
+}
+function clearExtraFamilyLinks() {
+  const box = document.getElementById("extraFamilyLinks");
+  if (box) box.innerHTML = "";
+}
+// [{ id, relation, relEl }] for every extra row with a client chosen
+function readExtraFamilyLinks() {
+  return Array.from(document.querySelectorAll("#extraFamilyLinks .extra-family-link")).map(row => {
+    const relEl = row.querySelector(".extra-link-relation");
+    return { id: row.querySelector(".extra-link-select")?.value || "", relation: (relEl?.value || "").trim(), relEl };
+  }).filter(l => l.id);
+}
+
 async function startAddFamilyMemberForClient(parentCustomerId) {
   const parentCust = await db.customers.get(parentCustomerId);
   if (!parentCust) return;
@@ -3262,8 +3367,16 @@ function renderFittingHeader() {
       document.getElementById("fsbSub").textContent = t("clientSavedSub");
     }
   }
+  // Adding garments to a saved client: each garment is saved from its own pop-up, so the page
+  // has one button, Done. (With the client's details opened for editing, Save is back for them.)
   const cancelBtn = document.getElementById("fittingCancelBtn");
-  if (cancelBtn) cancelBtn.textContent = mode === "addToClient" ? t("btnDoneForNow") : t("btnCancel");
+  const onlyDone = isAdding && stillCompact;
+  saveBtn.hidden = onlyDone;
+  if (cancelBtn) {
+    cancelBtn.textContent = onlyDone ? t("btnDone") : mode === "addToClient" ? t("btnDoneForNow") : t("btnCancel");
+    cancelBtn.classList.toggle("btn-couture", onlyDone);
+    cancelBtn.classList.toggle("icon-btn", !onlyDone);
+  }
 
   // Adding to an existing client is part of the client records area — except right
   // after creating the client, where the user is still in the "Add client" flow.
@@ -3599,6 +3712,7 @@ async function openNewEntry(options = {}) {
   const copyCheck = document.getElementById("copyFamilyContactCheck");
 
   await populateLinkCustomerDropdown(editingCustomerId, presetLinkParentCustomer?.id || null);
+  clearExtraFamilyLinks();
 
   if (presetLinkParentCustomer) {
     presetBanner.style.display = "flex";
@@ -4073,23 +4187,15 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     return;
   }
 
-  // Empty fields and unusually small values share one warning (asked once, not twice).
-  const emptySig = `${garmentType}:${JSON.stringify(values)}:${emptyFields.join("|")}`;
-  const cautionSignature = `${garmentType}:${lowValueCautions.map(c => `${c.fieldName}=${c.entered}`).join("|")}`;
-  const askEmpty = emptyFields.length > 0 && pendingEmptyBypassKey !== emptySig;
-  const askCaution = lowValueCautions.length > 0 && pendingCautionBypassKey !== cautionSignature;
-  let warningAccepted = false;
-  if (askEmpty || askCaution) {
+  // Adding a garment: one question when fields are empty or values look unusually small.
+  // "Save anyway" is final — the save that follows never asks again.
+  if (emptyFields.length > 0 || lowValueCautions.length > 0) {
     const proceed = await showDialog({
-      title: askCaution ? t("cautionTitle") : t("emptyMeasurementsTitle"),
+      title: lowValueCautions.length ? t("cautionTitle") : t("emptyMeasurementsTitle"),
       bodyHtml: `
-        ${askCaution ? `<p>${escapeHtml(t("cautionBody"))}</p>
-        <ul>
-          ${lowValueCautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}
-        </ul>` : ""}
-        ${askEmpty ? `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>
-        <ul>${emptyFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>` : ""}
-      `,
+        ${lowValueCautions.length ? `<p>${escapeHtml(t("cautionBody"))}</p>
+        <ul>${lowValueCautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}</ul>` : ""}
+        ${emptyFields.length ? `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: t("emptyFieldsCountLabel", { n: emptyFields.length }) }))}</p>` : ""}`,
       badgeType: "warn",
       buttons: [
         { label: t("btnConfirmSave"), value: true, primary: true },
@@ -4097,9 +4203,6 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
       ]
     });
     if (!proceed) return;
-    if (askEmpty) pendingEmptyBypassKey = emptySig;
-    if (askCaution) pendingCautionBypassKey = cautionSignature;
-    warningAccepted = true;
   }
 
   pendingCautionBypassKey = "";
@@ -4111,8 +4214,7 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     values,
     notes: readNotesField("popupGarmentNotes"),
     emptyCount: emptyFields.length,
-    emptyConfirmed: true, // checked (and accepted) in this pop-up: the final save won't ask again
-    warningAccepted       // "Save anyway" chosen here: the final save won't ask "Save changes?" either
+    emptyConfirmed: true // asked above (if needed): the final save won't ask again
   };
   document.getElementById("selectedGarment").value = garmentType;
   closeEditEntityModal();
@@ -4122,16 +4224,21 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
   scheduleFittingDraftSave();
 }
 
-// Adding one garment straight from a client's page (the "+ Garment" chips): the pop-up's Save
-// is the save. No second "Save measurements" step and no second "save anyway" question.
+// Adding garments to a client who is already saved (from their page, or right after creating
+// them): the pop-up's Save is the save. No second "Save measurements" step, no second question,
+// and "Done for now" afterwards has nothing unsaved to warn about.
+// On the "add measurements" page (e.g. right after creating the client) the page stays open
+// for the next garment; from a client's page ("+ garment" chip) it goes back to the client.
 async function commitQuickAddIfDirect() {
-  if (!fittingViewContext.forced || fittingViewContext.mode === "new" || !editingCustomerId) return false;
+  if (fittingViewContext.mode !== "addToClient" || !editingCustomerId) return false;
   quickAddCommitting = true;
+  quickAddStay = !fittingViewContext.forced;
   try { await handleSaveFitting({ preventDefault() {} }); }
-  finally { quickAddCommitting = false; }
+  finally { quickAddCommitting = false; quickAddStay = false; }
   return true;
 }
 let quickAddCommitting = false;
+let quickAddStay = false;
 
 async function savePopupCustomFitting(e) {
   e.preventDefault();
@@ -4207,29 +4314,18 @@ async function savePopupCustomFitting(e) {
   }
 
   const hasNoValues = Object.keys(values).length === 0;
-  let customWarningAccepted = false;
+  // Adding a custom garment: one question if rows are empty; "Save anyway" is final
   if (emptyFieldLabels.length > 0 || hasNoValues) {
-    const summaryText = hasNoValues
-      ? (customTitle || garmentName("Custom"))
-      : emptyFieldLabels.join(", ");
-    const emptySig = `Custom:${customTitle}:${JSON.stringify(values)}:${summaryText}`;
-    if (pendingEmptyBypassKey !== emptySig) {
-      const confirmEmpty = await showDialog({
-        title: t("emptyMeasurementsTitle"),
-        bodyHtml: `
-          <p>${escapeHtml(t("emptyMeasurementsBody", { summary: summaryText }))}</p>
-          ${emptyFieldLabels.length > 0 ? `<ul>${emptyFieldLabels.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>` : ""}
-        `,
-        badgeType: "warn",
-        buttons: [
-          { label: t("btnConfirmEmptySave"), value: true, primary: true },
-          { label: t("btnNoCancel"), value: false, primary: false }
-        ]
-      });
-      if (!confirmEmpty) return;
-      pendingEmptyBypassKey = emptySig;
-      customWarningAccepted = true;
-    }
+    const okEmpty = await showDialog({
+      title: t("emptyMeasurementsTitle"),
+      bodyHtml: `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: hasNoValues ? (customTitle || garmentName("Custom")) : emptyFieldLabels.join(", ") }))}</p>`,
+      badgeType: "warn",
+      buttons: [
+        { label: t("btnConfirmEmptySave"), value: true, primary: true },
+        { label: t("btnNoCancel"), value: false, primary: false }
+      ]
+    });
+    if (!okEmpty) return;
   }
 
   pendingEmptyBypassKey = "";
@@ -4240,8 +4336,7 @@ async function savePopupCustomFitting(e) {
     values,
     notes: readNotesField("popupGarmentNotes"),
     emptyCount: emptyFieldLabels.length + (hasNoValues ? 1 : 0),
-    emptyConfirmed: true,
-    warningAccepted: customWarningAccepted
+    emptyConfirmed: true
   };
   document.getElementById("selectedGarment").value = "Custom";
   closeEditEntityModal();
@@ -4506,6 +4601,11 @@ async function handleSaveFitting(e) {
     relInput?.classList.add("field-error");
     missingFields.push(t("missingRelationError"));
   }
+  const extraLinks = readExtraFamilyLinks();
+  extraLinks.filter(l => !l.relation).forEach((l, i) => {
+    l.relEl?.classList.add("field-error");
+    if (i === 0 && !(linkedParentId && !linkRelation)) missingFields.push(t("missingRelationError"));
+  });
   if (ageParsed.error) {
     ageInput?.classList.add("field-error");
     missingFields.push(t("ageInvalid"));
@@ -4568,79 +4668,10 @@ async function handleSaveFitting(e) {
   }
 
   const stagedList = Object.values(stagedFittingRecords);
-  const emptyNotes = [];
-
-  if (stagedList.length === 0) {
-    if (!clientOnlySaveRequested) emptyNotes.push(t("emptyNoGarmentStaged"));
-  } else {
-    for (const rec of stagedList) {
-      if (rec.emptyConfirmed) continue; // already asked (and accepted) in the garment pop-up
-      if (rec.garmentType === "Custom") {
-        const vals = rec.values || {};
-        if (Object.keys(vals).length === 0) {
-          emptyNotes.push(`${garmentName("Custom")}${rec.customTitle ? ` (${rec.customTitle})` : ""}`);
-        } else if ((rec.emptyCount || 0) > 0) {
-          emptyNotes.push(`${garmentName("Custom")}: ${t("emptyFieldsCountLabel", { n: rec.emptyCount })}`);
-        }
-      } else {
-        const expectedFields = GARMENT_TEMPLATES[rec.garmentType] || [];
-        const vals = rec.values || {};
-        const missingInSheet = expectedFields.filter(f => {
-          const v = resolveMeasurementValue(vals, f, rec.garmentType);
-          return v === undefined || v === null || String(v).trim() === "";
-        });
-        if (missingInSheet.length > 0) {
-          emptyNotes.push(
-            `${garmentName(rec.garmentType)}: ${missingInSheet.map(f => fieldLabel(f)).join(", ")}`
-          );
-        }
-      }
-    }
-  }
-
-  if (emptyNotes.length > 0) {
-    const confirmEmpty = await showDialog({
-      title: t("emptyMeasurementsTitle"),
-      bodyHtml: `
-        <p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyNotes.join(" • ") }))}</p>
-        <ul>
-          ${emptyNotes.map(note => `<li>${escapeHtml(note)}</li>`).join("")}
-        </ul>
-      `,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnConfirmEmptySave"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!confirmEmpty) return;
-  }
-  // One question per save: if "Save anyway" was already answered (here or in the garment
-  // pop-up), that is the confirmation — don't follow it with "Save changes?".
-  const saveAlreadyConfirmed = emptyNotes.length > 0 || stagedList.some(r => r.warningAccepted);
-
+  // Pressing Save means save: empty fields are fine, so there's no "some fields are empty" question.
   const isBrandNewCustomer = !editingCustomerId;
-  const isEditingExistingRecord = Boolean(editingCustomerId && editingMeasurementId);
-
-  if (isEditingExistingRecord && stagedList.length > 0 && !saveAlreadyConfirmed) {
-    const primaryStaged = stagedList[0];
-    const detailLabel = primaryStaged.garmentType === "Custom"
-      ? (primaryStaged.customTitle || garmentName("Custom"))
-      : garmentName(primaryStaged.garmentType);
-    const confirmedEditSave = await showDialog({
-      title: t("confirmSaveEditTitle"),
-      bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-        clientName: `${firstName} ${lastName}`,
-        detail: detailLabel
-      }))}</p>`,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnYesSaveChanges"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!confirmedEditSave) return;
-  }
+  // Pressing Save is the confirmation: warnings above ask when something looks off,
+  // otherwise there's no extra "Save changes?" question.
 
   pendingCautionBypassKey = "";
   pendingEmptyBypassKey = "";
@@ -4714,6 +4745,13 @@ async function handleSaveFitting(e) {
     if (linkedParentId && linkedParentId !== customerId) {
       await upsertCustomerLink(linkedParentId, customerId, linkRelation || "Relative");
     }
+    // More family members (each relative once)
+    const linkedIds = new Set([customerId, linkedParentId].filter(Boolean));
+    for (const l of extraLinks) {
+      if (linkedIds.has(l.id)) continue;
+      linkedIds.add(l.id);
+      await upsertCustomerLink(l.id, customerId, l.relation || "Relative");
+    }
   });
 
   const firstSavedGarment = stagedList[0]?.garmentType || null;
@@ -4724,6 +4762,19 @@ async function handleSaveFitting(e) {
     clientJustSavedId = customerId;
     await updateQueueStatus();
     scheduleBackgroundSync(100);
+    return;
+  }
+  // Garment saved from its pop-up on the add-measurements page: stay here for the next one
+  if (quickAddStay) {
+    editingMeasurementId = null;
+    editingIsCustomRecord = false;
+    await refreshGarmentCardBadges(customerId, null);
+    renderStagedFittingsSummary();
+    renderFittingHeader();
+    await updateQueueStatus();
+    scheduleBackgroundSync(100);
+    const g = stagedList[0];
+    if (g) showAppToast(t("garmentSavedToast", { garment: g.garmentType === "Custom" ? (g.customTitle || garmentName("Custom")) : garmentName(g.garmentType) }), "info", 3500);
     return;
   }
   editingCustomerId = null;
@@ -4747,6 +4798,26 @@ async function handleSaveFitting(e) {
 }
 
 // ================= ARCHIVE & FLOATING EDIT MODAL =================
+// Client records order: "recent" (last updated, default) | "nameAZ" | "nameZA" | "newest" | "oldest"
+const ARCHIVE_SORT_KEY = "fitfolio_archive_sort";
+let archiveSort = (() => { try { return localStorage.getItem(ARCHIVE_SORT_KEY) || "recent"; } catch { return "recent"; } })();
+async function setArchiveSort(value) {
+  archiveSort = ["recent", "nameAZ", "nameZA", "newest", "oldest"].includes(value) ? value : "recent";
+  try { localStorage.setItem(ARCHIVE_SORT_KEY, archiveSort); } catch { /* storage blocked */ }
+  await renderArchiveDirectory();
+}
+function sortClients(list) {
+  const name = (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim();
+  const added = (c) => tsValue(c.createdAt || c.updatedAt);
+  const byName = (a, b) => name(a).localeCompare(name(b), undefined, { sensitivity: "base" });
+  const out = [...list];
+  if (archiveSort === "nameAZ") out.sort(byName);
+  else if (archiveSort === "nameZA") out.sort((a, b) => byName(b, a));
+  else if (archiveSort === "newest") out.sort((a, b) => added(b) - added(a));
+  else if (archiveSort === "oldest") out.sort((a, b) => added(a) - added(b));
+  return out; // "recent": already newest-updated first
+}
+
 // Client records filter: "all" | "measured" (has at least one garment) | "unmeasured"
 let archiveFilter = "all";
 
@@ -4800,7 +4871,9 @@ async function renderArchiveDirectory() {
     measuredIds = new Set([...std, ...custom].filter(r => !r.deletedAt).map(r => r.customerId));
   }
 
-  const filtered = allActive.filter(c => {
+  const sortSel = document.getElementById("archiveSortSelect");
+  if (sortSel && sortSel.value !== archiveSort) sortSel.value = archiveSort;
+  const filtered = sortClients(allActive).filter(c => {
     if (archiveFilter === "measured" && !measuredIds.has(c.id)) return false;
     if (archiveFilter === "unmeasured" && measuredIds.has(c.id)) return false;
     if (!query) return true;
@@ -4866,8 +4939,19 @@ async function renderArchiveDirectory() {
 
 async function selectClientInArchive(customerId) {
   activeCustomerId = customerId;
+  rememberSelectedClientInHistory(customerId);
   await renderArchiveDirectory();
   openMobileClientDetail();
+}
+// The history entry for Client records remembers which client is selected, so anything that
+// steps back through history (closing a pop-up, the back button) returns to this same client
+// instead of whichever client was selected when the page was first opened.
+function rememberSelectedClientInHistory(customerId) {
+  whenHistoryReady(() => {
+    const st = history.state;
+    if (!st || st.viewId !== "archiveView" || st.customerId === customerId) return;
+    history.replaceState({ ...st, customerId }, "", location.hash || "#archiveView");
+  });
 }
 
 // ---------- Phones: client details open as a full-screen view over the list ----------
@@ -4984,7 +5068,7 @@ const GARMENT_ICON_PATHS = {
   Tops:    '<path d="M8 5 4 7.6l1.8 3.2 2-1V16h8.4V9.8l2 1 1.8-3.2L16 5c-.9 1.2-2.3 1.9-4 1.9S8.9 6.2 8 5z"/>',
   Custom:  '<path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l1.8 1.8M9.8 10.2l1.8 1.8M12.6 7.4l1.8 1.8"/>',
   CropTop: '<path d="M8 6 4 8.4l1.8 3.1 2-1V14h8.4v-3.5l2 1L20 8.4 16 6c-.9 1.1-2.3 1.7-4 1.7S8.9 7.1 8 6z"/>',
-  Kurta:   '<path d="M9 3h6l1.2 2.2L20 7l-2 3.6-1.6-.9V21H7.6V9.7L6 10.6 4 7l3.8-1.8z"/><path d="M12 3v6"/>',
+  Kurta:   '<path d="M9.2 4.2h5.6l5.2 2.6-1.8 4-2-.9V21H7.8V9.9l-2 .9-1.8-4z"/><path d="M9.6 4.2V2.8h4.8v1.4"/><path d="M12 4.2v6.3"/><path d="M7.8 17.2l1 3.8M16.2 17.2l-1 3.8"/>',
   Pancha:  '<path d="M6 3h12l1 18h-4.5L12 9.5 9.5 21H5z"/><path d="M6 6.5h12"/>',
   All:     '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'
 };
@@ -5321,6 +5405,15 @@ async function openGarmentView(measurementId, isCustom = false, fromProfileId = 
   if (fromProfileId) setEditModalBack(() => openClientProfileView(fromProfileId));
 }
 
+// The "Notes" badge on a garment tile: open the garment with its notes in view
+async function openGarmentNotes(recordId, isCustom) {
+  await openGarmentView(recordId, isCustom);
+  const notes = document.querySelector("#editEntityModalBody .record-notes");
+  if (!notes) return;
+  notes.scrollIntoView({ behavior: "smooth", block: "center" });
+  notes.classList.remove("is-flash"); void notes.offsetWidth; notes.classList.add("is-flash");
+}
+
 // Move one garment's measurements to the trash (recoverable: the record is only marked deleted,
 // syncs to every device, and the cloud keeps it). An Undo notice appears for a few seconds.
 async function trashGarmentRecord(recordId, isCustom) {
@@ -5472,7 +5565,8 @@ async function renderClientDetail(customerId) {
             <span class="gtile-name">${escapeHtml(headingText)}</span>
             <span class="gtile-meta">
               <span>${escapeHtml(unitWord(m.unit))}</span>
-              ${m.notes ? `<span class="gtile-notes">${NOTE_ICON}${escapeHtml(t("recordNotesLabel"))}</span>` : ""}
+              ${m.notes ? `<button type="button" class="gtile-notes" title="${escapeHtml(t("recordNotesLabel"))}" aria-label="${escapeHtml(`${t("recordNotesLabel")}: ${headingText}`)}"
+                      onclick="event.stopPropagation(); openGarmentNotes('${m.id}', ${isCustom})">${NOTE_ICON}${escapeHtml(t("recordNotesLabel"))}</button>` : ""}
             </span>
             <span class="gtile-foot">
               <span class="gtile-date tabular-nums">${escapeHtml(formatShortDateTime(when))}</span>
@@ -5592,6 +5686,48 @@ function setEditModalBack(fn) { editModalBack = typeof fn === "function" ? fn : 
 // Closing a pop-up with its own buttons removes that entry again. History changes made while
 // our own removal is still in flight wait for it (history.back() is asynchronous), so a
 // close-then-navigate never undoes the navigation.
+// While a pop-up is open the page behind it stays exactly where it was. The page's overflow is
+// never changed (Safari jumps to the top when it is hidden); scroll gestures that would reach the
+// page are ignored instead. Closing a pop-up steps back one history entry; some browsers then
+// scroll to the address's #section (= the top of the page), so the position from before is put
+// back once that step has finished (and again a moment later, in case the browser scrolls late).
+let popupLockY = null;
+let restoreYAfterPop = null;
+function restorePageScroll(y) {
+  const put = () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" }); };
+  put();
+  requestAnimationFrame(put);
+  setTimeout(put, 80);
+  setTimeout(put, 250);
+}
+function syncPopupScrollLock() {
+  const open = isEditModalOpen() || isAppDialogOpen();
+  if (open && popupLockY === null) {
+    popupLockY = window.scrollY;
+  } else if (!open && popupLockY !== null) {
+    const y = popupLockY;
+    popupLockY = null;
+    if (modalPopPending) restoreYAfterPop = y; // put back after our history step
+    else restorePageScroll(y);
+  }
+}
+// Scroll gestures over a pop-up scroll the pop-up (or whatever list is under the finger), never the page
+function blockPageScrollUnderPopup(e) {
+  if (popupLockY === null) return;
+  for (let el = e.target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    const oy = getComputedStyle(el).overflowY;
+    if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return; // it can scroll itself
+  }
+  if (e.cancelable) e.preventDefault();
+}
+document.addEventListener("wheel", blockPageScrollUnderPopup, { passive: false });
+document.addEventListener("touchmove", blockPageScrollUnderPopup, { passive: false });
+function keepPopupScroll() {
+  const y = restoreYAfterPop !== null ? restoreYAfterPop : popupLockY;
+  restoreYAfterPop = null;
+  if (y !== null) restorePageScroll(y);
+}
+
 let modalHistoryEntry = false;
 let modalPopPending = false;
 const afterModalPop = [];
@@ -5617,6 +5753,7 @@ function isAppDialogOpen() { return Boolean(document.getElementById("appDialogBa
 window.addEventListener("popstate", (e) => {
   if (modalPopPending) { // our own removal of the pop-up's entry: nothing else to do
     modalPopPending = false; e.stopImmediatePropagation();
+    keepPopupScroll();
     afterModalPop.splice(0).forEach(fn => fn());
     return;
   }
@@ -5625,6 +5762,7 @@ window.addEventListener("popstate", (e) => {
   if (modalHistoryEntry && isEditModalOpen() && !e.state?.editModal) {
     e.stopImmediatePropagation();
     modalHistoryEntry = false;
+    keepPopupScroll();
     if (dialogOpen) { ensureModalHistoryEntry(); return; } // only the question closes; the pop-up stays
     dismissEditModal(); // one step back (re-adds the entry if a pop-up opens again), or close
   }
@@ -5646,11 +5784,23 @@ function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bo
     modalCloseTimer = null;
   }
   const backdrop = document.getElementById("editEntityModalBackdrop");
+  const card = backdrop.querySelector(".modal-card");
+  const wasOpen = backdrop.classList.contains("open");
   document.getElementById("editEntityModalBadge").textContent = badgeText;
   document.getElementById("editEntityModalTitle").textContent = title;
   document.getElementById("editEntityModalSub").textContent = subtitle;
   document.getElementById("editEntityModalBody").innerHTML = bodyHtml;
+  // New content starts at its top (not where the previous pop-up was scrolled to)
+  if (card) card.scrollTop = 0;
+  backdrop.scrollTop = 0;
+  // One pop-up replacing another (garment → diagram → back): a quick cross-fade, not a jump
+  if (wasOpen && card) {
+    card.classList.remove("is-swapping"); void card.offsetWidth; card.classList.add("is-swapping");
+    clearTimeout(card._swapTimer);
+    card._swapTimer = setTimeout(() => card.classList.remove("is-swapping"), 260);
+  }
   backdrop.classList.add("open");
+  syncPopupScrollLock();
   ensureModalHistoryEntry();
 }
 
@@ -5662,9 +5812,13 @@ function closeEditEntityModal() {
   const backdrop = document.getElementById("editEntityModalBackdrop");
   backdrop.classList.remove("open");
   dropModalHistoryEntry();
+  syncPopupScrollLock();
   if (archiveRedrawPending) {
     archiveRedrawPending = false;
-    if (document.getElementById("archiveView")?.classList.contains("active")) renderArchiveDirectory();
+    if (document.getElementById("archiveView")?.classList.contains("active")) {
+      const y = window.scrollY;
+      renderArchiveDirectory().then(() => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" }); });
+    }
   }
   modalClientPhotoDataUrl = "";
   modalCloseTimer = setTimeout(() => {
@@ -5865,20 +6019,7 @@ async function saveModalClientProfile(e, customerId) {
     if (decision.action === "stop") return;
   }
 
-  const confirmed = await showDialog({
-    title: t("confirmSaveEditTitle"),
-    bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-      clientName: `${firstName} ${lastName}`,
-      detail: t("editProfile")
-    }))}</p>`,
-    badgeType: "warn",
-    buttons: [
-      { label: t("btnYesSaveChanges"), value: true, primary: true },
-      { label: t("btnNoCancel"), value: false, primary: false }
-    ]
-  });
-  if (!confirmed) return;
-
+  // Pressing Save is the confirmation: no extra "Save changes?" question when nothing is wrong.
   const existing = await db.customers.get(customerId);
   if (!existing) return;
   const now = new Date().toISOString();
@@ -6018,7 +6159,6 @@ async function saveModalStandardMeasurement(e, measurementId) {
   const existing = await db.measurements.get(measurementId);
   if (!existing) return;
   const cust = await db.customers.get(existing.customerId);
-  const clientLabel = cust ? `${cust.firstName} ${cust.lastName}` : "";
 
   const cells = Array.from(document.querySelectorAll("#modalEditStandardForm .measure-cell[data-field]"));
   const values = {};
@@ -6069,36 +6209,7 @@ async function saveModalStandardMeasurement(e, measurementId) {
     return;
   }
 
-  // Ask once. Empty fields and unusually small values share one warning, and choosing
-  // "Save anyway" there is the save: no second "Save changes?" question after it.
-  if (emptyFields.length > 0 || cautions.length > 0) {
-    const okWarn = await showDialog({
-      title: cautions.length ? t("cautionTitle") : t("emptyMeasurementsTitle"),
-      bodyHtml: `
-        ${cautions.length ? `<p>${escapeHtml(t("cautionBody"))}</p><ul>${cautions.map(c => `<li>${escapeHtml(t("cautionItem", { field: c.fieldName, entered: c.entered, minVal: c.minRecommended }))}</li>`).join("")}</ul>` : ""}
-        ${emptyFields.length ? `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: emptyFields.join(", ") }))}</p>` : ""}`,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnConfirmSave"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!okWarn) return;
-  } else {
-    const confirmed = await showDialog({
-      title: t("confirmSaveEditTitle"),
-      bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-        clientName: clientLabel,
-        detail: garmentName(existing.garmentType)
-      }))}</p>`,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnYesSaveChanges"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!confirmed) return;
-  }
+  // Pressing Save means save: no question first. Unusually small values are pointed out after saving.
 
   const now = new Date().toISOString();
   const modalNotes = readNotesField("modalGarmentNotes");
@@ -6118,6 +6229,7 @@ async function saveModalStandardMeasurement(e, measurementId) {
 
   activeCustomerId = existing.customerId;
   dismissEditModal(); // back to the garment view it was opened from (shows the saved values), else close
+  noteSmallValues(cautions);
   await updateQueueStatus();
   await renderArchiveDirectory();
   scheduleBackgroundSync(100);
@@ -6128,7 +6240,6 @@ async function saveModalCustomMeasurement(e, customId) {
   const existing = await db.customMeasurements.get(customId);
   if (!existing) return;
   const cust = await db.customers.get(existing.customerId);
-  const clientLabel = cust ? `${cust.firstName} ${cust.lastName}` : "";
 
   const titleEl = document.getElementById("modalCustomTitle");
   const title = (titleEl?.value || "").trim() || garmentName("Custom");
@@ -6193,36 +6304,7 @@ async function saveModalCustomMeasurement(e, customId) {
     return;
   }
 
-  if (emptyCount > 0 || Object.keys(fields).length === 0) {
-    const summaryText = Object.keys(fields).length === 0
-      ? title
-      : t("emptyFieldsCountLabel", { n: emptyCount });
-    const okEmpty = await showDialog({
-      title: t("emptyMeasurementsTitle"),
-      bodyHtml: `<p>${escapeHtml(t("emptyMeasurementsBody", { summary: summaryText }))}</p>`,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnConfirmEmptySave"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!okEmpty) return;
-  } else {
-    // Asked once: "Save anyway" above already is the confirmation
-    const confirmed = await showDialog({
-      title: t("confirmSaveEditTitle"),
-      bodyHtml: `<p>${escapeHtml(t("confirmSaveEditBody", {
-        clientName: clientLabel,
-        detail: title || garmentName("Custom")
-      }))}</p>`,
-      badgeType: "warn",
-      buttons: [
-        { label: t("btnYesSaveChanges"), value: true, primary: true },
-        { label: t("btnNoCancel"), value: false, primary: false }
-      ]
-    });
-    if (!confirmed) return;
-  }
+  // Pressing Save means save: empty rows are simply left out, no question first.
 
   const now = new Date().toISOString();
   const modalNotes = readNotesField("modalGarmentNotes");

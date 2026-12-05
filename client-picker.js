@@ -281,7 +281,7 @@
   const LINK_SELECTS = ["linkExistingCustomerSelect", "modalLinkCustomerSelect"];
   const enhanceAll = (root = document) => {
     root.querySelectorAll?.("select").forEach(sel => {
-      if (LINK_SELECTS.includes(sel.id)) return; // these get the searchable client picker
+      if (LINK_SELECTS.includes(sel.id) || sel.dataset.clientPicker === "1") return; // these get the searchable client picker
       enhanceSelect(sel);
     });
   };

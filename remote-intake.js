@@ -4,7 +4,9 @@
    ========================================================================== */
 
 (function () {
-  const REMOTE_GARMENT_FIELDS = {
+  // The field list older links used (short keys like "fullLength"). Kept only to show and
+  // approve submissions that were sent through those links; new forms use the sheets below.
+  const LEGACY_REMOTE_FIELDS = {
     Frock: [
       { key: "fullLength", label: "Full Length" },
       { key: "yokeLength", label: "Yoke / Body Length" },
@@ -72,6 +74,37 @@
       { key: "armhole", label: "Armhole" }
     ]
   };
+
+  // The client's form asks for exactly what the boutique's own measurement sheets have: every
+  // garment, the same measurement names, the same order and sections. Adding a field or a
+  // garment to the sheets (app.js GARMENT_SECTIONS) adds it to the link automatically, and
+  // approved values land in the right place because the names already match.
+  const REMOTE_GARMENT_ORDER = [
+    ...(typeof WOMEN_GARMENTS !== "undefined" ? WOMEN_GARMENTS : []),
+    ...(typeof MEN_GARMENTS !== "undefined" ? MEN_GARMENTS : [])
+  ];
+  const REMOTE_GARMENT_FIELDS = typeof GARMENT_SECTIONS !== "undefined"
+    ? Object.fromEntries(REMOTE_GARMENT_ORDER.filter(g => GARMENT_SECTIONS[g]).map(g => [g,
+        GARMENT_SECTIONS[g].flatMap(([section, fields]) => fields.map(f => ({ key: f, label: f, section })))]))
+    : LEGACY_REMOTE_FIELDS;
+  // The fields to show for values a client sent (older links sent the old short keys).
+  function fieldsForValues(g, values = {}) {
+    const current = REMOTE_GARMENT_FIELDS[g] || [];
+    const keys = Object.keys(values || {});
+    if (!keys.length || keys.every(k => current.some(f => f.key === k))) return current;
+    const legacy = LEGACY_REMOTE_FIELDS[g] || [];
+    return keys.some(k => legacy.some(f => f.key === k)) ? legacy : current;
+  }
+  // A garment's fields grouped by sheet section, keeping each field's position (for input ids)
+  function sectionsOf(g) {
+    const out = [];
+    (REMOTE_GARMENT_FIELDS[g] || []).forEach((f, i) => {
+      const last = out[out.length - 1];
+      if (last && last.section === f.section) last.fields.push([f, i]);
+      else out.push({ section: f.section, fields: [[f, i]] });
+    });
+    return out;
+  }
 
   const REMOTE_TO_TEMPLATE_KEY = {
     fullLength: "Full Length",
@@ -144,6 +177,7 @@
       notes: "Fit notes (optional)",
       notesPh: "e.g., slightly loose sleeves, padded blouse",
       notesFor: "Notes for your {g} (optional)",
+      guide: "Where to measure — see the drawing",
       emptyGarmentAll: "{g} — not filled in (it won't be sent)",
       errBad: "Some measurements look wrong (they should be between 0 and {max} {u}). Please check the highlighted boxes.",
       errNone: "Please enter at least one measurement before sending.",
@@ -173,7 +207,19 @@
       fitNotes: "Fit notes",
       fineprint: "This copy stays visible for 24 hours after sending.",
       corrDone: "✓ You've asked for a new link. {b} will get back to you.",
-      corrToggle: "Made a mistake? Ask for a new link",
+      corrToggle: "Made a mistake, or want to add something?",
+      corrChoose: "What would you like to do?",
+      noteOpt: "Send a note",
+      noteOptSub: "For a small fix or an extra wish (up to 2 notes). It's added to your garment's notes for the boutique.",
+      linkOpt: "Ask for a new link",
+      linkOptSub: "To enter your measurements again. The boutique will send you a new link.",
+      noteFor: "Which garment is this note for?",
+      notePh: "e.g., Waist should be 30, not 32 · Please keep the sleeves a little loose",
+      noteSend: "Send note",
+      noteSent: "✓ Note sent. The boutique will see it with your {g} measurements.",
+      notesSentTitle: "Notes you sent",
+      noteTooMany: "You've already sent 2 notes. For anything else, please contact {b} directly.",
+      corrAllUsed: "You've sent your notes and asked for a new link. For anything else, please contact {b} directly.",
       corrExplain: "Measurements can't be changed after sending, because the boutique may already have started work. Tell them what's wrong and they'll send you a new link.",
       corrPh: "e.g., Waist should be 30, not 32",
       cancel: "Cancel",
@@ -208,6 +254,7 @@
       notes: "ఫిట్ గమనికలు (ఐచ్ఛికం)",
       notesPh: "ఉదా: స్లీవ్స్ కొంచెం లూజ్‌గా, ప్యాడెడ్ బ్లౌజ్",
       notesFor: "మీ {g} కోసం గమనికలు (ఐచ్ఛికం)",
+      guide: "ఎక్కడ కొలవాలి — చిత్రం చూడండి",
       emptyGarmentAll: "{g} — నింపలేదు (ఇది పంపబడదు)",
       errBad: "కొన్ని కొలతలు తప్పుగా ఉన్నాయి (0 నుండి {max} {u} మధ్య ఉండాలి). దయచేసి గుర్తించిన బాక్సులను తనిఖీ చేయండి.",
       errNone: "పంపే ముందు కనీసం ఒక కొలతను నమోదు చేయండి.",
@@ -237,7 +284,19 @@
       fitNotes: "ఫిట్ గమనికలు",
       fineprint: "పంపిన తర్వాత 24 గంటల వరకు ఈ కాపీ కనిపిస్తుంది.",
       corrDone: "✓ మీరు కొత్త లింక్ కోసం అడిగారు. {b} మిమ్మల్ని సంప్రదిస్తుంది.",
-      corrToggle: "పొరపాటు జరిగిందా? కొత్త లింక్ అడగండి",
+      corrToggle: "పొరపాటు జరిగిందా, లేదా ఏదైనా చెప్పాలా?",
+      corrChoose: "మీరు ఏమి చేయాలనుకుంటున్నారు?",
+      noteOpt: "గమనిక పంపండి",
+      noteOptSub: "చిన్న సవరణ లేదా అదనపు కోరిక కోసం (గరిష్ఠంగా 2 గమనికలు). ఇది బొటిక్ కోసం మీ దుస్తు గమనికలలో చేరుతుంది.",
+      linkOpt: "కొత్త లింక్ అడగండి",
+      linkOptSub: "మీ కొలతలను మళ్ళీ నమోదు చేయడానికి. బొటిక్ మీకు కొత్త లింక్ పంపుతుంది.",
+      noteFor: "ఈ గమనిక ఏ దుస్తు కోసం?",
+      notePh: "ఉదా: నడుము 32 కాదు, 30 · స్లీవ్స్ కొంచెం లూజ్‌గా ఉంచండి",
+      noteSend: "గమనిక పంపండి",
+      noteSent: "✓ గమనిక పంపబడింది. మీ {g} కొలతలతో పాటు బొటిక్ దీన్ని చూస్తుంది.",
+      notesSentTitle: "మీరు పంపిన గమనికలు",
+      noteTooMany: `మీరు ఇప్పటికే 2 గమనికలు పంపారు. ఇంకేమైనా ఉంటే దయచేసి నేరుగా {b}${ZW}ను సంప్రదించండి.`,
+      corrAllUsed: `మీరు గమనికలు పంపారు మరియు కొత్త లింక్ అడిగారు. ఇంకేమైనా ఉంటే దయచేసి నేరుగా {b}${ZW}ను సంప్రదించండి.`,
       corrExplain: "పంపిన తర్వాత కొలతలను మార్చలేరు, ఎందుకంటే బొటిక్ ఇప్పటికే పని మొదలుపెట్టి ఉండవచ్చు. ఏది తప్పో తెలియజేయండి, వారు మీకు కొత్త లింక్ పంపుతారు.",
       corrPh: "ఉదా: నడుము 32 కాదు, 30 ఉండాలి",
       cancel: "రద్దు చేయండి",
@@ -299,7 +358,8 @@
     Object.entries({ b: boutiqueName(), ...vars }).forEach(([k, v]) => { safe[k] = k === "send" ? v : escapeHtml(String(v)); });
     return pt(key, safe);
   }
-  const fieldLabel_ = (label) => (portalLang() === "te" && FIELD_LABEL_TE[label]) || label;
+  const fieldLabel_ = (label) => (portalLang() === "te" && FIELD_LABEL_TE[label])
+    || (typeof fieldLabel === "function" ? fieldLabel(label) : label);
   const garmentLabel = (g) => (typeof garmentName === "function" ? garmentName(g) : g);
   const spinnerHtml = () => `<div class="intake-state"><div class="intake-spinner" aria-hidden="true"></div><p>${escapeHtml(pt("opening"))}</p></div>`;
 
@@ -384,13 +444,17 @@
     if (portal.view === "form") {
       renderPortalForm(portal.token, portal.info, captureFormDraft());
     } else if (portal.view === "summary") {
+      // Keep notes sent since the page loaded, and anything typed in the open box
       const corrOpen = document.getElementById("corrForm") && !document.getElementById("corrForm").hidden;
-      const corrText = document.getElementById("corrNote")?.value || "";
-      renderSubmittedSummary(portal.token, { ...portal.info, correction_requested: portal.correctionRequested }, portal.justSent);
+      const typed = { note: document.getElementById("corrNoteText")?.value || "", link: document.getElementById("corrNote")?.value || "" };
+      const sentItems = portal.items;
+      const info = { ...portal.info, correction_requested: portal.correctionRequested };
+      if (Array.isArray(info.items) && sentItems) info.items = info.items.map(it => ({ ...it, followups: sentItems.find(x => x.garment === it.garment)?.followups || it.followups }));
+      renderSubmittedSummary(portal.token, info, portal.justSent);
       if (corrOpen) {
         document.getElementById("corrToggle")?.click();
-        const note = document.getElementById("corrNote");
-        if (note) note.value = corrText;
+        if (typed.note) { document.querySelector('.intake-corr-choice[data-mode="note"]')?.click(); document.getElementById("corrNoteText").value = typed.note; }
+        else if (typed.link) { document.querySelector('.intake-corr-choice[data-mode="link"]')?.click(); document.getElementById("corrNote").value = typed.link; }
       }
     } else if (portal.view === "message") {
       renderPortalMessage(portal.status, portal.token);
@@ -484,19 +548,26 @@
         ${garments.map(g => `
           <section class="intake-garment" data-garment="${g}">
             <h3 class="intake-garment-title">${escapeHtml(pt("sheetTitle", { g: garmentLabel(g) }))}</h3>
+            ${typeof window.drawGarmentGuide === "function" && window.garmentHasDiagram?.(g) ? `
+            <details class="intake-guide" data-guide="${escapeHtml(g)}">
+              <summary>${escapeHtml(pt("guide"))}</summary>
+              <img alt="${escapeHtml(pt("guide"))}" />
+            </details>` : ""}
+            ${sectionsOf(g).map(({ section, fields }, si, all) => `
+            ${all.length > 1 && section && typeof t === "function" ? `<h4 class="intake-section-title">${escapeHtml(t(section))}</h4>` : ""}
             <div class="measure-grid" style="margin-bottom:14px;">
-              ${REMOTE_GARMENT_FIELDS[g].map(f => {
-                const id = `rm_${g}_${f.key}`;
+              ${fields.map(([f, i]) => {
+                const id = `rm_${g}_${i}`;
                 return `
-                <div class="measure-cell" data-key="${f.key}">
+                <div class="measure-cell" data-key="${escapeHtml(f.key)}">
                   <label for="${id}">${escapeHtml(fieldLabel_(f.label))}</label>
                   <div class="measure-input-row">
-                    <input type="text" inputmode="decimal" id="${id}" name="${f.key}" placeholder="0.0" autocomplete="off" value="${dv(id)}" />
+                    <input type="text" inputmode="decimal" id="${id}" placeholder="0.0" autocomplete="off" value="${dv(id)}" />
                     <span class="unit-suffix remote-unit-label">${unit}</span>
                   </div>
                 </div>`;
               }).join("")}
-            </div>
+            </div>`).join("")}
             <div class="floating-field">
               <label for="rm_notes_${g}">${escapeHtml(pt("notesFor", { g: garmentLabel(g) }))}</label>
               <textarea id="rm_notes_${g}" data-notes-for="${g}" class="lux-input" rows="2" maxlength="500"
@@ -528,6 +599,15 @@
       inp.closest(".measure-cell").classList.remove("field-error");
     }));
     document.getElementById("rm_email").addEventListener("input", e => e.target.classList.remove("field-error"));
+    // "Where to measure": the boutique's drawing of the garment, drawn when first opened
+    card.querySelectorAll("details.intake-guide").forEach(d => d.addEventListener("toggle", async () => {
+      const img = d.querySelector("img");
+      if (!d.open || img.dataset.ready) return;
+      img.dataset.ready = "1";
+      if (document.fonts?.ready) await document.fonts.ready;
+      const canvas = window.drawGarmentGuide(d.dataset.guide);
+      if (canvas) img.src = canvas.toDataURL("image/png");
+    }));
 
     const form = document.getElementById("remoteClientIntakeForm");
     const errBox = document.getElementById("remoteFormError");
@@ -548,8 +628,8 @@
       garments.forEach(g => {
         const values = {};
         const emptyHere = [];
-        REMOTE_GARMENT_FIELDS[g].forEach(f => {
-          const inp = document.getElementById(`rm_${g}_${f.key}`);
+        REMOTE_GARMENT_FIELDS[g].forEach((f, i) => {
+          const inp = document.getElementById(`rm_${g}_${i}`);
           const raw = (inp.value || "").trim();
           if (!raw) { emptyHere.push(fieldLabel_(f.label)); return; }
           const n = Number(raw);
@@ -637,13 +717,11 @@
     const sections = items.map((it, idx) => {
       const unit = it.unit === "cm" ? "cm" : "in";
       const values = it.values || {};
-      const rows = (REMOTE_GARMENT_FIELDS[it.garment] || []).map(f => {
-        const v = values[f.key];
-        return `<div class="intake-sum-row${v === undefined ? " is-empty" : ""}">
+      const rows = fieldsForValues(it.garment, values).filter(f => values[f.key] !== undefined && values[f.key] !== "").map(f => `
+        <div class="intake-sum-row">
           <span>${escapeHtml(fieldLabel_(f.label))}</span>
-          <strong>${v === undefined ? "—" : `${escapeHtml(String(v))} ${unit}`}</strong>
-        </div>`;
-      }).join("");
+          <strong>${escapeHtml(String(values[f.key]))} ${unit}</strong>
+        </div>`).join("");
       return `
         <div class="intake-summary">
           ${items.length > 1 ? `<div class="intake-sum-head">
@@ -672,6 +750,7 @@
       <div class="intake-correction" id="intakeCorrection"></div>
       <p class="intake-fineprint">${escapeHtml(pt("fineprint"))}</p>`;
 
+    portal.items = items.map(it => ({ garment: it.garment, followups: Array.isArray(it.followups) ? [...it.followups] : [] }));
     renderCorrectionBox(token, Boolean(info.correction_requested));
 
     // Download: each garment is its own picture card (like the boutique's measurement cards).
@@ -684,7 +763,7 @@
         clientName: info.name || "", nickname: "",
         garment: garmentLabel(it.garment),
         unitName: unit === "cm" ? (portalLang() === "te" ? "సెంటీమీటర్లు" : "centimetres") : (portalLang() === "te" ? "అంగుళాలు" : "inches"),
-        rows: (REMOTE_GARMENT_FIELDS[it.garment] || []).filter(f => values[f.key] !== undefined && values[f.key] !== "")
+        rows: fieldsForValues(it.garment, values).filter(f => values[f.key] !== undefined && values[f.key] !== "")
           .map(f => [fieldLabel_(f.label), `${values[f.key]} ${unit}`]),
         notes: it.notes || "",
         updatedAt: info.submitted_at || new Date().toISOString(),
@@ -713,63 +792,124 @@
     });
   }
 
-  function renderCorrectionBox(token, alreadyRequested) {
+  // "Made a mistake, or want to add something?" — the client can't edit what was sent, but can
+  //   - send a note (added to that garment's notes in the boutique's app; up to 5 per garment), or
+  //   - ask for a new link (once), to enter the measurements again.
+  function renderCorrectionBox(token, alreadyRequested, opts = {}) {
     const box = document.getElementById("intakeCorrection");
     if (!box) return;
     portal.correctionRequested = alreadyRequested;
-    if (alreadyRequested) {
-      box.innerHTML = `<div class="intake-corr-done">${escapeHtml(pt("corrDone"))}</div>`;
+    const items = portal.items || [];
+    const garments = items.map(it => it.garment).filter(Boolean);
+    const sentNotes = items.flatMap(it => (it.followups || []).map(f => ({ garment: it.garment, note: f.note })));
+    const notesHtml = sentNotes.length ? `
+      <div class="intake-corr-notes">
+        <span class="intake-corr-notes-title">${escapeHtml(pt("notesSentTitle"))}</span>
+        ${sentNotes.map(n => `<div class="intake-corr-note">${garments.length > 1 ? `<strong>${escapeHtml(garmentLabel(n.garment))}:</strong> ` : ""}${escapeHtml(n.note)}</div>`).join("")}
+      </div>` : "";
+    const confirmHtml = opts.sentFor ? `<div class="intake-corr-done">${escapeHtml(pt("noteSent", { g: garmentLabel(opts.sentFor) }))}</div>` : "";
+    // Each option works a limited number of times: 2 notes per link, 1 new-link request
+    const NOTE_LIMIT = 2;
+    const canNote = sentNotes.length < NOTE_LIMIT;
+    const canLink = !alreadyRequested;
+    if (!canNote && !canLink) {
+      box.innerHTML = `${alreadyRequested ? `<div class="intake-corr-done">${escapeHtml(pt("corrDone"))}</div>` : ""}${confirmHtml}${notesHtml}
+        <p class="intake-corr-limit">${escapeHtml(pt("corrAllUsed"))}</p>`;
       return;
     }
     box.innerHTML = `
+      ${alreadyRequested ? `<div class="intake-corr-done">${escapeHtml(pt("corrDone"))}</div>` : ""}
+      ${confirmHtml}
+      ${notesHtml}
       <button type="button" class="intake-corr-toggle" id="corrToggle" aria-expanded="false">${escapeHtml(pt("corrToggle"))}</button>
       <div class="intake-corr-form" id="corrForm" hidden>
-        <p>${escapeHtml(pt("corrExplain"))}</p>
-        <textarea id="corrNote" class="lux-input" rows="3" maxlength="500" placeholder="${escapeHtml(pt("corrPh"))}"></textarea>
+        <p class="intake-corr-lead">${escapeHtml(pt("corrChoose"))}</p>
+        <div class="intake-corr-choices">
+          ${canNote ? `<button type="button" class="intake-corr-choice" data-mode="note">
+            <strong>${escapeHtml(pt("noteOpt"))}</strong><span>${escapeHtml(pt("noteOptSub"))}</span></button>` : ""}
+          ${!canLink ? "" : `<button type="button" class="intake-corr-choice" data-mode="link">
+            <strong>${escapeHtml(pt("linkOpt"))}</strong><span>${escapeHtml(pt("linkOptSub"))}</span></button>`}
+        </div>
+        ${!canNote ? `<p class="intake-corr-limit">${escapeHtml(pt("noteTooMany"))}</p>` : ""}
+        <div class="intake-corr-pane" data-pane="note" hidden>
+          ${garments.length > 1 ? `
+          <p class="intake-corr-lead">${escapeHtml(pt("noteFor"))}</p>
+          <div class="share-garment-chips intake-corr-garments" role="group" aria-label="${escapeHtml(pt("noteFor"))}">
+            ${garments.map((g, k) => `<button type="button" class="share-chip" data-garment="${escapeHtml(g)}" aria-pressed="${k === 0}">${escapeHtml(garmentLabel(g))}</button>`).join("")}
+          </div>` : ""}
+          <textarea id="corrNoteText" class="lux-input" rows="3" maxlength="500" placeholder="${escapeHtml(pt("notePh"))}"></textarea>
+        </div>
+        <div class="intake-corr-pane" data-pane="link" hidden>
+          <p>${escapeHtml(pt("corrExplain"))}</p>
+          <textarea id="corrNote" class="lux-input" rows="3" maxlength="500" placeholder="${escapeHtml(pt("corrPh"))}"></textarea>
+        </div>
         <div class="field-hint is-error" id="corrError" hidden></div>
-        <div class="intake-corr-actions">
+        <div class="intake-corr-actions" id="corrActions" hidden>
           <button type="button" class="icon-btn" id="corrCancel">${escapeHtml(pt("cancel"))}</button>
-          <button type="button" class="btn-couture" id="corrSend">${escapeHtml(pt("corrSend"))}</button>
+          <button type="button" class="btn-couture" id="corrSend"></button>
         </div>
       </div>`;
     const toggle = document.getElementById("corrToggle");
     const form = document.getElementById("corrForm");
     const err = document.getElementById("corrError");
+    const sendBtn = document.getElementById("corrSend");
+    const actions = document.getElementById("corrActions");
+    let mode = null;
+    const showErr = (msg) => { err.textContent = msg || ""; err.hidden = !msg; };
+    const choose = (m) => {
+      mode = m;
+      form.querySelectorAll(".intake-corr-choice").forEach(b => b.classList.toggle("is-active", b.dataset.mode === m));
+      form.querySelectorAll(".intake-corr-pane").forEach(p => { p.hidden = p.dataset.pane !== m; });
+      actions.hidden = false;
+      sendBtn.textContent = m === "note" ? pt("noteSend") : pt("corrSend");
+      showErr("");
+      document.getElementById(m === "note" ? "corrNoteText" : "corrNote")?.focus();
+    };
     toggle.addEventListener("click", () => {
-      form.hidden = false;
-      toggle.hidden = true;
-      toggle.setAttribute("aria-expanded", "true");
-      document.getElementById("corrNote").focus();
+      form.hidden = false; toggle.hidden = true; toggle.setAttribute("aria-expanded", "true");
+      if (!canLink) choose("note"); // only one choice left
+      else if (!canNote) choose("link");
     });
+    form.querySelectorAll(".intake-corr-choice").forEach(b => b.addEventListener("click", () => choose(b.dataset.mode)));
+    form.querySelectorAll(".intake-corr-garments .share-chip").forEach(chip => chip.addEventListener("click", () => {
+      form.querySelectorAll(".intake-corr-garments .share-chip").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+    }));
     document.getElementById("corrCancel").addEventListener("click", () => {
-      form.hidden = true;
-      toggle.hidden = false;
-      toggle.setAttribute("aria-expanded", "false");
+      form.hidden = true; toggle.hidden = false; toggle.setAttribute("aria-expanded", "false");
     });
-    document.getElementById("corrSend").addEventListener("click", async () => {
-      const note = document.getElementById("corrNote").value.trim();
-      err.hidden = true;
-      if (note.length < 3) {
-        err.textContent = pt("corrNeedNote");
-        err.hidden = false;
-        return;
-      }
-      const btn = document.getElementById("corrSend");
-      btn.disabled = true;
-      btn.textContent = pt("sending");
+    sendBtn.addEventListener("click", async () => {
+      const textEl = document.getElementById(mode === "note" ? "corrNoteText" : "corrNote");
+      const note = (textEl?.value || "").trim();
+      showErr("");
+      if (note.length < 3) return showErr(pt("corrNeedNote"));
+      const label = sendBtn.textContent;
+      sendBtn.disabled = true;
+      sendBtn.textContent = pt("sending");
       try {
         const sb = getSupabaseClient();
         if (!sb) throw new Error("offline");
+        if (mode === "note") {
+          const garment = form.querySelector(".intake-corr-garments .share-chip[aria-pressed='true']")?.dataset.garment || garments[0];
+          const { data, error } = await sb.rpc("fitfolio_add_client_note", { p_token: token, p_garment: garment, p_note: note });
+          if (error) throw error;
+          if (data && data.ok) {
+            const it = (portal.items || []).find(x => x.garment === garment);
+            if (it) it.followups.push({ note, at: new Date().toISOString() });
+            return renderCorrectionBox(token, alreadyRequested, { sentFor: garment });
+          }
+          if (data && data.status === "too_late") throw new ClientMessage(pt("corrTooLate"));
+          if (data && data.status === "too_many") throw new ClientMessage(pt("noteTooMany"));
+          throw new ClientMessage(pt("corrFail"));
+        }
         const { data, error } = await sb.rpc("fitfolio_request_correction", { p_token: token, p_note: note });
         if (error) throw error;
         if (data && (data.ok || data.status === "already")) return renderCorrectionBox(token, true);
         if (data && data.status === "too_late") throw new ClientMessage(pt("corrTooLate"));
         throw new ClientMessage(pt("corrFail"));
       } catch (e) {
-        btn.disabled = false;
-        btn.textContent = pt("corrSend");
-        err.textContent = clientErrorText(e, pt("corrServer"));
-        err.hidden = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = label;
+        showErr(clientErrorText(e, pt("corrServer")));
       }
     });
   }
@@ -821,7 +961,8 @@
     const cleanName = customerName || "Client";
     const firstName = cleanName.split(" ")[0];
     const allGarments = Object.keys(REMOTE_GARMENT_FIELDS);
-    const canShareSheet = typeof navigator.share === "function";
+    // Not on iPad: the share menu opens cut off near the top there (WhatsApp and Copy cover it)
+    const canShareSheet = typeof navigator.share === "function" && !(typeof isIPadDevice === "function" && isIPadDevice());
     const shareable = isLinkShareable();
     const label = g => (typeof garmentName === "function" ? garmentName(g) : g);
 
@@ -867,7 +1008,12 @@
     document.getElementById("editEntityModalTitle").textContent = "Ask client for measurements";
     document.getElementById("editEntityModalSub").textContent = cleanName;
     document.getElementById("editEntityModalBody").innerHTML = bodyHtml;
+    const card = backdrop.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     backdrop.classList.add("open");
+    // Same as every pop-up: the page behind stays put, and the back button closes it
+    if (typeof syncPopupScrollLock === "function") syncPopupScrollLock();
+    if (typeof ensureModalHistoryEntry === "function") ensureModalHistoryEntry();
 
     const chips = Array.from(document.querySelectorAll(".share-chip"));
     const urlInput = document.getElementById("generatedIntakeUrl");
@@ -1048,8 +1194,9 @@
     const entry = submissionCache.get(submissionId);
     if (!entry || typeof openEditEntityModal !== "function") return;
     const { sub, customerId, customerName } = entry;
+    if (sub.followup_unseen) markFollowupSeen(sub.id);
     const unit = sub.unit || "in";
-    const labelFor = (k) => fieldLabel_((REMOTE_GARMENT_FIELDS[sub.garment_type] || []).find(f => f.key === k)?.label || k);
+    const labelFor = (k) => fieldLabel_(fieldsForValues(sub.garment_type, sub.values).find(f => f.key === k)?.label || k);
     const tags = Object.entries(sub.values || {})
       .map(([k, v]) => `<div class="measure-row"><dt>${escapeHtml(labelFor(k))}</dt><dd class="tabular-nums">${escapeHtml(String(v))} ${escapeHtml(unit)}</dd></div>`)
       .join("");
@@ -1058,14 +1205,24 @@
     const fullBadge = isPending
       ? (wantsCorrection ? "Client asked for a new link · Waiting for your approval" : "Client submitted · Waiting for your review")
       : `${sub.status === "approved" ? "Saved earlier" : "Dismissed earlier"} · Client asked for a new link · Waiting for your approval`;
+    // A request for a new link: close it, fix the values yourself and approve, or send a new link
     const corrBanner = wantsCorrection ? `
       <div class="corr-banner">
         <strong>Client says something is wrong and asked for a new link</strong>
         <span>“${escapeHtml(sub.correction_note || "")}” · ${escapeHtml(whenText(sub.correction_requested_at))}</span>
         <div class="corr-banner-actions">
           <button type="button" class="icon-btn" onclick="closeEditEntityModal(); markCorrectionHandled('${sub.id}', '${customerId}')">Close without link</button>
-          <button type="button" class="btn-couture" style="padding:9px 16px;font-size:0.84rem;" onclick="sendCorrectionLink('${sub.id}', '${customerId}')">Approve &amp; send new link</button>
+          <button type="button" class="icon-btn" onclick="openEditApproveSubmission('${sub.id}')">Edit &amp; approve</button>
+          <button type="button" class="btn-couture" style="padding:9px 16px;font-size:0.84rem;" onclick="sendCorrectionLink('${sub.id}', '${customerId}')">Send new link</button>
         </div>
+      </div>` : "";
+    // Notes the client sent after the measurements ("Send a note" on their page)
+    const followups = Array.isArray(sub.followup_notes) ? sub.followup_notes : [];
+    const followupHtml = followups.length ? `
+      <div class="sub-followups">
+        <strong>Notes the client sent afterwards</strong>
+        ${followups.map(f => `<div class="sub-followup">“${escapeHtml(f.note)}” <span>· ${escapeHtml(whenText(f.at))}</span></div>`).join("")}
+        <span class="sub-followups-hint">${isPending ? "Added to the garment's notes when you approve." : "Added to the garment's notes."}</span>
       </div>` : "";
 
     openEditEntityModal({
@@ -1081,15 +1238,136 @@
           </div>
           ${sub.client_notes ? `<div class="sub-card-note">Note: ${escapeHtml(sub.client_notes)}</div>` : ""}
           ${corrBanner}
+          ${followupHtml}
           ${tags ? `<dl class="measure-list is-large">${tags}</dl>` : ""}
           <div class="modal-actions" style="margin-top:18px;">
             <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(typeof t === "function" ? t("btnClose") : "Close")}</button>
-            ${isPending ? `
+            ${isPending && !wantsCorrection ? `
             <button type="button" class="icon-btn" onclick="closeEditEntityModal(); dismissRemoteSubmission('${sub.id}', '${customerId}')">Dismiss</button>
+            <button type="button" class="icon-btn" onclick="openEditApproveSubmission('${sub.id}')">Edit &amp; approve</button>
             <button type="button" class="btn-couture" style="padding:11px 22px;font-size:0.86rem;" onclick="closeEditEntityModal(); approveRemoteSubmission('${sub.id}')">Approve &amp; Save</button>` : ""}
           </div>
         </div>`
     });
+  };
+
+  // Edit & approve: the client's values in the garment's full sheet, ready to correct, then
+  // saved like Approve. Blank boxes keep what's already saved for that garment.
+  window.openEditApproveSubmission = function (submissionId) {
+    const entry = submissionCache.get(submissionId);
+    if (!entry || typeof openEditEntityModal !== "function") return;
+    const { sub, customerName } = entry;
+    const unit = sub.unit === "cm" ? "cm" : "in";
+    const values = normalizeRemoteValuesForTemplate(sub.values || {});
+    const sheet = (typeof GARMENT_TEMPLATES !== "undefined" && GARMENT_TEMPLATES[sub.garment_type]) || [];
+    const keys = [...sheet, ...Object.keys(values).filter(k => !sheet.includes(k))];
+    const wantsCorrection = sub.correction_requested_at && !sub.correction_handled_at;
+    openEditEntityModal({
+      badgeText: tx_("Edit & approve"),
+      title: `${garmentLabel(sub.garment_type)} — ${customerName}`,
+      subtitle: `Sent ${whenText(sub.submitted_at)} · ${unit}`,
+      bodyHtml: `
+        <form id="editApproveForm" novalidate>
+          ${wantsCorrection && sub.correction_note ? `<div class="corr-banner"><strong>What the client said is wrong</strong><span>“${escapeHtml(sub.correction_note)}”</span></div>` : ""}
+          <p class="field-hint" style="margin-bottom:12px;">Fix any values, then approve. Blank boxes keep what's already saved for this garment.</p>
+          <div class="measure-grid">
+            ${keys.map((k, i) => `
+              <div class="measure-cell">
+                <label for="ea_${i}">${escapeHtml(fieldLabel_(k))}</label>
+                <div class="measure-input-row">
+                  <input type="text" inputmode="decimal" id="ea_${i}" data-key="${escapeHtml(k)}" placeholder="0.0" autocomplete="off"
+                         value="${values[k] !== undefined && values[k] !== null ? escapeHtml(String(values[k])) : ""}" />
+                  <span class="unit-suffix">${unit}</span>
+                </div>
+              </div>`).join("")}
+          </div>
+          <div class="field-hint is-error" id="editApproveError" hidden></div>
+          <div class="modal-actions" style="margin-top:18px;">
+            <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx_("← Back"))}</button>
+            <button type="submit" class="btn-couture" style="padding:11px 22px;font-size:0.86rem;">Approve &amp; Save</button>
+          </div>
+        </form>`
+    });
+    if (typeof setEditModalBack === "function") setEditModalBack(() => openSubmissionPopup(submissionId));
+    const form = document.getElementById("editApproveForm");
+    form.querySelectorAll("input[data-key]").forEach(inp => inp.addEventListener("input", () => {
+      inp.value = inp.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+      inp.closest(".measure-cell").classList.remove("field-error");
+    }));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const out = {};
+      let bad = false;
+      form.querySelectorAll("input[data-key]").forEach(inp => {
+        const raw = inp.value.trim();
+        if (!raw) return;
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n <= 0) { inp.closest(".measure-cell").classList.add("field-error"); bad = true; return; }
+        out[inp.dataset.key] = n;
+      });
+      const errEl = document.getElementById("editApproveError");
+      const msg = bad ? "Some values aren't valid numbers. Please check the highlighted boxes."
+        : !Object.keys(out).length ? "Enter at least one measurement." : "";
+      errEl.textContent = msg; errEl.hidden = !msg;
+      if (msg) return;
+      closeEditEntityModal();
+      await approveRemoteSubmission(submissionId, { values: out, resolveCorrection: true });
+    });
+  };
+
+  const noteDay = (iso) => new Date(iso || Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  // Adds the client's lines to a garment's notes (each once, even if added from two devices)
+  function withClientLines(notes, lines) {
+    let out = notes || "";
+    lines.forEach(line => { if (line && !out.includes(line)) out = out ? `${out}\n${line}` : line; });
+    return out;
+  }
+  const followupLines = (sub) => (Array.isArray(sub.followup_notes) ? sub.followup_notes : [])
+    .filter(f => f && String(f.note || "").trim())
+    .map(f => `Client (${noteDay(f.at)}): ${String(f.note).trim()}`);
+
+  function markFollowupSeen(submissionId) {
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    sb.from("measurement_submissions").update({ followup_unseen: false }).eq("id", submissionId).then(() => {
+      if (typeof window.refreshNotifications === "function") window.refreshNotifications();
+    }, () => {});
+  }
+  window.markFollowupSeen = markFollowupSeen;
+
+  // Client notes sent with "Send a note" go straight into that garment's notes. Runs with the
+  // notification check (every 30 s while the app is open). Notes on measurements still waiting
+  // for review are added when they're approved. Returns the notes the boutique hasn't opened yet.
+  window.applyClientFollowupNotes = async function () {
+    const sb = getSupabaseClient();
+    if (!sb || typeof db === "undefined" || typeof findLatestMeasurementForType !== "function") return [];
+    const { data, error } = await sb.from("measurement_submissions")
+      .select("id, customer_id, garment_type, status, submitted_at, followup_notes, followup_pending, followup_unseen")
+      .or("followup_pending.eq.true,followup_unseen.eq.true")
+      .limit(100);
+    if (error || !data) return []; // database not updated yet (12-client-followup-notes.sql)
+    const now = new Date().toISOString();
+    const touched = new Set();
+    for (const sub of data) {
+      if (!sub.followup_pending || sub.status === "pending") continue;
+      const rec = await findLatestMeasurementForType(sub.customer_id, sub.garment_type);
+      if (!rec) continue; // no saved garment on this device yet: stays waiting (shown in the bell)
+      const notes = withClientLines(rec.notes, followupLines(sub));
+      if (notes !== (rec.notes || "")) {
+        await db.measurements.put({ ...rec, notes, updatedAt: now, syncStatus: "pending" });
+        touched.add(sub.customer_id);
+      }
+      await sb.from("measurement_submissions").update({ followup_pending: false }).eq("id", sub.id);
+    }
+    if (touched.size) {
+      if (typeof updateQueueStatus === "function") await updateQueueStatus();
+      if (typeof scheduleBackgroundSync === "function") scheduleBackgroundSync(200);
+      const pane = document.getElementById("clientDetailPane");
+      const open = pane?.dataset.customerId;
+      if (open && touched.has(open) && typeof renderClientDetail === "function"
+          && !(typeof isEditModalOpen === "function" && isEditModalOpen())) renderClientDetail(open);
+    }
+    return data.filter(sub => sub.followup_unseen);
   };
 
   window.fetchPendingSubmissionsForCustomer = async function (customerId) {
@@ -1115,7 +1393,9 @@
     return (data || []).filter(sub => sub.status === "pending" || sub.status === "approved" || sub.status === "dismissed");
   };
 
-  window.approveRemoteSubmission = async function (submissionId) {
+  // opts.values: corrected values from Edit & approve (already in the sheet's names).
+  // opts.resolveCorrection: also close the client's "new link" request for this garment.
+  window.approveRemoteSubmission = async function (submissionId, opts = {}) {
     const sb = getSupabaseClient();
     if (!sb) return;
     const { data: sub, error } = await sb
@@ -1128,7 +1408,7 @@
     const now = new Date().toISOString();
     const garmentType = sub.garment_type;
     const unit = sub.unit || "in";
-    const values = normalizeRemoteValuesForTemplate(sub.values || {});
+    const values = opts.values || normalizeRemoteValuesForTemplate(sub.values || {});
 
     // Reuse the client's existing record for this garment instead of creating a duplicate.
     // Duplicates broke sync (the cloud allows one record per client + garment) and could
@@ -1153,6 +1433,8 @@
       if (!notes.includes(line)) notes = notes ? `${notes}
 ${line}` : line;
     }
+    // Notes the client sent afterwards ("Send a note") join them
+    notes = withClientLines(notes, followupLines(sub));
 
     const dexieRecord = {
       ...(existing || {}),
@@ -1177,6 +1459,11 @@ ${line}` : line;
     // The regular sync engine uploads the record (and resolves any conflict safely).
     const { error: statusErr } = await sb.from("measurement_submissions").update({ status: "approved" }).eq("id", submissionId);
     if (statusErr) console.warn("[FitFolio] could not mark submission approved", statusErr);
+    if (opts.resolveCorrection && sub.correction_requested_at && !sub.correction_handled_at) {
+      await sb.from("measurement_submissions").update({ correction_handled_at: now }).eq("id", submissionId);
+    }
+    // Its follow-up notes are now in the garment's notes (separate update: older databases lack the column)
+    if (sub.followup_pending) await sb.from("measurement_submissions").update({ followup_pending: false }).eq("id", submissionId);
     if (typeof triggerImmediateSync === "function") triggerImmediateSync();
 
     if (typeof openArchive === "function") {
