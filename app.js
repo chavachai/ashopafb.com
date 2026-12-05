@@ -2059,6 +2059,54 @@ async function togglePushThisDevice(on, quiet = false) {
   }
 }
 
+// ---------------- Install app (profile menu) ----------------
+// Installs FitFolio like an app, straight from the website (no app store):
+//  • Chrome / Edge on Android, Windows, Mac: the browser's own install prompt
+//  • iPhone / iPad: Safari can't be asked to install, so show the two taps (Share → Add to Home Screen)
+// Hidden once the app is installed and opened as an app.
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); // show our menu item instead of the browser's mini bar
+  deferredInstallPrompt = e;
+  updateInstallMenuItem();
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  updateInstallMenuItem();
+  showAppToast(tx("FitFolio is installed. Open it from your home screen or app list."), "info", 5000);
+});
+function updateInstallMenuItem() {
+  const item = document.getElementById("installAppMenuItem");
+  if (!item) return;
+  item.hidden = isStandaloneApp() || !(deferredInstallPrompt || isAppleMobile());
+}
+async function installApp() {
+  if (deferredInstallPrompt) {
+    const prompt = deferredInstallPrompt;
+    deferredInstallPrompt = null; // a prompt can be used only once
+    prompt.prompt();
+    await prompt.userChoice.catch(() => null);
+    updateInstallMenuItem();
+    return;
+  }
+  if (isAppleMobile()) {
+    const shareIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
+    await showDialog({
+      title: tx("Install app"),
+      badgeText: tx("iPhone / iPad"),
+      bodyHtml: `<ol style="margin:0;padding-left:20px;line-height:1.8;">
+        <li>${escapeHtml(tx("Open this page in Safari."))}</li>
+        <li>${escapeHtml(tx("Tap the Share button"))} ${shareIcon}</li>
+        <li>${escapeHtml(tx("Choose “Add to Home Screen”, then Add."))}</li>
+      </ol>
+      <p style="margin:12px 0 0;color:var(--muted);font-size:0.86rem;">${escapeHtml(tx("Then open FitFolio from its Home Screen icon. Phone notifications work only there."))}</p>`
+    });
+    return;
+  }
+  showAppToast(tx("Use your browser's menu → Install app (or Add to Home screen)."), "info", 6000);
+}
+updateInstallMenuItem();
+
 // Tapping a notification while the app is open: show the bell's list
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (e) => {
