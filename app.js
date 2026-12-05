@@ -1905,6 +1905,24 @@ function openAccountSettingsFromMenu() {
 // Staff ask to receive them; the owner approves in Staff access (owner's own: straight on).
 // Phone notifications also need "Turn on for this device" on each phone (supabase/15-notifications.sql).
 const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-push`;
+const PUSH_OWNER_KEY = "fitfolio_push_user"; // whose notifications this phone receives
+
+// After signing in: if this phone was getting someone else's notifications, stop them here
+// (a shared phone shouldn't keep showing the previous person's alerts).
+async function releaseOtherUsersPush() {
+  try {
+    const owner = localStorage.getItem(PUSH_OWNER_KEY);
+    if (!owner || !supabaseClient) return;
+    const authId = (await supabaseClient.auth.getUser())?.data?.user?.id;
+    if (!authId || authId === owner) return;
+    const sub = await currentPushSubscription();
+    if (sub) {
+      await supabaseClient.rpc("fitfolio_release_push", { p_endpoint: sub.endpoint });
+      await sub.unsubscribe().catch(() => {});
+    }
+    localStorage.removeItem(PUSH_OWNER_KEY);
+  } catch { /* best effort */ }
+}
 let notifyState = null;
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isAppleMobile = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -2003,6 +2021,7 @@ async function togglePushThisDevice(on, quiet = false) {
         await supabaseClient.rpc("fitfolio_remove_push_subscription", { p_endpoint: sub.endpoint });
         await sub.unsubscribe();
       }
+      localStorage.removeItem(PUSH_OWNER_KEY);
       if (!quiet) await loadNotifySettings();
       return;
     }
@@ -2020,6 +2039,8 @@ async function togglePushThisDevice(on, quiet = false) {
     const j = sub.toJSON();
     const { data, error } = await supabaseClient.rpc("fitfolio_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
     if (error || !data?.ok) { await sub.unsubscribe().catch(() => {}); return fail(error?.message || tx("Couldn't turn this on. Please try again.")); }
+    const authId = (await supabaseClient.auth.getUser())?.data?.user?.id;
+    if (authId) localStorage.setItem(PUSH_OWNER_KEY, authId);
     showAppToast(tx("Phone notifications are on for this device."), "info", 4000);
     await loadNotifySettings();
   } catch (err) {
@@ -2973,6 +2994,7 @@ async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
   renderHeaderProfile();
   await switchView("hubView", { replaceHistory: true });
   triggerImmediateSync();
+  releaseOtherUsersPush(); // someone else's phone notifications stop on this phone (shared phones)
 }
 
 function lockPortal() {
@@ -2983,11 +3005,9 @@ function lockPortal() {
   // Signing out also ends the cloud session. Any unsent changes stay safely on this
   // device and upload at the next sign-in.
   if (wasSignedIn && supabaseClient) {
-    // This device stops getting phone notifications for the person signing out (shared phones)
-    Promise.resolve(typeof togglePushThisDevice === "function" ? togglePushThisDevice(false, true) : null)
-      .catch(() => {})
-      .then(() => syncNow(false))
-      .finally(() => supabaseClient.auth.signOut().catch(() => {}));
+    // Phone notifications keep coming after signing out (they belong to the phone). They stop on
+    // "Turn off for this device", when the owner turns them off, or when someone else signs in here.
+    Promise.resolve(syncNow(false)).finally(() => supabaseClient.auth.signOut().catch(() => {}));
   }
   renderHeaderProfile();
   const pwInput = document.getElementById("loginPassword");
