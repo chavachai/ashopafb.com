@@ -2391,7 +2391,10 @@ input[type="checkbox"]:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45
 
 /* Diagram viewer: the card picture, scrollable when tall */
 .diagram-viewer { max-height: min(70vh, 900px); overflow-y: auto; border-radius: 16px; }
-.diagram-viewer img { display: block; width: 100%; height: auto; }
+/* The card picture already has its own soft frame: show it at its natural shape (no white
+   box around it), scroll to read, magnifier for the large view */
+.diagram-viewer .placard-zoom-wrap { width: min(100%, 560px); }
+.diagram-viewer img { display: block; width: 100%; height: auto; max-height: none; background: transparent; }
 
 /* Client measurement form: section headings and the "Where to measure" drawing */
 .intake-section-title { margin: 6px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -2531,3 +2534,105 @@ button.gtile-notes:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); ou
 .acct-row-help { font-size: 0.82rem; color: var(--muted, #69575c); margin: 0 0 10px; }
 .acct-row-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .acct-row-edit .floating-field { margin-bottom: 0; }
+
+/* My profile: "Forgot your current password?" under the password fields */
+#accountSettingsForm .acct-forgot-link { display: inline-block; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--burgundy, #7c233d); font: inherit; font-size: 0.84rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* My profile: Forgot password sits next to Change on the Password row */
+.acct-row-btns { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+
+/* The one Share button (cards and measurement link look the same): app burgundy, icon + "Share" */
+.btn-couture.share-main-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 22px; font-size: 0.9rem; white-space: nowrap;
+}
+.btn-couture.share-main-btn svg { flex: 0 0 auto; }
+
+/* Edit details: family members (current ones + add more) */
+.modal-family-box { margin-bottom: 20px; }
+.modal-family-existing { display: grid; gap: 8px; }
+.modal-family-existing:empty { display: none; }
+.modal-family-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid rgba(124, 35, 61, 0.12); }
+.modal-family-row .client-avatar-thumb { width: 38px; height: 38px; flex: 0 0 38px; font-size: 0.8rem; }
+.modal-family-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.modal-family-text strong { font-size: 0.95rem; }
+.modal-family-text span { font-size: 0.8rem; color: var(--muted, #69575c); }
+.modal-family-row.is-unlinking { opacity: 0.7; background: #fbf3f4; border-style: dashed; }
+.modal-family-row.is-unlinking .modal-family-text span { color: #b42318; font-weight: 700; }
+.modal-family-btn { padding: 6px 14px; font-size: 0.82rem; }
+
+/* Backup manager: one card per backup action, with a short note */
+.backup-cards { display: grid; gap: 12px; }
+.backup-card {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid rgba(124, 35, 61, 0.12);
+}
+.backup-card-icon {
+  width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(145deg, #f8eaed, #f1dde2); color: var(--burgundy, #7c233d);
+}
+.backup-card-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.backup-card-text strong { font-size: 0.98rem; color: var(--ink, #272729); }
+.backup-card-text span { font-size: 0.84rem; color: var(--muted, #69575c); line-height: 1.4; }
+.backup-card-btn { white-space: nowrap; padding: 9px 18px; font-size: 0.86rem; }
+@media (max-width: 560px) {
+  .backup-card { grid-template-columns: auto 1fr; }
+  .backup-card-btn { grid-column: 1 / -1; justify-self: stretch; }
+}
+
+/* Buttons centred inside a field (copy link, show/hide password) keep their centring while pressed.
+   The shared press effect replaced translateY(-50%) with scale(), so they dropped half their height
+   under the finger — they jumped, and a quick tap often missed. */
+.share-copy-btn:active, .eye-toggle-btn:active { transform: translateY(-50%) scale(0.94); }
+
+/* Measurement cards: magnifier on each card, and the large view */
+.placard-zoom-wrap { position: relative; display: inline-block; max-width: 100%; }
+.placard-zoom-wrap img { cursor: zoom-in; }
+.placard-zoom-btn {
+  position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  border: 1px solid rgba(124, 35, 61, 0.2); background: rgba(255, 255, 255, 0.92); color: var(--burgundy, #7c233d);
+  box-shadow: 0 6px 16px -8px rgba(39, 39, 41, 0.45);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+@media (hover: hover) { .placard-zoom-btn:hover { background: #fff; transform: scale(1.06); } }
+.placard-zoom-btn:active { transform: scale(0.94); }
+/* Large view of a card: full width, scroll to read, pinch to zoom on iPad */
+.photo-viewer.is-card { align-items: flex-start; overflow-y: auto; overscroll-behavior: contain; padding: 64px 16px 32px; cursor: default; }
+.photo-viewer.is-card .photo-viewer-figure { margin: 0 auto; }
+.photo-viewer.is-card .photo-viewer-img {
+  width: min(1080px, 94vw); max-height: none; border-radius: 18px; touch-action: pinch-zoom pan-y; cursor: default;
+}
+.photo-viewer.is-card .photo-viewer-close { position: fixed; }
+
+/* Card pictures carry their own frame: never put a white box behind them */
+.placard-preview img { background: transparent; }
+
+/* Wider cards (more columns, sleeve beside the garment): show them larger in the preview */
+.placard-preview:not(.is-multi) .placard-item img { max-width: min(100%, 760px); max-height: 60vh; }
+.placard-preview.is-multi .placard-item { width: min(380px, 80vw); }
+
+/* Main buttons: smooth hover, no blink.
+   - The hover used to swap the gradient for a flat colour, which browsers can't fade, so it
+     changed in one frame (a blink). Now the gradient stays and darkens with a smooth filter.
+   - The 2px lift could move the button out from under the cursor at its bottom edge (hover
+     lost → drops back → hover again). A smaller lift plus an invisible 4px margin of hover
+     area keeps the pointer on it. */
+.btn-couture { position: relative; transition: filter var(--dur-fast, 0.18s) ease, transform var(--dur-fast, 0.18s) var(--ease-spring, ease), box-shadow var(--dur-med, 0.28s) ease; }
+.btn-couture::after { content: ""; position: absolute; inset: -4px 0; border-radius: inherit; }
+.btn-couture:hover:not(:disabled) { background: linear-gradient(155deg, var(--gold) 0%, var(--burgundy) 100%); filter: brightness(0.9) saturate(1.05); transform: translateY(-1px); }
+.btn-couture.btn-danger:hover:not(:disabled) { background: linear-gradient(135deg, #c0392b 0%, #962d22 100%); }
+.btn-couture:disabled:hover { transform: none; filter: none; }
+
+/* My profile → Notifications */
+.acct-section-heading { margin: 22px 0 10px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, #69575c); }
+.acct-row-note-muted { color: var(--muted, #69575c); font-size: 0.78rem; }
+#acctNotify .acct-row-btns { flex-wrap: wrap; justify-content: flex-end; }
+#acctNotifyError { margin-top: 8px; }
+
+/* Staff access: who gets updates */
+.staff-upd-row { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+.staff-upd { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted, #69575c); padding: 4px 8px; border-radius: 10px; background: #faf6f6; }
+.staff-upd.is-asked { background: #fff8ec; color: #7a5a1c; }
+.staff-upd b { color: var(--ink, #272729); }
+.staff-upd-btn { padding: 4px 10px !important; font-size: 0.74rem !important; min-height: 0 !important; }

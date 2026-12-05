@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitfolio-rich-romance-v82";
+const CACHE_NAME = "fitfolio-rich-romance-v99";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -31,6 +31,36 @@ self.addEventListener("activate", (e) => {
     )
   );
   self.clients.claim();
+});
+
+// Phone notifications (sent by the send-push Edge Function): show them, and open the app on tap
+self.addEventListener("push", (e) => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (_) { data = { body: e.data ? e.data.text() : "" }; }
+  const title = data.title || "FitFolio";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "",
+    tag: data.tag || "fitfolio",
+    renotify: true,
+    icon: "./assets/icon-192.png",
+    badge: "./assets/favicon-32.png",
+    data: { url: data.url || "./" }
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const target = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) {
+      if (w.url.startsWith(self.registration.scope)) {
+        await w.focus();
+        w.postMessage({ type: "fitfolio-notification-open" });
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
 });
 
 self.addEventListener("fetch", (e) => {
