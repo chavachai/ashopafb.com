@@ -866,8 +866,11 @@
   // iPad: copy card i, open WhatsApp, and offer the next card (one picture can be pasted at a time).
   async function ipadCopyCard(cards, i) {
     const nextBtn = document.getElementById("placardNextBtn");
+    // Start copying, then open WhatsApp in the same tap (both need the tap; waiting would lose it)
+    const copying = navigator.clipboard.write([new ClipboardItem({ "image/png": cards[i].blob })]);
+    if (typeof openWhatsAppLink === "function") openWhatsAppLink("https://wa.me/");
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": cards[i].blob })]);
+      await copying;
     } catch {
       setStatus(t("placardCopyFailed"), true);
       return;
@@ -879,7 +882,6 @@
       nextBtn.hidden = !ipadQueue;
       if (ipadQueue) nextBtn.textContent = t("btnCopyNextCard", { i: i + 2, n });
     }
-    window.location.href = "whatsapp://"; // opens the WhatsApp app
   }
 
   function downloadCards(cards) {
@@ -970,7 +972,7 @@
             ${!useShareSheet && canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
             ${useShareSheet
               ? `<button type="button" class="btn-couture placard-send-btn is-share" id="placardSendBtn">${shareIcon} ${escapeHtml(t("btnSendCards"))}</button>`
-              : `${canShareAnyFiles ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}${onIPadCopy ? ` ${escapeHtml(tx("Share"))}` : ""}</button>` : ""}
+              : `${canShareAnyFiles ? `<button type="button" class="icon-btn placard-share-icon" id="placardShareBtn" aria-label="${escapeHtml(t("btnShareOther"))}" title="${escapeHtml(t("btnShareOther"))}">${shareIcon}</button>` : ""}
                  <button type="button" class="btn-couture placard-send-btn" id="placardSendBtn">${waIcon} ${escapeHtml(t("btnSendWhatsApp"))}</button>`}
           </div>
           <p class="placard-hint"><span id="placardHintText"></span>

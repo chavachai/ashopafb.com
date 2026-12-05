@@ -1429,6 +1429,28 @@ function isIPadDevice() {
   return /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+// Opens a WhatsApp link (https://wa.me/…) from a tap. On iPad/iPhone this opens the WhatsApp
+// app directly (no "Open in WhatsApp?" question, unlike whatsapp:// links), but leaves a blank
+// browser window behind; that window is closed again once WhatsApp has taken over.
+// Must be called straight from the tap (browsers block windows opened later).
+function openWhatsAppLink(url) {
+  // Computers: a normal new tab (it becomes WhatsApp Web, so it must stay open)
+  const appleTouch = isIPadDevice() || /iPhone|iPod/.test(navigator.userAgent);
+  if (!appleTouch) return Boolean(window.open(url, "_blank", "noopener"));
+  const w = window.open(url, "_blank");
+  if (!w) return false;
+  try { w.opener = null; } catch { /* cross-origin already */ }
+  const closeLeftover = () => { try { if (!w.closed) w.close(); } catch { /* not ours to close */ } };
+  const onReturn = () => {
+    if (document.visibilityState !== "visible") return;
+    document.removeEventListener("visibilitychange", onReturn);
+    closeLeftover();
+  };
+  document.addEventListener("visibilitychange", onReturn);
+  setTimeout(closeLeftover, 4000); // WhatsApp has opened by then
+  return true;
+}
+
 // Small notice at the bottom of the screen that goes away by itself (never blocks anything).
 function showAppToast(text, kind = "info", ms = 6000) {
   let el = document.getElementById("appToast");
