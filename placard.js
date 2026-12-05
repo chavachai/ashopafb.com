@@ -10,6 +10,15 @@
   const MARGIN = 40;         // soft border around the rounded card (final image is 1080 wide)
   const RADIUS = 44;         // card corner radius
   const PAD = 64;
+  // Cards are drawn at twice their layout size (2160px wide instead of 1080), so they stay sharp
+  // on high-resolution screens and when zoomed in. All layout numbers stay in 1x units.
+  const RES = 2;
+  function hiResCanvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = Math.round(w * RES); c.height = Math.round(h * RES);
+    c.getContext("2d").scale(RES, RES); // later getContext("2d") calls return this same, scaled context
+    return c;
+  }
   const COLORS = {
     burgundy: "#7C233D", plum: "#A65864", ink: "#272729", muted: "#69575c",
     paper: "#FCFAF8", tile: "#FFFFFF", tileBorder: "rgba(124,35,61,0.14)", line: "rgba(39,39,41,0.12)",
@@ -49,25 +58,25 @@
   // Rounded corners baked into the image. The corners are filled with a soft background
   // (not transparent): WhatsApp converts images to JPEG, which turns transparency black.
   function frameCard(card) {
-    const out = document.createElement("canvas");
-    out.width = card.width + MARGIN * 2;
-    out.height = card.height + MARGIN * 2;
+    const cw = card.width / RES, ch = card.height / RES; // the card's layout size
+    const ow = cw + MARGIN * 2, oh = ch + MARGIN * 2;
+    const out = hiResCanvas(ow, oh);
     const ctx = out.getContext("2d");
-    const bg = ctx.createLinearGradient(0, 0, out.width, out.height);
+    const bg = ctx.createLinearGradient(0, 0, ow, oh);
     bg.addColorStop(0, "#EEE9E3"); bg.addColorStop(1, "#E3DCD4");
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, out.width, out.height);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, ow, oh);
     // Soft shadow under the card
     ctx.save();
     ctx.shadowColor = "rgba(60, 30, 40, 0.22)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 12;
-    ctx.fillStyle = COLORS.paper; roundRect(ctx, MARGIN, MARGIN, card.width, card.height, RADIUS); ctx.fill();
+    ctx.fillStyle = COLORS.paper; roundRect(ctx, MARGIN, MARGIN, cw, ch, RADIUS); ctx.fill();
     ctx.restore();
     // The card itself, clipped to the rounded shape
     ctx.save();
-    roundRect(ctx, MARGIN, MARGIN, card.width, card.height, RADIUS); ctx.clip();
-    ctx.drawImage(card, MARGIN, MARGIN);
+    roundRect(ctx, MARGIN, MARGIN, cw, ch, RADIUS); ctx.clip();
+    ctx.drawImage(card, MARGIN, MARGIN, cw, ch);
     ctx.restore();
     ctx.strokeStyle = "rgba(124, 35, 61, 0.12)"; ctx.lineWidth = 2;
-    roundRect(ctx, MARGIN + 1, MARGIN + 1, card.width - 2, card.height - 2, RADIUS - 1); ctx.stroke();
+    roundRect(ctx, MARGIN + 1, MARGIN + 1, cw - 2, ch - 2, RADIUS - 1); ctx.stroke();
     return out;
   }
 
@@ -81,7 +90,8 @@
     const measure = document.createElement("canvas").getContext("2d");
     const GAP = 20, TILE_H = 92;
     const HEADER = 170;
-    const IDENT = showName && d.clientName ? 150 : 96;
+    // Same height with or without the client's name, so turning the name on/off never resizes the card
+    const IDENT = 150;
     const FOOTER = 170;
     // The card gets wider (more columns) as it fills up, so it never ends up much taller than wide:
     // WhatsApp shrinks long pictures until the long side is ~1600px, which blurs tall cards.
@@ -99,8 +109,7 @@
     const { cols: COLS, cw: CW, innerW, noteLines, GRID, H } = lay;
     const tileW = (innerW - GAP * (COLS - 1)) / COLS;
 
-    const canvas = document.createElement("canvas");
-    canvas.width = CW; canvas.height = H;
+    const canvas = hiResCanvas(CW, H);
     const ctx = canvas.getContext("2d");
     ctx.textBaseline = "middle";
 
@@ -131,7 +140,7 @@
     }
     ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, showName && d.clientName ? 38 : 50);
     const garmentLine = `${d.garment}  ·  ${d.unitName}`;
-    ctx.fillText(fitText(ctx, garmentLine, innerW), PAD, y + (showName && d.clientName ? 20 : 40));
+    ctx.fillText(fitText(ctx, garmentLine, innerW), PAD, y + (showName && d.clientName ? 20 : 75));
     y = HEADER + 48 + IDENT + 28;
 
     // Measurement tiles
@@ -787,10 +796,10 @@
     const tileW = (innerW - GAP * (COLS - 1)) / COLS;
     const groupH = (n) => { const r = Math.ceil(n / COLS); return 56 + r * TILE_H + (r - 1) * GAP + 18; };
     const OTHERS = [...groups.values()].reduce((s, g) => s + groupH(g.length), 0);
-    const HEADER = 170, IDENT = showName && d.clientName ? 150 : 96, FOOTER = 170;
+    const HEADER = 170, IDENT = 150, FOOTER = 170; // IDENT: same with or without the name
     const H = HEADER + 48 + IDENT + 20 + probe.height + OTHERS + FOOTER;
 
-    const canvas = document.createElement("canvas"); canvas.width = CW; canvas.height = H;
+    const canvas = hiResCanvas(CW, H);
     const ctx = canvas.getContext("2d"); ctx.textBaseline = "middle";
     ctx.fillStyle = COLORS.paper; ctx.fillRect(0, 0, CW, H);
     const grad = ctx.createLinearGradient(0, 0, CW, HEADER);
@@ -806,7 +815,7 @@
       y += 112;
     }
     ctx.fillStyle = COLORS.burgundy; ctx.font = font(800, showName && d.clientName ? 38 : 50);
-    ctx.fillText(fitText(ctx, `${d.garment}  ·  ${d.unitName}`, innerW), PAD, y + (showName && d.clientName ? 20 : 40));
+    ctx.fillText(fitText(ctx, `${d.garment}  ·  ${d.unitName}`, innerW), PAD, y + (showName && d.clientName ? 20 : 75));
     y = HEADER + 48 + IDENT + 20;
     drawGarmentDiagram(ctx, d.type, vals, ...diagramArea(y));
     y += probe.height;

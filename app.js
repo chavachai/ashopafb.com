@@ -6448,8 +6448,10 @@ function syncPopupScrollLock() {
 function blockPageScrollUnderPopup(e) {
   if (popupLockY === null) return;
   for (let el = e.target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
-    const oy = getComputedStyle(el).overflowY;
+    const cs = getComputedStyle(el);
+    const oy = cs.overflowY, ox = cs.overflowX;
     if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return; // it can scroll itself
+    if ((ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1) return;   // sideways too (several share cards)
   }
   if (e.cancelable) e.preventDefault();
 }
