@@ -1904,7 +1904,7 @@ function openAccountSettingsFromMenu() {
 // ---------------- Notifications (My profile): daily email + phone notifications ----------------
 // Staff ask to receive them; the owner approves in Staff access (owner's own: straight on).
 // Phone notifications also need "Turn on for this device" on each phone (supabase/15-notifications.sql).
-const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-push`;
+const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/swift-task`; // the function's slug in Supabase (its display name is send-push);
 const PUSH_OWNER_KEY = "fitfolio_push_user"; // whose notifications this phone receives
 
 // After signing in: if this phone was getting someone else's notifications, stop them here
@@ -1927,9 +1927,20 @@ let notifyState = null;
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isAppleMobile = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandaloneApp = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+// navigator.serviceWorker.ready never settles when the service worker didn't install (e.g. a
+// cached file failed to download), which left Notifications on "Loading…" forever. Give up after a while.
+function serviceWorkerReady(ms = 4000) {
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(tx("The app's background service isn't running. Reload the page and try again."))), ms))
+  ]);
+}
 async function currentPushSubscription() {
   if (!pushSupported()) return null;
-  try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch { return null; }
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    return reg ? await reg.pushManager.getSubscription() : null;
+  } catch { return null; }
 }
 function urlBase64ToUint8Array(base64) {
   const pad = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -2032,7 +2043,7 @@ async function togglePushThisDevice(on, quiet = false) {
     const res = await fetch(PUSH_FUNCTION_URL).catch(() => null);
     const keyInfo = res && res.ok ? await res.json().catch(() => null) : null;
     if (!keyInfo?.publicKey) return fail(tx("Phone notifications aren't set up on the server yet (see supabase/15-notifications.sql)."));
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await serviceWorkerReady(8000);
     const old = await reg.pushManager.getSubscription();
     if (old) await old.unsubscribe().catch(() => {});
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(keyInfo.publicKey) });
@@ -5651,12 +5662,194 @@ async function openClientPhoto(customerId) {
   if (cust?.photoUrl) openPhotoViewer(cust.photoUrl, `${cust.firstName || ""} ${cust.lastName || ""}`.trim());
 }
 
+// Pinch to zoom a picture (measurement cards): two fingers to zoom, one finger to move around
+// once zoomed, optional double-tap, Ctrl+wheel / trackpad pinch, and mouse drag.
+// The app does this itself instead of relying on the browser's page zoom: over a pop-up the page
+// is locked (blockPageScrollUnderPopup cancels its gestures), so a native pinch never got through.
+//   opts.surface  element that listens for touches (default: the picture)
+//   opts.bounds() rectangle the zoomed picture must keep covering (default: the picture's frame)
+//   opts.enabled() return false to ignore gestures for now
+//   opts.doubleTap double-tap (or double-click) zooms in at that spot / back out
+//   opts.wheel    plain mouse wheel zooms too (otherwise only Ctrl+wheel and trackpad pinch)
+// Returns { reset, isZoomed, justGestured } (justGestured: true right after a pinch or drag, so a
+// click that ends a gesture can be ignored).
+function enablePinchZoom(img, opts = {}) {
+  if (!img) return null;
+  if (img._pinchZoom) return img._pinchZoom;
+  const MAX = opts.max || 6;
+  const DOUBLE_TAP_SCALE = 2.5;
+  const surface = opts.surface || img;
+  const on = () => !opts.enabled || opts.enabled();
+  let s = 1, tx = 0, ty = 0;
+  let pinch = null, pan = null, lastTap = null, movedAt = 0, seqMoved = false, tapStart = null;
+
+  const apply = () => {
+    const zoomed = s > 1.01;
+    img.style.transform = zoomed || tx || ty ? `translate(${tx}px, ${ty}px) scale(${s})` : "";
+    img.classList.toggle("is-zoomed", zoomed);
+    img.parentElement?.classList.toggle("has-zoomed-img", zoomed);
+  };
+  // The picture's box without our transform, in screen pixels (transform-origin is 0 0)
+  const base = () => {
+    const r = img.getBoundingClientRect();
+    return { left: r.left - tx, top: r.top - ty, w: r.width / s, h: r.height / s };
+  };
+  const boundsRect = () => (opts.bounds ? opts.bounds() : (img.parentElement || img).getBoundingClientRect());
+  function clamp(b) {
+    const B = boundsRect();
+    const fit = (t, start, size, bStart, bEnd) => {
+      const scaled = size * s;
+      if (scaled <= bEnd - bStart) return (size - scaled) / 2;              // smaller than the frame: keep it centred
+      return Math.min(bStart - start, Math.max(bEnd - start - scaled, t));  // never pull an edge inside the frame
+    };
+    tx = fit(tx, b.left, b.w, B.left, B.right);
+    ty = fit(ty, b.top, b.h, B.top, B.bottom);
+  }
+  // Zoom to newS keeping the point (fx, fy) under the same spot of the picture
+  function zoomTo(newS, fx, fy, b = base()) {
+    const ux = (fx - b.left - tx) / s, uy = (fy - b.top - ty) / s;
+    s = Math.min(MAX, Math.max(1, newS));
+    tx = fx - b.left - ux * s;
+    ty = fy - b.top - uy * s;
+    clamp(b);
+    apply();
+  }
+  const dist = (a, c) => Math.hypot(a.clientX - c.clientX, a.clientY - c.clientY);
+  const mid = (a, c) => ({ x: (a.clientX + c.clientX) / 2, y: (a.clientY + c.clientY) / 2 });
+  const startPinch = (touches) => {
+    const [a, c] = touches;
+    const b = base(), m = mid(a, c);
+    pinch = { b, d0: dist(a, c) || 1, s0: s, ux: (m.x - b.left - tx) / s, uy: (m.y - b.top - ty) / s };
+    pan = null;
+  };
+  const startPan = (t) => { pan = { x: t.clientX, y: t.clientY, tx, ty, b: base() }; };
+
+  surface.addEventListener("touchstart", (e) => {
+    if (!on()) return;
+    if (e.touches.length === 1) {
+      seqMoved = false;
+      const t = e.touches[0];
+      tapStart = { x: t.clientX, y: t.clientY, onImg: img.contains(e.target) };
+      if (s > 1.01) startPan(t);
+    }
+    if (e.touches.length === 2) {
+      startPinch(e.touches);
+      seqMoved = true;
+      e.preventDefault(); // no native page zoom
+    }
+  }, { passive: false });
+
+  surface.addEventListener("touchmove", (e) => {
+    if (!on()) return;
+    if (pinch && e.touches.length >= 2) {
+      const [a, c] = e.touches, m = mid(a, c);
+      s = Math.min(MAX, Math.max(1, pinch.s0 * dist(a, c) / pinch.d0));
+      tx = m.x - pinch.b.left - pinch.ux * s;
+      ty = m.y - pinch.b.top - pinch.uy * s;
+      clamp(pinch.b);
+      apply();
+      movedAt = Date.now();
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    } else if (pan && e.touches.length === 1) {
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - pan.x) + Math.abs(t.clientY - pan.y) > 4) { seqMoved = true; movedAt = Date.now(); }
+      tx = pan.tx + t.clientX - pan.x;
+      ty = pan.ty + t.clientY - pan.y;
+      clamp(pan.b);
+      apply();
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    } else if (tapStart && e.touches.length === 1) {
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - tapStart.x) + Math.abs(t.clientY - tapStart.y) > 10) seqMoved = true;
+    }
+  }, { passive: false });
+
+  const endTouch = (e) => {
+    if (!on()) { pinch = pan = null; return; }
+    if (e.touches.length === 1) {
+      // One finger lifted from a pinch: keep moving with the other one
+      pinch = null;
+      if (s > 1.01) startPan(e.touches[0]); else pan = null;
+      return;
+    }
+    if (e.touches.length > 0) return;
+    const wasGesture = seqMoved;
+    pinch = pan = null;
+    if (wasGesture) {
+      movedAt = Date.now();
+      if (e.cancelable) e.preventDefault(); // the end of a pinch/drag is not a tap
+      return;
+    }
+    if (!opts.doubleTap || !tapStart?.onImg || e.type !== "touchend") return;
+    const now = Date.now();
+    const t = e.changedTouches[0];
+    if (lastTap && now - lastTap.at < 320 && Math.abs(t.clientX - lastTap.x) + Math.abs(t.clientY - lastTap.y) < 30) {
+      lastTap = null;
+      if (s > 1.01) zoomTo(1, t.clientX, t.clientY); else zoomTo(DOUBLE_TAP_SCALE, t.clientX, t.clientY);
+      movedAt = now;
+      if (e.cancelable) e.preventDefault(); // no click, no browser double-tap zoom
+    } else {
+      lastTap = { at: now, x: t.clientX, y: t.clientY };
+    }
+  };
+  surface.addEventListener("touchend", endTouch, { passive: false });
+  surface.addEventListener("touchcancel", endTouch, { passive: false });
+  // iPhone/iPad Safari: its own pinch gesture would zoom the whole page
+  surface.addEventListener("gesturestart", (e) => { if (on()) e.preventDefault(); });
+
+  surface.addEventListener("wheel", (e) => {
+    if (!on() || (!e.ctrlKey && !opts.wheel)) return;
+    e.preventDefault();
+    zoomTo(s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
+  }, { passive: false });
+
+  // Mouse: drag to move a zoomed picture, double-click to zoom
+  img.addEventListener("pointerdown", (e) => {
+    if (!on() || e.pointerType !== "mouse" || e.button !== 0 || s <= 1.01) return;
+    e.preventDefault();
+    const start = { x: e.clientX, y: e.clientY, tx, ty, b: base() };
+    const move = (ev) => {
+      if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) > 3) movedAt = Date.now();
+      tx = start.tx + ev.clientX - start.x;
+      ty = start.ty + ev.clientY - start.y;
+      clamp(start.b);
+      apply();
+    };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  });
+  img.addEventListener("dblclick", (e) => {
+    if (!on() || !opts.doubleTap) return;
+    e.preventDefault();
+    zoomTo(s > 1.01 ? 1 : DOUBLE_TAP_SCALE, e.clientX, e.clientY);
+    movedAt = Date.now();
+  });
+  img.addEventListener("dragstart", (e) => e.preventDefault());
+
+  const api = {
+    reset() { s = 1; tx = 0; ty = 0; pinch = pan = lastTap = null; apply(); },
+    isZoomed: () => s > 1.01,
+    justGestured: () => Date.now() - movedAt < 400
+  };
+  // Rotating the device changes the layout: start again from the whole picture. A picture that was
+  // removed (the preview is redrawn often) drops its listener.
+  const onResize = () => { if (!img.isConnected) window.removeEventListener("resize", onResize); else api.reset(); };
+  window.addEventListener("resize", onResize);
+  img._pinchZoom = api;
+  return api;
+}
+window.enablePinchZoom = enablePinchZoom;
+
 // Full-screen photo viewer. Sits above pop-ups, so it also works from the edit pop-up.
 // Closes on the ✕, a tap anywhere, Escape, or the phone's back button.
 let photoViewerOpen = false;
 let photoViewerSwallowPop = false; // our own history.back() on close shouldn't re-route the app
-// opts.card: a measurement card — shown at full width and scrollable (pinch to zoom on iPad);
-// tapping the card itself doesn't close it, only ✕, a tap outside it, Escape or Back.
+// opts.card: a measurement card — fitted to the screen; pinch, double-tap or Ctrl+wheel to zoom
+// and drag to move around. Tapping the card itself doesn't close it, only ✕, a tap outside it,
+// Escape or Back.
 function openPhotoViewer(src, caption = "", opts = {}) {
   if (!src) return;
   let viewer = document.getElementById("photoViewer");
@@ -5672,13 +5865,26 @@ function openPhotoViewer(src, caption = "", opts = {}) {
         <img class="photo-viewer-img" alt="" />
         <figcaption class="photo-viewer-caption"></figcaption>
       </figure>`;
+    const viewerImg = viewer.querySelector(".photo-viewer-img");
+    // Gestures anywhere on the dark backdrop zoom the card too (fingers don't have to be on it)
+    viewer._zoom = enablePinchZoom(viewerImg, {
+      surface: viewer,
+      bounds: () => ({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
+      enabled: () => viewer.classList.contains("is-card"),
+      doubleTap: true,
+      wheel: true
+    });
     viewer.addEventListener("click", (e) => {
-      if (viewer.classList.contains("is-card") && e.target.closest(".photo-viewer-img")) return;
+      if (viewer.classList.contains("is-card")) {
+        if (viewer._zoom?.justGestured()) return;           // the end of a pinch/drag, not a tap
+        if (e.target.closest(".photo-viewer-img")) return;
+      }
       closePhotoViewer();
     });
     document.body.appendChild(viewer);
   }
   viewer.classList.toggle("is-card", Boolean(opts.card));
+  viewer._zoom?.reset();
   viewer.scrollTop = 0;
   viewer.querySelector(".photo-viewer-img").src = src;
   viewer.querySelector(".photo-viewer-img").alt = caption;
@@ -5695,6 +5901,7 @@ function closePhotoViewer(fromPopstate = false) {
   if (!viewer || !photoViewerOpen) return;
   photoViewerOpen = false;
   viewer.classList.remove("open");
+  setTimeout(() => { if (!photoViewerOpen) viewer._zoom?.reset(); }, 300); // after the fade-out
   if (!fromPopstate && history.state?.photoViewer) { photoViewerSwallowPop = true; history.back(); }
 }
 

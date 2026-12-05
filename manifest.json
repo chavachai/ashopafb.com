@@ -1,8 +1,12 @@
 {
+  "id": "./index.html",
   "name": "FitFolio — Aaswani Fashion Boutique",
   "short_name": "FitFolio",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "handle_links": "preferred",
   "background_color": "#F7F4F1",
   "theme_color": "#7C233D",
   "icons": [
