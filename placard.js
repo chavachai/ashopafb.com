@@ -1161,6 +1161,41 @@
   let onIPadCopy = false;
   let ipadQueue = null; // iPad: cards still to copy one by one { cards, next }
 
+  // Several cards: show them all at ONE shared scale, so text is the same size on every card.
+  // (Each used to be squeezed into the same box width, so wider cards, e.g. garments with the
+  // sleeve drawn beside them, looked smaller.) The scale is the largest at which a standard card
+  // is at most 380px wide, every card fits the preview's width, and none is taller than 48% of the screen.
+  const STANDARD_CARD_PX = (W + MARGIN * 2) * RES;
+  function sizePreviewCards(preview, sizes) {
+    const items = [...preview.querySelectorAll(".placard-item")];
+    if (!preview.classList.contains("is-multi")) {
+      items.forEach(el => { el.style.width = ""; const im = el.querySelector("img"); if (im) { im.style.maxWidth = ""; im.style.maxHeight = ""; } });
+      return;
+    }
+    const known = sizes.filter(z => z && z.w && z.h);
+    if (!known.length) return;
+    const fitW = Math.max(200, (preview.clientWidth || window.innerWidth) * 0.85);
+    const fitH = window.innerHeight * 0.48;
+    const scale = Math.min(
+      Math.min(380, window.innerWidth * 0.8) / STANDARD_CARD_PX,
+      ...known.map(z => fitW / z.w),
+      ...known.map(z => fitH / z.h)
+    );
+    items.forEach((el, i) => {
+      const z = sizes[i];
+      if (!z || !z.w) return;
+      el.style.width = `${Math.round(z.w * scale)}px`;
+      const im = el.querySelector("img");
+      if (im) { im.style.maxWidth = "none"; im.style.maxHeight = "none"; }
+    });
+    preview._cardSizes = sizes;
+  }
+  // Rotating the iPad / resizing the window: work the shared scale out again
+  window.addEventListener("resize", () => {
+    const preview = document.getElementById("placardPreview");
+    if (preview?._cardSizes) sizePreviewCards(preview, preview._cardSizes);
+  });
+
   async function refreshPreview() {
     if (document.fonts?.ready) await document.fonts.ready; // the app's fonts on the card
     const n = state.selected.size;
@@ -1173,6 +1208,12 @@
     } else {
       const cards = await selectedCards();
       state.readyCards = cards; // ready before any tap, so the share menu opens straight from the tap
+      // Decode the new pictures before swapping them in: otherwise the preview is empty for a
+      // moment while they load (it collapsed and blinked, e.g. the first time the name was turned off)
+      const sizes = await Promise.all(cards.map(c => {
+        const im = new Image(); im.src = c.url;
+        return (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => ({ w: im.naturalWidth, h: im.naturalHeight }));
+      }));
       // Each card can be opened large (magnifier, or tap the card) to read every value
       const zoomIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6M11 8v6M8 11h6"/></svg>';
       preview.innerHTML = cards.map((c, i) => `<figure class="placard-item">
@@ -1181,6 +1222,7 @@
             <button type="button" class="placard-zoom-btn" data-zoom="${i}" aria-label="${escapeHtml(tx("View larger"))}" title="${escapeHtml(tx("View larger"))}">${zoomIcon}</button>
           </span>
           <figcaption>${escapeHtml(c.d.garment)}</figcaption></figure>`).join("");
+      sizePreviewCards(preview, sizes);
       // Pinch a card right here to zoom it (two fingers; one finger still scrolls the window)
       preview.querySelectorAll("img[data-zoom]").forEach(img => { if (typeof enablePinchZoom === "function") enablePinchZoom(img); });
       preview.querySelectorAll("[data-zoom]").forEach(el => el.addEventListener("click", () => {
