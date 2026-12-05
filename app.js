@@ -1784,6 +1784,7 @@ async function handleAvatarUpload(event) {
     await db.users.put(updatedUser);
     activeUser = { ...activeUser, avatarUrl: dataUrl };
     renderHeaderProfile();
+    refreshAccountPhoto();
     await updateQueueStatus();
     scheduleBackgroundSync(100);
   } catch (err) {
@@ -1809,18 +1810,209 @@ async function removeProfilePhoto() {
   }
   activeUser = { ...activeUser, avatarUrl: "" };
   renderHeaderProfile();
+  refreshAccountPhoto();
   await updateQueueStatus();
   scheduleBackgroundSync(100);
 }
 
+// The photo in the open "My profile" window (after a change or removal it updates right away)
+function refreshAccountPhoto() {
+  const el = document.getElementById("acctPhoto");
+  if (!el || !activeUser) return;
+  el.innerHTML = activeUser.avatarUrl
+    ? `<img src="${activeUser.avatarUrl}" alt="${escapeHtml(tx("Profile photo"))}" />`
+    : escapeHtml(getUserInitials(activeUser));
+  const removeBtn = document.getElementById("acctRemovePhotoBtn");
+  if (removeBtn) removeBtn.hidden = !activeUser.avatarUrl;
+}
+
+// My profile (profile menu): the signed-in person's own photo, name, email and password, in one
+// pop-up over the app, like the account page of other apps. (Photo and password used to be
+// separate menu items, and the password one opened the sign-up screen.)
 function openAccountSettingsFromMenu() {
-  setAuthMode("register");
-  const regName = document.getElementById("regName");
-  const regEmail = document.getElementById("regEmail");
-  if (regName && activeUser) regName.value = activeUser.displayName || "";
-  if (regEmail && activeUser) regEmail.value = activeUser.email || "";
-  renderPasswordChecklist("regPasswordRules", document.getElementById("regPassword")?.value || "", regEmail?.value || "");
-  switchView("loginView");
+  if (!activeUser) return;
+  openEditEntityModal({
+    badgeText: tx("My profile"),
+    title: activeUser.displayName || activeUser.email || "",
+    subtitle: activeUser.email || "",
+    bodyHtml: `
+      <div class="acct-view" id="accountSettingsForm">
+        <div class="acct-photo-row">
+          <span class="acct-photo" id="acctPhoto"></span>
+          <div class="acct-photo-actions">
+            <button type="button" class="icon-btn" onclick="document.getElementById('avatarFileInput').click()">${escapeHtml(tx("Change photo"))}</button>
+            <button type="button" class="icon-btn" id="acctRemovePhotoBtn" onclick="removeProfilePhoto()">${escapeHtml(tx("Remove photo"))}</button>
+          </div>
+        </div>
+        <div class="acct-rows">
+          <div class="acct-row" data-field="name"></div>
+          <div class="acct-row" data-field="phone"></div>
+          <div class="acct-row" data-field="email"></div>
+          <div class="acct-row" data-field="password"></div>
+        </div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+        </div>
+      </div>`
+  });
+  refreshAccountPhoto();
+  ["name", "phone", "email", "password"].forEach(f => renderAccountRow(f));
+}
+
+// My profile rows: each shows its value with its own Edit / Add / Change button; only that one
+// row opens for editing, with its own Save. Nothing on the page can be typed into until then.
+const ACCT_ROWS = {
+  name:     { label: "Name" },
+  phone:    { label: "Phone" },
+  email:    { label: "Sign-in email" },
+  password: { label: "Password" }
+};
+let acctPendingEmail = "";
+
+function accountRowValue(field) {
+  if (field === "name") return activeUser.displayName || "";
+  if (field === "phone") return activeUser.phone || "";
+  if (field === "email") return activeUser.email || "";
+  return "••••••••";
+}
+
+function renderAccountRow(field, editing = false) {
+  const row = document.querySelector(`#accountSettingsForm .acct-row[data-field="${field}"]`);
+  if (!row) return;
+  const label = tx(ACCT_ROWS[field].label);
+  const value = accountRowValue(field);
+  if (!editing) {
+    const action = field === "phone" && !value ? tx("Add") : (field === "email" || field === "password") ? tx("Change") : tx("Edit");
+    const note = field === "email" && acctPendingEmail
+      ? `<span class="acct-row-note">${escapeHtml(tx("Waiting for confirmation:"))} ${escapeHtml(acctPendingEmail)}</span>` : "";
+    row.classList.remove("is-editing");
+    row.innerHTML = `
+      <div class="acct-row-main">
+        <span class="acct-row-label">${escapeHtml(label)}</span>
+        <span class="acct-row-value${value ? "" : " is-empty"}">${escapeHtml(value || tx("Not added"))}</span>
+        ${note}
+      </div>
+      <button type="button" class="icon-btn acct-row-btn" onclick="renderAccountRow('${field}', true)">${escapeHtml(action)}</button>`;
+    return;
+  }
+  // Only one row open at a time
+  Object.keys(ACCT_ROWS).forEach(f => { if (f !== field) { const r = document.querySelector(`#accountSettingsForm .acct-row[data-field="${f}"]`); if (r?.classList.contains("is-editing")) renderAccountRow(f); } });
+  row.classList.add("is-editing");
+  const eye = (id) => typeof togglePasswordVisibility === "function"
+    ? `<button type="button" class="eye-toggle-btn" aria-label="${escapeHtml(tx("Show or hide password"))}" onclick="togglePasswordVisibility('${id}', this)"></button>` : "";
+  const pwField = (id, lbl, auto) => `
+    <div class="floating-field" style="margin-bottom:10px;">
+      <label for="${id}">${escapeHtml(tx(lbl))}</label>
+      <div class="password-input-wrap"><input type="password" id="${id}" class="lux-input auth-input" autocomplete="${auto}" />${eye(id)}</div>
+    </div>`;
+  let fields = "";
+  if (field === "name") {
+    fields = `<div class="floating-field"><label for="acctName">${escapeHtml(label)}</label>
+      <input type="text" id="acctName" class="lux-input" autocomplete="name" maxlength="80" value="${escapeHtml(value)}" /></div>`;
+  } else if (field === "phone") {
+    fields = `<div class="floating-field"><label for="acctPhone">${escapeHtml(label)}</label>
+      <input type="tel" id="acctPhone" class="lux-input" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+91 98765 43210" value="${escapeHtml(value)}" /></div>`;
+  } else if (field === "email") {
+    fields = `<p class="acct-row-help">${escapeHtml(tx("You'll sign in with the new email after confirming it from the link we email you."))}</p>
+      <div class="floating-field"><label for="acctNewEmail">${escapeHtml(tx("New sign-in email"))}</label>
+      <input type="email" id="acctNewEmail" class="lux-input" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" /></div>`;
+  } else {
+    fields = `${pwField("acctCurrentPw", "Current password", "current-password")}
+      ${pwField("acctNewPw", "New password", "new-password")}
+      <ul class="pw-rules" id="acctPwRules" hidden></ul>
+      ${pwField("acctConfirmPw", "Confirm new password", "new-password")}`;
+  }
+  row.innerHTML = `
+    <div class="acct-row-edit">
+      ${fields}
+      <div class="field-hint is-error" id="acctError" hidden></div>
+      <div class="acct-row-actions">
+        <button type="button" class="icon-btn" onclick="renderAccountRow('${field}')">${escapeHtml(t("btnCancel"))}</button>
+        <button type="button" class="btn-couture" id="acctSaveBtn" style="padding:10px 20px; font-size:0.86rem;" onclick="saveAccountRow('${field}')">${escapeHtml(tx("Save"))}</button>
+      </div>
+    </div>`;
+  row.querySelectorAll("input").forEach(inp => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveAccountRow(field); } }));
+  if (field === "password") {
+    if (typeof syncEyeIcon === "function") row.querySelectorAll(".eye-toggle-btn").forEach(btn => {
+      const input = btn.closest(".password-input-wrap")?.querySelector("input");
+      if (input) syncEyeIcon(input, btn);
+    });
+    const email = activeUser.email || "";
+    const newPw = document.getElementById("acctNewPw");
+    const rules = document.getElementById("acctPwRules");
+    const syncRules = () => { rules.hidden = !newPw.value && document.activeElement !== newPw; renderPasswordChecklist("acctPwRules", newPw.value, email); };
+    ["input", "focus", "blur"].forEach(ev => newPw.addEventListener(ev, syncRules));
+    syncRules();
+  }
+  row.querySelector("input")?.focus({ preventScroll: true });
+}
+
+// Saves one row. Name and phone save on this device and sync; email and password go to the
+// sign-in account (they need the internet).
+async function saveAccountRow(field) {
+  const errEl = document.getElementById("acctError");
+  const showErr = (msg) => { errEl.textContent = msg || ""; errEl.hidden = !msg; };
+  showErr("");
+  const btn = document.getElementById("acctSaveBtn");
+  const email = activeUser.email || "";
+  const online = Boolean(supabaseClient && navigator.onLine);
+  const saveUser = async (changes) => {
+    const now = new Date().toISOString();
+    const existing = await db.users.get(activeUser.id);
+    await db.users.put({ ...(existing || {}), id: activeUser.id, email, displayName: activeUser.displayName || "", avatarUrl: existing?.avatarUrl ?? activeUser.avatarUrl ?? "", ...changes, deletedAt: null, updatedAt: now, syncStatus: "pending" });
+    activeUser = { ...activeUser, ...changes };
+    renderHeaderProfile();
+    await updateQueueStatus();
+    scheduleBackgroundSync(100);
+  };
+  try {
+    btn.disabled = true;
+    if (field === "name") {
+      const name = document.getElementById("acctName").value.trim();
+      if (!name) { btn.disabled = false; return showErr(tx("Please enter your name.")); }
+      if (name !== (activeUser.displayName || "")) await saveUser({ displayName: name });
+      const titleEl = document.getElementById("editEntityModalTitle");
+      if (titleEl) titleEl.textContent = name;
+    } else if (field === "phone") {
+      const phone = document.getElementById("acctPhone").value.trim().replace(/\s+/g, " ");
+      const digits = phone.replace(/\D/g, "");
+      if (phone && (digits.length < 7 || digits.length > 15 || !/^\+?[\d\s()-]+$/.test(phone))) { btn.disabled = false; return showErr(tx("Please enter a valid phone number.")); }
+      if (phone !== (activeUser.phone || "")) await saveUser({ phone });
+    } else if (field === "email") {
+      const newEmail = document.getElementById("acctNewEmail").value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) { btn.disabled = false; return showErr(tx("Please enter a valid email address.")); }
+      if (newEmail === email) { btn.disabled = false; return showErr(tx("That's already your sign-in email.")); }
+      if (!online) { btn.disabled = false; return showErr(tx("Changing your sign-in email needs an internet connection.")); }
+      const { error } = await supabaseClient.auth.updateUser({ email: newEmail }, { emailRedirectTo: window.location.origin + window.location.pathname });
+      if (error) { btn.disabled = false; return showErr(error.message); }
+      acctPendingEmail = newEmail;
+      showAppToast(tx("Check your new email for a confirmation link."), "info", 6000);
+    } else {
+      const currentPw = document.getElementById("acctCurrentPw").value;
+      const newPwVal = document.getElementById("acctNewPw").value;
+      const confirmPw = document.getElementById("acctConfirmPw").value;
+      if (!currentPw) { btn.disabled = false; return showErr(tx("Enter your current password.")); }
+      if (!checkPasswordComplexity(newPwVal, email).valid) {
+        renderPasswordChecklist("acctPwRules", newPwVal, email);
+        document.getElementById("acctPwRules").hidden = false;
+        btn.disabled = false;
+        return showErr(tx("The new password doesn't meet all the rules below."));
+      }
+      if (newPwVal !== confirmPw) { btn.disabled = false; return showErr(tx("The new password and its confirmation don't match.")); }
+      if (!online) { btn.disabled = false; return showErr(tx("Changing the password needs an internet connection.")); }
+      const { error: signErr } = await supabaseClient.auth.signInWithPassword({ email, password: currentPw });
+      if (signErr) { btn.disabled = false; return showErr(tx("The current password isn't right.")); }
+      const { error: upErr } = await supabaseClient.auth.updateUser({ password: newPwVal });
+      if (upErr) { btn.disabled = false; return showErr(upErr.message); }
+      await upsertLocalUserAfterCloudAuth(email, newPwVal);   // offline sign-in uses the new password too
+      storeBrowserCredential(email, newPwVal, activeUser.displayName || "");
+      showAppToast(tx("Password changed."), "info", 3500);
+    }
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    return showErr(err?.message || String(err));
+  }
+  renderAccountRow(field);
 }
 
 // ================= DELETE MY ACCOUNT =================
@@ -2151,6 +2343,9 @@ async function upsertLocalUserAfterCloudAuth(email, password, displayNameHint = 
   const authUser = (await supabaseClient.auth.getUser())?.data?.user;
   await pullUsersFromCloud();
   let existing = await db.users.where("email").equals(email).first();
+  // Signed in with a new email (changed from My profile): same person, same account id
+  if (!existing && authUser?.id) existing = await db.users.get(authUser.id);
+  const emailChanged = Boolean(existing && existing.email !== email);
   const hashed = await hashPassword(password);
   const now = new Date().toISOString();
   const record = {
@@ -2162,8 +2357,8 @@ async function upsertLocalUserAfterCloudAuth(email, password, displayNameHint = 
     passwordHash: hashed.hashHex,
     passwordSalt: hashed.saltHex,
     deletedAt: null,
-    updatedAt: existing && !existing.deletedAt ? existing.updatedAt : now,
-    syncStatus: existing && !existing.deletedAt ? existing.syncStatus : "pending"
+    updatedAt: existing && !existing.deletedAt && !emailChanged ? existing.updatedAt : now,
+    syncStatus: existing && !existing.deletedAt && !emailChanged ? existing.syncStatus : "pending"
   };
   await db.users.put(record);
   return record;
@@ -2520,7 +2715,8 @@ async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
     id: userRecord.id,
     email: userRecord.email,
     displayName: userRecord.displayName,
-    avatarUrl: userRecord.avatarUrl || ""
+    avatarUrl: userRecord.avatarUrl || "",
+    phone: userRecord.phone || ""
   };
 
   if (rememberDevice) {
@@ -6529,6 +6725,7 @@ function mapCloudUser(cu) {
     email: normalizeIdentifier(cu.email),
     displayName: cu.display_name || "",
     avatarUrl: cu.avatar_url || "",
+    ...(cu.phone !== undefined ? { phone: cu.phone || "" } : {}),
     deletedAt: cu.deleted_at || null,
     updatedAt: cu.updated_at || new Date().toISOString(),
     syncStatus: "synced"
@@ -6799,6 +6996,7 @@ async function syncNow(showAlertWhenDone = false) {
       email: normalizeIdentifier(u.email),
       display_name: u.displayName || "",
       avatar_url: u.avatarUrl || "",
+      ...(u.phone !== undefined ? { phone: u.phone || "" } : {}), // needs supabase/13-staff-phone.sql
       password_hash: "",
       password_salt: "",
       deleted_at: u.deletedAt || null,
@@ -6902,7 +7100,8 @@ async function syncNow(showAlertWhenDone = false) {
           id: refreshedUser.id,
           email: refreshedUser.email,
           displayName: refreshedUser.displayName,
-          avatarUrl: refreshedUser.avatarUrl || ""
+          avatarUrl: refreshedUser.avatarUrl || "",
+          phone: refreshedUser.phone || ""
         };
         renderHeaderProfile();
       }
