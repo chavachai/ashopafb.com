@@ -2025,6 +2025,1106 @@ async function loadZohoStatus() {
   });
 }
 
+// ---------------- Invoices (client details → Invoice) ----------------
+// Staff list what is being billed. The database checks it and queues it (supabase/23); the
+// zoho-sync function creates the invoice in Zoho Invoice and emails it to the client with the
+// organisation's Zoho template. Corrections, payments and voiding are done in Zoho.
+const INVOICE_MAX_LINES = 30;
+const inr = (n) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(Number(n) || 0);
+let invoicePollTimer = null;
+let invoiceDraft = null;   // see newInvoiceDraft()
+
+function invoiceReasonText(reason) {
+  return ({
+    not_staff: tx("Only approved staff can create invoices."),
+    not_configured: tx("Zoho isn't connected yet, so invoices can't be created."),
+    client_not_online: tx("This client hasn't been saved online yet. Wait for the sync to finish, then try again."),
+    client_deleted: tx("This client was deleted."),
+    no_email: tx("Add the client's email address first. The invoice is emailed to it."),
+    bad_items: tx("Check the lines: each needs a name, a quantity above 0 and a price."),
+    bad_total: tx("The invoice total must be more than ₹0."),
+    bad_discount: tx("A discount can't be more than 100% or more than the line's price."),
+    bad_date: tx("Check the invoice date, terms and due date."),
+    too_long: tx("The notes or terms are too long."),
+    bad_request: tx("Something went wrong. Please start a new invoice."),
+    too_many: tx("Too many invoices in a few minutes. Please wait a little and try again."),
+    busy: tx("Zoho is busy with this invoice right now. Try again in a minute."),
+    in_zoho: tx("This invoice is already in Zoho. Change or void it in Zoho."),
+    not_found: tx("This invoice can't be retried."),
+  })[reason] || tx("Something went wrong. Please try again.");
+}
+
+// ---- Billing screen (client details → Billing): live from Zoho via the zoho-billing function
+// (supabase/26). Account totals, the client's invoices and payments (including ones made in
+// Zoho), an invoice card with Zoho's PDF, and recording a payment received. Invoices made in the
+// app that haven't reached Zoho yet are listed above, with Try again / Cancel when they get stuck.
+const BILLING_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/zoho-billing`;
+const PAYMENT_MODES = ["Cash", "UPI", "Bank Transfer", "Card", "Cheque"];
+let billing = null;          // { customerId, name, summary, appList, tab }
+let billingPdfUrl = null;    // object URL of the PDF being shown (freed when it closes)
+
+function billingReasonText(reason, message) {
+  return ({
+    offline: tx("Billing needs an internet connection."),
+    signed_out: tx("Please sign in again."),
+    not_staff: tx("Only approved staff can see billing."),
+    not_configured: tx("Zoho isn't connected yet."),
+    zoho_keys: tx("Zoho refused the connection. The owner needs to renew the Zoho keys."),
+    zoho_busy: tx("Zoho is busy. Please try again in a minute."),
+    not_in_zoho: tx("This client isn't in Zoho yet. They're added automatically within a few minutes of being saved."),
+    not_found: tx("This invoice isn't in Zoho any more."),
+    bad_amount: tx("Enter an amount above ₹0, e.g. 1500."),
+    bad_date: tx("Pick a payment date within the last year."),
+    bad_mode: tx("Choose how the payment was made."),
+    invoice_not_open: tx("That invoice is already paid. Pick another, or refresh."),
+    in_progress: tx("This payment is being recorded. Wait a moment, then refresh."),
+    too_many: tx("Too many payments in a few minutes. Please wait a little and try again."),
+    zoho_error: message ? `${tx("Zoho said:")} ${message}` : tx("Zoho couldn't do that. Please try again."),
+  })[reason] || tx("Something went wrong. Please try again.");
+}
+
+// One call to the zoho-billing function, as the signed-in user. Never throws.
+async function billingCall(action, body = {}, { raw = false } = {}) {
+  if (!supabaseClient || !navigator.onLine) return { ok: false, reason: "offline" };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    const jwt = data?.session?.access_token;
+    if (!jwt) return { ok: false, reason: "signed_out" };
+    const res = await fetch(BILLING_FUNCTION_URL, {
+      method: "POST", signal: ctrl.signal,
+      headers: { Authorization: `Bearer ${jwt}`, apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ action, ...body }),
+    });
+    if (raw && res.ok) return { ok: true, blob: await res.blob() };
+    const out = await res.json().catch(() => null);
+    return out && typeof out === "object" ? out : { ok: false, reason: "server_error" };
+  } catch (_) {
+    return { ok: false, reason: "offline" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const ZOHO_STATUS = {
+  paid: ["Paid", "ok"], partially_paid: ["Partially paid", "warn"], overdue: ["Overdue", "bad"],
+  sent: ["Unpaid", "warn"], viewed: ["Unpaid", "warn"], unpaid: ["Unpaid", "warn"],
+  draft: ["Draft", "muted"], void: ["Void", "muted"],
+};
+const zohoStatusChip = (status) => {
+  const [label, tone] = ZOHO_STATUS[status] || [status ? status.replace(/_/g, " ") : "—", "muted"];
+  return `<span class="bill-chip is-${tone}">${escapeHtml(tx(label))}</span>`;
+};
+const isOpenInvoice = (x) => Number(x.balance) > 0 && !["draft", "void"].includes(x.status);
+
+async function openClientInvoices(customerId, tab = null) {
+  const cust = await db.customers.get(customerId);
+  if (!cust) return;
+  clearTimeout(invoicePollTimer);
+  const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+  const keep = billing && billing.customerId === customerId ? billing : null;
+  billing = { customerId, name, summary: keep?.summary || null, appList: keep?.appList || [], tab: tab || keep?.tab || "invoices" };
+  openEditEntityModal({
+    badgeText: tx("Billing"),
+    title: name,
+    subtitle: tx("Live from Zoho Invoice."),
+    bodyHtml: `
+      <div class="bill-view" id="billView" data-customer-id="${escapeHtml(cust.id)}">
+        <div class="bill-totals" id="billTotals"></div>
+        <div class="bill-actions">
+          <button type="button" class="icon-btn" id="billPayBtn" onclick="openRecordPayment('${cust.id}')">${escapeHtml(tx("Record payment"))}</button>
+          <button type="button" class="btn-couture" onclick="openNewInvoice('${cust.id}')">${escapeHtml(tx("New invoice"))}</button>
+        </div>
+        <div class="acct-rows bill-pending" id="invList" data-customer-id="${escapeHtml(cust.id)}" hidden></div>
+        <div class="field-hint is-error" id="invListError" role="alert" hidden></div>
+        <div class="bill-tabs" role="tablist" aria-label="${escapeHtml(tx("Billing"))}">
+          <button type="button" role="tab" id="billTabInvoices" data-tab="invoices">${escapeHtml(tx("Invoices"))}</button>
+          <button type="button" role="tab" id="billTabPayments" data-tab="payments">${escapeHtml(tx("Payments"))}</button>
+          <button type="button" class="bill-refresh" id="billRefresh" title="${escapeHtml(tx("Refresh"))}" aria-label="${escapeHtml(tx("Refresh"))}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+        <div class="bill-list" id="billList" role="tabpanel"></div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+        </div>
+      </div>`
+  });
+  editModalOnClose = () => clearTimeout(invoicePollTimer);
+  document.querySelectorAll("#billView [data-tab]").forEach(b => b.addEventListener("click", () => {
+    billing.tab = b.dataset.tab;
+    renderBilling();
+  }));
+  document.getElementById("billRefresh").addEventListener("click", () => loadBilling());
+  renderBilling();
+  loadBilling();
+}
+
+// Fresh data: Zoho's account (via the function) and the app's own invoices still on their way
+async function loadBilling() {
+  const b = billing;
+  if (!b) return;
+  const refresh = document.getElementById("billRefresh");
+  refresh?.classList.add("is-spinning");
+  const [summary] = await Promise.all([billingCall("summary", { customer_id: b.customerId }), loadClientInvoices(b.customerId, 0)]);
+  if (billing !== b) return;
+  refresh?.classList.remove("is-spinning");
+  b.summary = summary;
+  renderBilling();
+}
+
+function renderBilling() {
+  const b = billing;
+  const totalsBox = document.getElementById("billTotals");
+  const listBox = document.getElementById("billList");
+  if (!b || !totalsBox || !listBox || document.getElementById("billView")?.dataset.customerId !== b.customerId) return;
+  document.querySelectorAll("#billView [role=tab]").forEach(t => {
+    const on = t.dataset.tab === b.tab;
+    t.setAttribute("aria-selected", String(on));
+    t.classList.toggle("is-on", on);
+  });
+  const s = b.summary;
+  const muted = (text) => `<p class="bill-empty">${escapeHtml(text)}</p>`;
+  if (!s) {
+    totalsBox.innerHTML = `<div class="bill-total is-loading"></div><div class="bill-total is-loading"></div><div class="bill-total is-loading"></div>`;
+    listBox.innerHTML = muted(tx("Loading from Zoho…"));
+    return;
+  }
+  const payBtn = document.getElementById("billPayBtn");
+  if (payBtn) payBtn.disabled = !s.ok;
+  if (!s.ok) {
+    totalsBox.innerHTML = "";
+    listBox.innerHTML = `<div class="bill-problem">${escapeHtml(billingReasonText(s.reason, s.message))}</div>`;
+    return;
+  }
+  const tt = s.totals || {};
+  totalsBox.innerHTML = `
+    <div class="bill-total${tt.outstanding > 0 ? " is-due" : ""}">
+      <span class="bill-total-label">${escapeHtml(tx("Outstanding"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(tt.outstanding))}</span>
+      ${tt.overdue > 0 ? `<span class="bill-total-note">${escapeHtml(inr(tt.overdue))} ${escapeHtml(tx("overdue"))}</span>` : ""}
+    </div>
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Received"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(tt.received))}</span>
+      ${tt.credits > 0 ? `<span class="bill-total-note">${escapeHtml(inr(tt.credits))} ${escapeHtml(tx("unused credit"))}</span>` : ""}
+    </div>
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Invoiced"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(tt.invoiced))}</span>
+    </div>`;
+
+  if (b.tab === "payments") {
+    const pays = s.payments || [];
+    listBox.innerHTML = pays.length ? pays.map(p => `
+      <div class="bill-row">
+        <div class="bill-row-main">
+          <span class="bill-row-title">${escapeHtml(tx("Payment"))} ${escapeHtml(p.payment_number)} <span class="bill-row-sub">· ${escapeHtml(formatInvoiceDay(p.date))}</span></span>
+          <span class="bill-row-sub">${escapeHtml(p.mode || "—")}${p.reference ? ` · ${escapeHtml(tx("Ref"))} ${escapeHtml(p.reference)}` : ""}${p.invoice_numbers ? ` · ${escapeHtml(tx("for"))} ${escapeHtml(p.invoice_numbers)}` : ""}</span>
+          ${p.unused > 0 ? `<span class="bill-row-sub is-note">${escapeHtml(inr(p.unused))} ${escapeHtml(tx("unused credit"))}</span>` : ""}
+        </div>
+        <div class="bill-row-end"><span class="bill-row-amount tabular-nums">${escapeHtml(inr(p.amount))}</span></div>
+      </div>`).join("") : muted(tx("No payments recorded yet."));
+  } else {
+    const invs = s.invoices || [];
+    listBox.innerHTML = invs.length ? invs.map(x => `
+      <button type="button" class="bill-row is-link" onclick="openBillingInvoice('${b.customerId}', '${escapeHtml(x.invoice_id)}')">
+        <div class="bill-row-main">
+          <span class="bill-row-title">${escapeHtml(x.invoice_number)} ${zohoStatusChip(x.status)}</span>
+          <span class="bill-row-sub">${escapeHtml(formatInvoiceDay(x.date))}${x.due_date && isOpenInvoice(x) ? ` · ${escapeHtml(tx("due"))} ${escapeHtml(formatInvoiceDay(x.due_date))}` : ""}</span>
+        </div>
+        <div class="bill-row-end">
+          <span class="bill-row-amount tabular-nums">${escapeHtml(inr(x.total))}</span>
+          ${isOpenInvoice(x) ? `<span class="bill-row-due tabular-nums">${escapeHtml(tx("Due"))} ${escapeHtml(inr(x.balance))}</span>` : ""}
+        </div>
+        <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>`).join("") : muted(tx("No invoices in Zoho yet."));
+  }
+  if (s.more) listBox.insertAdjacentHTML("beforeend", muted(tx("Showing the latest 200. Older ones are in Zoho.")));
+}
+
+// ---- One invoice as a card
+async function openBillingInvoice(customerId, invoiceId, backTo = null) {
+  const back = typeof backTo === "function" ? backTo : () => openClientInvoices(customerId);
+  openEditEntityModal({
+    badgeText: tx("Invoice"), title: tx("Loading…"), subtitle: "",
+    bodyHtml: `<div class="bill-view" id="billInvoice"><p class="bill-empty">${escapeHtml(tx("Loading from Zoho…"))}</p></div>`,
+  });
+  setEditModalBack(back);
+  const res = await billingCall("invoice", { customer_id: customerId, invoice_id: invoiceId });
+  const box = document.getElementById("billInvoice");
+  if (!box) return;
+  if (!res.ok) {
+    box.innerHTML = `<div class="bill-problem">${escapeHtml(billingReasonText(res.reason, res.message))}</div>
+      <div class="modal-actions" style="margin-top:16px;"><button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button></div>`;
+    return;
+  }
+  const v = res.invoice;
+  document.getElementById("editEntityModalTitle").textContent = v.invoice_number;
+  document.getElementById("editEntityModalSub").textContent = billing?.customerId === customerId ? billing.name : "";
+  const row = (label, value, cls = "") => `<div class="bill-kv${cls}"><span>${escapeHtml(label)}</span><span class="tabular-nums">${escapeHtml(value)}</span></div>`;
+  const discountText = (l) => {
+    if (!l.discount_amount && !l.discount) return "";
+    const d = String(l.discount || "");
+    return ` · ${tx("discount")} ${d.endsWith("%") ? d : inr(l.discount_amount || d)}`;
+  };
+  const open = isOpenInvoice(v);
+  box.innerHTML = `
+    <div class="bill-card">
+      <div class="bill-card-head">
+        ${zohoStatusChip(v.status)}
+        <span class="bill-card-total tabular-nums">${escapeHtml(inr(v.total))}</span>
+      </div>
+      <div class="bill-kvs">
+        ${row(tx("Invoice date"), formatInvoiceDay(v.date))}
+        ${v.due_date ? row(tx("Due date"), formatInvoiceDay(v.due_date)) : ""}
+        ${v.payment_terms_label ? row(tx("Terms"), v.payment_terms_label) : ""}
+      </div>
+      <div class="bill-lines">
+        ${(v.lines || []).map(l => `
+          <div class="bill-line">
+            <div class="bill-line-main">
+              <span class="bill-line-name">${escapeHtml(l.name)}</span>
+              ${l.description ? `<span class="bill-row-sub">${escapeHtml(l.description)}</span>` : ""}
+              <span class="bill-row-sub tabular-nums">${escapeHtml(String(l.quantity))} × ${escapeHtml(inr(l.rate))}${escapeHtml(discountText(l))}</span>
+            </div>
+            <span class="bill-line-amount tabular-nums">${escapeHtml(inr(l.amount))}</span>
+          </div>`).join("")}
+      </div>
+      <div class="bill-kvs is-totals">
+        ${row(tx("Sub total"), inr(v.sub_total))}
+        ${v.discount_total > 0 ? row(tx("Discount"), `− ${inr(v.discount_total)}`) : ""}
+        ${v.tax_total > 0 ? row(tx("Tax"), inr(v.tax_total)) : ""}
+        ${v.adjustment ? row(tx("Adjustment"), inr(v.adjustment)) : ""}
+        ${row(tx("Total"), inr(v.total), " is-strong")}
+        ${v.paid > 0 ? row(tx("Paid"), `− ${inr(v.paid)}`) : ""}
+        ${v.credits_applied > 0 ? row(tx("Credits applied"), `− ${inr(v.credits_applied)}`) : ""}
+        ${v.write_off > 0 ? row(tx("Written off"), `− ${inr(v.write_off)}`) : ""}
+        ${row(tx("Balance due"), inr(v.balance), ` is-strong${v.balance > 0 ? " is-due" : ""}`)}
+      </div>
+    </div>
+    ${(v.payments || []).length ? `
+      <h4 class="acct-section-heading">${escapeHtml(tx("Payments received"))}</h4>
+      <div class="bill-list">${v.payments.map(p => `
+        <div class="bill-row">
+          <div class="bill-row-main">
+            <span class="bill-row-title">${escapeHtml(formatInvoiceDay(p.date))} <span class="bill-row-sub">· ${escapeHtml(p.mode || "—")}</span></span>
+            <span class="bill-row-sub">${escapeHtml(tx("Payment"))} ${escapeHtml(p.payment_number)}${p.reference ? ` · ${escapeHtml(tx("Ref"))} ${escapeHtml(p.reference)}` : ""}</span>
+          </div>
+          <div class="bill-row-end"><span class="bill-row-amount tabular-nums">${escapeHtml(inr(p.amount))}</span></div>
+        </div>`).join("")}</div>` : ""}
+    ${v.notes ? `<p class="acct-row-help" style="margin-top:12px;"><b>${escapeHtml(tx("Customer notes"))}:</b> ${escapeHtml(v.notes)}</p>` : ""}
+    ${v.terms ? `<p class="acct-row-help"><b>${escapeHtml(tx("Terms and conditions"))}:</b> ${escapeHtml(v.terms)}</p>` : ""}
+    <div class="field-hint is-error" id="billInvError" role="alert" hidden></div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button>
+      <button type="button" class="icon-btn" id="billPdfBtn" onclick="openInvoicePdf('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("View PDF"))}</button>
+      ${open ? `<button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
+                onclick="openRecordPayment('${customerId}', '${escapeHtml(v.invoice_id)}')">${escapeHtml(tx("Record payment"))}</button>` : ""}
+    </div>`;
+}
+
+// ---- Zoho's PDF of an invoice, shown in the app
+async function openInvoicePdf(customerId, invoiceId, number) {
+  const btn = document.getElementById("billPdfBtn");
+  const err = document.getElementById("billInvError");
+  if (btn) { btn.disabled = true; btn.textContent = tx("Opening…"); }
+  const res = await billingCall("pdf", { customer_id: customerId, invoice_id: invoiceId }, { raw: true });
+  if (!res.ok) {
+    if (btn) { btn.disabled = false; btn.textContent = tx("View PDF"); }
+    if (err) { err.textContent = billingReasonText(res.reason, res.message); err.hidden = false; }
+    return;
+  }
+  if (billingPdfUrl) URL.revokeObjectURL(billingPdfUrl);
+  billingPdfUrl = URL.createObjectURL(new Blob([res.blob], { type: "application/pdf" }));
+  const file = `${String(number || "invoice").replace(/[^A-Za-z0-9_-]/g, "")}.pdf`;
+  openEditEntityModal({
+    badgeText: tx("Invoice PDF"), title: number, subtitle: "",
+    bodyHtml: `
+      <div class="bill-pdf">
+        <iframe src="${billingPdfUrl}#toolbar=0&view=FitH" title="${escapeHtml(number)}"></iframe>
+      </div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button>
+        <a class="icon-btn" href="${billingPdfUrl}" target="_blank" rel="noopener">${escapeHtml(tx("Open in new tab"))}</a>
+        <a class="btn-couture" style="padding:11px 22px; font-size:0.86rem;" href="${billingPdfUrl}" download="${escapeHtml(file)}">${escapeHtml(tx("Download"))}</a>
+      </div>`,
+  });
+  setEditModalBack(() => openBillingInvoice(customerId, invoiceId));
+  editModalOnClose = () => { if (billingPdfUrl) { URL.revokeObjectURL(billingPdfUrl); billingPdfUrl = null; } };
+}
+
+// ---- Record a payment received
+let paymentDraft = null;   // { customerId, requestId }
+
+function paymentPlan(open, amount, applyTo) {
+  if (!(amount > 0) || applyTo === "none") return { applied: [], unused: amount > 0 ? amount : 0 };
+  const list = applyTo === "oldest"
+    ? [...open].sort((a, b) => (a.date + a.invoice_number).localeCompare(b.date + b.invoice_number))
+    : open.filter(x => x.invoice_id === applyTo);
+  const applied = [];
+  let left = round2(amount);
+  for (const x of list) {
+    if (left <= 0) break;
+    const take = round2(Math.min(left, Number(x.balance)));
+    if (take > 0) { applied.push({ invoice_number: x.invoice_number, amount: take }); left = round2(left - take); }
+  }
+  return { applied, unused: left };
+}
+
+async function openRecordPayment(customerId, invoiceId = "") {
+  if (!(billing && billing.customerId === customerId && billing.summary?.ok)) {
+    const cust = await db.customers.get(customerId);
+    if (!cust) return;
+    const summary = await billingCall("summary", { customer_id: customerId });
+    billing = { customerId, name: `${cust.firstName || ""} ${cust.lastName || ""}`.trim(), summary, appList: [], tab: "invoices" };
+    if (!summary.ok) return openClientInvoices(customerId);
+  }
+  const b = billing;
+  const s = b.summary;
+  paymentDraft = { customerId, requestId: crypto.randomUUID() };
+  const open = (s.invoices || []).filter(isOpenInvoice);
+  const preset = open.find(x => x.invoice_id === invoiceId);
+  const amount = preset ? preset.balance : (s.totals?.outstanding || "");
+  const today = isoDay(new Date());
+  openEditEntityModal({
+    badgeText: tx("Record payment"),
+    title: b.name,
+    subtitle: s.totals?.outstanding > 0 ? `${tx("Outstanding")} ${inr(s.totals.outstanding)}` : tx("Nothing outstanding. A payment is kept as credit."),
+    bodyHtml: `
+      <form class="inv-form" id="payForm" novalidate onsubmit="savePayment(event)">
+        <p class="acct-row-help" style="margin:0 0 14px;">${escapeHtml(tx("Note money you have already received (full, part or advance). It's saved in Zoho; no money is taken here."))}</p>
+        <div class="inv-meta">
+          <div class="floating-field">
+            <label for="payAmount">${escapeHtml(tx("Amount received (₹)"))}</label>
+            <input id="payAmount" class="lux-input tabular-nums" inputmode="decimal" autocomplete="off" value="${escapeHtml(amount ? String(amount) : "")}" placeholder="0.00" />
+          </div>
+          <div class="floating-field">
+            <label for="payDate">${escapeHtml(tx("Payment date"))}</label>
+            <input id="payDate" type="date" class="lux-input" value="${today}" min="${addDays(today, -365)}" max="${today}" />
+          </div>
+          <div class="floating-field">
+            <label for="payMode">${escapeHtml(tx("Payment mode"))}</label>
+            <select id="payMode" class="lux-input">${PAYMENT_MODES.map(m => `<option value="${m}">${escapeHtml(tx(m))}</option>`).join("")}</select>
+          </div>
+          <div class="floating-field">
+            <label for="payApply">${escapeHtml(tx("Apply to"))}</label>
+            <select id="payApply" class="lux-input">
+              ${open.length ? `<option value="oldest"${preset ? "" : " selected"}>${escapeHtml(tx("Oldest unpaid first"))}</option>` : ""}
+              ${open.map(x => `<option value="${escapeHtml(x.invoice_id)}"${preset && preset.invoice_id === x.invoice_id ? " selected" : ""}>${escapeHtml(`${x.invoice_number} · ${tx("due")} ${inr(x.balance)}`)}</option>`).join("")}
+              <option value="none"${open.length ? "" : " selected"}>${escapeHtml(tx("Keep as credit (advance)"))}</option>
+            </select>
+          </div>
+          <div class="floating-field">
+            <label for="payRef">${escapeHtml(tx("Reference (optional)"))}</label>
+            <input id="payRef" class="lux-input" maxlength="50" autocomplete="off" placeholder="${escapeHtml(tx("e.g. UPI transaction ID"))}" />
+          </div>
+          <div class="floating-field">
+            <label for="payNotes">${escapeHtml(tx("Notes (optional)"))}</label>
+            <input id="payNotes" class="lux-input" maxlength="500" autocomplete="off" />
+          </div>
+        </div>
+        <div class="bill-plan" id="payPlan" aria-live="polite"></div>
+        <div class="field-hint is-error" id="payError" role="alert" hidden></div>
+        <div class="modal-actions" style="margin-top:12px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
+          <button type="submit" class="btn-couture" id="paySaveBtn" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(tx("Record payment"))}</button>
+        </div>
+      </form>`,
+  });
+  setEditModalBack(() => invoiceId ? openBillingInvoice(customerId, invoiceId) : openClientInvoices(customerId));
+  const update = () => {
+    const amt = parseInvoiceAmount(document.getElementById("payAmount").value);
+    const plan = paymentPlan(open, amt ?? 0, document.getElementById("payApply").value);
+    const box = document.getElementById("payPlan");
+    if (!box) return;
+    if (!(amt > 0)) { box.innerHTML = ""; return; }
+    box.innerHTML = `
+      ${plan.applied.map(a => `<div class="bill-kv"><span>${escapeHtml(tx("Pays"))} ${escapeHtml(a.invoice_number)}</span><span class="tabular-nums">${escapeHtml(inr(a.amount))}</span></div>`).join("")}
+      ${plan.unused > 0 ? `<div class="bill-kv"><span>${escapeHtml(tx("Kept as credit"))}</span><span class="tabular-nums">${escapeHtml(inr(plan.unused))}</span></div>` : ""}`;
+  };
+  ["payAmount", "payApply"].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener("input", update);
+    el.addEventListener("change", update);
+  });
+  update();
+  requestAnimationFrame(() => document.getElementById("payAmount")?.select());
+}
+
+async function savePayment(e) {
+  e.preventDefault();
+  const d = paymentDraft;
+  const btn = document.getElementById("paySaveBtn");
+  const err = document.getElementById("payError");
+  if (!d || !btn || btn.disabled) return;
+  const fail = (text) => { btn.disabled = false; btn.textContent = tx("Record payment"); err.textContent = text; err.hidden = false; };
+  const amount = parseInvoiceAmount(document.getElementById("payAmount").value);
+  const date = document.getElementById("payDate").value;
+  const today = isoDay(new Date());
+  if (amount === null || amount <= 0 || amount > 100000000) return fail(billingReasonText("bad_amount"));
+  if (!date || date > today || date < addDays(today, -365)) return fail(billingReasonText("bad_date"));
+  err.hidden = true;
+  btn.disabled = true;
+  btn.textContent = tx("Recording…");
+  const res = await billingCall("record_payment", {
+    customer_id: d.customerId, request_id: d.requestId, amount, date,
+    mode: document.getElementById("payMode").value,
+    apply_to: document.getElementById("payApply").value,
+    reference: document.getElementById("payRef").value.trim(),
+    notes: document.getElementById("payNotes").value.trim(),
+  });
+  // A dropped connection may still have recorded it: pressing again sends the same request id,
+  // which is recognised, so the payment is never recorded twice.
+  if (!res.ok) return fail(billingReasonText(res.reason, res.message));
+  paymentDraft = null;
+  if (billing && billing.customerId === d.customerId) billing.summary = null;
+  await openClientInvoices(d.customerId, "payments");
+  const pend = document.getElementById("invListError");
+  if (pend) {
+    const appliedText = (res.applied || []).map(a => `${a.invoice_number} ${inr(a.amount)}`).join(", ");
+    pend.textContent = `${tx("Payment recorded")}${res.payment_number ? ` (${res.payment_number})` : ""}${appliedText ? ` · ${appliedText}` : ""}${res.unused > 0 ? ` · ${inr(res.unused)} ${tx("kept as credit")}` : ""}`;
+    pend.classList.remove("is-error");
+    pend.classList.add("is-success");
+    pend.hidden = false;
+  }
+}
+
+// Invoices made in the app that are still on their way to Zoho (or stuck), shown above the
+// Zoho list. Ones already in Zoho appear in the Zoho list itself.
+async function loadClientInvoices(customerId, polls) {
+  clearTimeout(invoicePollTimer);
+  const box = document.getElementById("invList");
+  if (!box || box.dataset.customerId !== customerId || !supabaseClient || !navigator.onLine) return;
+  const { data, error } = await supabaseClient.rpc("fitfolio_invoice_list", { p_customer_id: customerId });
+  if (document.getElementById("invList") !== box) return;     // the pop-up changed while loading
+  if (error || !data || !data.ok) { box.hidden = true; return; }
+  const all = Array.isArray(data.invoices) ? data.invoices : [];
+  const list = all.filter(inv => ["queued", "created", "failed"].includes(inv.status));
+  const wasPending = box.dataset.pending === "1";
+  box.dataset.pending = list.length ? "1" : "";
+  box.hidden = !list.length;
+  // Something just reached Zoho: show it in the Zoho list
+  if (wasPending && !list.length && polls > 0) { loadBilling(); return; }
+  box.innerHTML = list.map(inv => {
+    const lines = Array.isArray(inv.items) ? inv.items : [];
+    const what = lines.map(l => l.name).join(", ");
+    const giveUp = inv.status === "failed" || inv.stuck;
+    let tone = "warn";
+    let state = inv.status === "created" ? tx("In Zoho, emailing…") : inv.send_email === false ? tx("Saving draft in Zoho…") : tx("Creating in Zoho…");
+    let note = inv.error ? `${tx("Retrying:")} ${inv.error}` : tx("This usually takes under a minute.");
+    if (giveUp) {
+      tone = "bad"; state = tx("Couldn't send"); note = inv.error || "";
+    } else if (inv.client_error === "waiting") {
+      note = tx("Waiting for this client to be added to Zoho first.");
+    } else if (inv.client_error) {
+      tone = "bad";
+      note = `${tx("This client couldn't be added to Zoho, so the invoice is waiting. Fix the client's details and save:")} ${inv.client_error}`;
+    }
+    const btns = giveUp ? `
+      <div class="acct-row-btns">
+        <button type="button" class="icon-btn acct-row-btn" onclick="retryInvoice('${escapeHtml(inv.id)}', '${customerId}', this)">${escapeHtml(tx("Try again"))}</button>
+        ${!inv.in_zoho ? `<button type="button" class="icon-btn acct-row-btn" onclick="cancelInvoice('${escapeHtml(inv.id)}', '${customerId}', this)">${escapeHtml(tx("Cancel"))}</button>` : ""}
+      </div>` : "";
+    return `
+      <div class="acct-row">
+        <div class="acct-row-main">
+          <span class="acct-row-label">${escapeHtml(inv.invoice_number || tx("New invoice"))} · ${escapeHtml(inv.invoice_date ? formatInvoiceDay(inv.invoice_date) : formatDateOnly(inv.created_at))}</span>
+          <span class="acct-row-value"><span class="zoho-dot is-${tone}" aria-hidden="true"></span><span class="tabular-nums">${escapeHtml(inr(inv.total))}</span> · ${escapeHtml(state)}</span>
+          ${what ? `<span class="acct-row-note acct-row-note-muted">${escapeHtml(what)}</span>` : ""}
+          ${note ? `<span class="acct-row-note">${escapeHtml(note)}</span>` : ""}
+        </div>
+        ${btns}
+      </div>`;
+  }).join("");
+  // While one is still on its way, check again (for up to about 3 minutes)
+  const moving = list.some(inv => (inv.status === "queued" || inv.status === "created") && !inv.stuck);
+  if (moving && polls < 36) invoicePollTimer = setTimeout(() => loadClientInvoices(customerId, polls + 1), 5000);
+}
+
+
+// ---- All invoices (menu → All invoices): every client's invoices, like Zoho's All Invoices
+let allInvoices = null;    // { data, filter, query }
+const ALL_INV_FILTERS = [
+  ["all", "All"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["draft", "Draft"],
+];
+const daysBetween = (fromIso, toIso) => Math.round((Date.parse(`${toIso}T12:00:00`) - Date.parse(`${fromIso}T12:00:00`)) / 86400000);
+
+// "Due today" / "Due in 3 days" / "Overdue by 2 days" for an open invoice, like Zoho's list
+function invoiceDueText(x, today) {
+  if (!isOpenInvoice(x) || !x.due_date) return "";
+  const d = daysBetween(today, x.due_date);
+  if (d === 0) return tx("Due today");
+  if (d > 0) return d === 1 ? tx("Due tomorrow") : `${tx("Due in")} ${d} ${tx("days")}`;
+  return -d === 1 ? tx("Overdue by 1 day") : `${tx("Overdue by")} ${-d} ${tx("days")}`;
+}
+function invoiceStatusChip(x, today) {
+  // Like Zoho: an unpaid invoice due today says so; a partly paid one keeps "Partially paid"
+  if (["sent", "viewed", "unpaid"].includes(x.status) && x.due_date === today) return `<span class="bill-chip is-warn">${escapeHtml(tx("Due today"))}</span>`;
+  return zohoStatusChip(x.status);
+}
+
+async function openAllInvoices() {
+  if (!activeUser) return;
+  allInvoices = { data: allInvoices?.data || null, filter: allInvoices?.filter || "all", query: "" };
+  openEditEntityModal({
+    badgeText: tx("All invoices"),
+    title: tx("All invoices"),
+    subtitle: tx("Every client's invoices, live from Zoho Invoice."),
+    bodyHtml: `
+      <div class="bill-view" id="allInvView">
+        <div class="bill-totals is-two" id="allInvTotals"></div>
+        <div class="allinv-tools">
+          <div class="allinv-filters" role="tablist" aria-label="${escapeHtml(tx("Filter invoices"))}">
+            ${ALL_INV_FILTERS.map(([k, label]) => `<button type="button" role="tab" data-filter="${k}">${escapeHtml(tx(label))}</button>`).join("")}
+          </div>
+          <input type="search" id="allInvSearch" class="lux-input allinv-search" autocomplete="off"
+                 placeholder="${escapeHtml(tx("Search client or invoice #"))}" aria-label="${escapeHtml(tx("Search invoices"))}" />
+          <button type="button" class="bill-refresh" id="allInvRefresh" title="${escapeHtml(tx("Refresh"))}" aria-label="${escapeHtml(tx("Refresh"))}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+        <div class="bill-list" id="allInvList" role="tabpanel"></div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+        </div>
+      </div>`,
+  });
+  document.querySelectorAll("#allInvView [data-filter]").forEach(b => b.addEventListener("click", () => {
+    allInvoices.filter = b.dataset.filter;
+    renderAllInvoices();
+  }));
+  document.getElementById("allInvSearch").addEventListener("input", (e) => {
+    allInvoices.query = e.target.value;
+    renderAllInvoices();
+  });
+  document.getElementById("allInvRefresh").addEventListener("click", () => loadAllInvoices());
+  renderAllInvoices();
+  loadAllInvoices();
+}
+
+async function loadAllInvoices() {
+  const state = allInvoices;
+  const btn = document.getElementById("allInvRefresh");
+  btn?.classList.add("is-spinning");
+  const data = await billingCall("all_invoices");
+  if (allInvoices !== state) return;
+  btn?.classList.remove("is-spinning");
+  state.data = data;
+  renderAllInvoices();
+}
+
+function renderAllInvoices() {
+  const st = allInvoices;
+  const list = document.getElementById("allInvList");
+  const totals = document.getElementById("allInvTotals");
+  if (!st || !list || !totals) return;
+  document.querySelectorAll("#allInvView [data-filter]").forEach(b => {
+    const on = b.dataset.filter === st.filter;
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  const d = st.data;
+  if (!d) {
+    totals.innerHTML = `<div class="bill-total is-loading"></div><div class="bill-total is-loading"></div>`;
+    list.innerHTML = `<p class="bill-empty">${escapeHtml(tx("Loading from Zoho…"))}</p>`;
+    return;
+  }
+  if (!d.ok) {
+    totals.innerHTML = "";
+    list.innerHTML = `<div class="bill-problem">${escapeHtml(billingReasonText(d.reason, d.message))}</div>`;
+    return;
+  }
+  const today = d.totals?.today || isoDay(new Date());
+  totals.innerHTML = `
+    <div class="bill-total${d.totals.outstanding > 0 ? " is-due" : ""}">
+      <span class="bill-total-label">${escapeHtml(tx("Outstanding"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.outstanding))}</span>
+    </div>
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Overdue"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.overdue))}</span>
+    </div>`;
+  const q = st.query.trim().toLowerCase();
+  const rows = (d.invoices || []).filter(x => {
+    if (st.filter === "unpaid" && !isOpenInvoice(x)) return false;
+    if (st.filter === "overdue" && x.status !== "overdue") return false;
+    if (st.filter === "paid" && x.status !== "paid") return false;
+    if (st.filter === "draft" && x.status !== "draft") return false;
+    return !q || x.customer_name.toLowerCase().includes(q) || x.invoice_number.toLowerCase().includes(q);
+  });
+  list.innerHTML = rows.length ? rows.map(x => {
+    const due = invoiceDueText(x, today);
+    const inner = `
+      <div class="bill-row-main">
+        <span class="bill-row-title">${escapeHtml(x.customer_name || "—")} ${invoiceStatusChip(x, today)}</span>
+        <span class="bill-row-sub">${escapeHtml(x.invoice_number)} · ${escapeHtml(formatInvoiceDay(x.date))}${due ? ` · <span class="${x.status === "overdue" ? "is-bad" : ""}">${escapeHtml(due)}</span>` : ""}</span>
+        ${x.app_customer_id ? "" : `<span class="bill-row-sub is-note">${escapeHtml(tx("Not a client in this app"))}</span>`}
+      </div>
+      <div class="bill-row-end">
+        <span class="bill-row-amount tabular-nums">${escapeHtml(inr(x.total))}</span>
+        ${isOpenInvoice(x) ? `<span class="bill-row-due tabular-nums">${escapeHtml(tx("Due"))} ${escapeHtml(inr(x.balance))}</span>` : ""}
+      </div>`;
+    return x.app_customer_id
+      ? `<button type="button" class="bill-row is-link" onclick="openBillingInvoice('${escapeJsSingle(x.app_customer_id)}', '${escapeHtml(x.invoice_id)}', openAllInvoices)">${inner}
+           <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`
+      : `<div class="bill-row">${inner}</div>`;
+  }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" ? tx("No invoices match.") : tx("No invoices in Zoho yet."))}</p>`;
+  if (d.more) list.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Showing the latest 200. Older ones are in Zoho."))}</p>`);
+}
+
+async function retryInvoice(id, customerId, btn) {
+  await invoiceAction("fitfolio_invoice_retry", id, customerId, btn);
+}
+async function cancelInvoice(id, customerId, btn) {
+  await invoiceAction("fitfolio_invoice_cancel", id, customerId, btn);
+}
+async function invoiceAction(fn, id, customerId, btn) {
+  const err = document.getElementById("invListError");
+  if (err) err.hidden = true;
+  if (!navigator.onLine) { if (err) { err.textContent = tx("Invoices need an internet connection."); err.hidden = false; } return; }
+  btn.disabled = true;
+  const { data, error } = await supabaseClient.rpc(fn, { p_id: id });
+  if (error || !data || !data.ok) {
+    btn.disabled = false;
+    if (err) { err.textContent = error ? tx("Something went wrong. Please try again.") : invoiceReasonText(data?.reason); err.hidden = false; }
+    return;
+  }
+  loadClientInvoices(customerId, 0);
+}
+
+// ---- New invoice form: the same fields as Zoho's New Invoice screen (supabase/24)
+// Invoice# is Zoho's (its numbering), TDS and the payment gateway are set in Zoho.
+const INVOICE_DEFAULT_NOTE = "Thanks for your business.";
+const INVOICE_TERMS = [
+  { value: "usual", label: "Client's usual terms (Zoho)" },
+  { value: "0", label: "Due on Receipt" },
+  { value: "15", label: "Net 15" },
+  { value: "30", label: "Net 30" },
+  { value: "45", label: "Net 45" },
+  { value: "60", label: "Net 60" },
+  { value: "custom", label: "Custom (pick a due date)" },
+];
+const isoDay = (d) => d.toLocaleDateString("en-CA");                 // yyyy-mm-dd, local day
+const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return isoDay(d); };
+// A calendar day (yyyy-mm-dd) shown as that same day. new Date("2026-12-06") is midnight UTC, which
+// is still 5 Dec in timezones west of UTC; read it as local midday instead.
+const formatInvoiceDay = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? formatDateOnly(`${iso}T12:00:00`) : formatDateOnly(iso));
+const blankInvoiceLine = () => ({ name: "", description: "", quantity: "1", rate: "", discount: "", discountType: "percent" });
+
+function newInvoiceDraft(customerId) {
+  return {
+    customerId, requestId: crypto.randomUUID(),
+    invoiceDate: isoDay(new Date()), terms: "usual", dueDate: "",
+    lines: [blankInvoiceLine()], notes: INVOICE_DEFAULT_NOTE, tc: "",
+  };
+}
+
+// The due date shown for the chosen terms ("" = Zoho decides from the client's terms)
+function invoiceDueDate(draft) {
+  if (draft.terms === "usual") return "";
+  if (draft.terms === "custom") return draft.dueDate;
+  return addDays(draft.invoiceDate, Number(draft.terms));
+}
+
+async function openNewInvoice(customerId) {
+  const cust = await db.customers.get(customerId);
+  if (!cust) return;
+  clearTimeout(invoicePollTimer);
+  // A fresh request id per new invoice: pressing Send twice (or a retry) never makes two
+  if (!invoiceDraft || invoiceDraft.customerId !== customerId) invoiceDraft = newInvoiceDraft(customerId);
+  const d = invoiceDraft;
+  const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+  const email = (cust.email || "").trim();
+  const today = isoDay(new Date());
+  openEditEntityModal({
+    badgeText: tx("New invoice"),
+    title: name,
+    subtitle: email ? `${tx("Will be emailed to")} ${email}` : "",
+    bodyHtml: email ? `
+      <form id="invForm" class="inv-form" novalidate onsubmit="reviewInvoice(event, '${cust.id}')">
+        <div class="inv-meta">
+          <div class="floating-field">
+            <span class="inv-label">${escapeHtml(tx("Invoice#"))}</span>
+            <div id="invNumber" class="inv-auto"><span class="inv-auto-tag">${escapeHtml(tx("Auto"))}</span>${escapeHtml(tx("Assigned by Zoho"))}</div>
+          </div>
+          <div class="floating-field">
+            <label for="invDate">${escapeHtml(tx("Invoice date"))}</label>
+            <input id="invDate" type="date" class="lux-input" required value="${escapeHtml(d.invoiceDate)}"
+                   min="${addDays(today, -365)}" max="${addDays(today, 30)}" />
+          </div>
+          <div class="floating-field">
+            <label for="invTerms">${escapeHtml(tx("Terms"))}</label>
+            <select id="invTerms" class="lux-input">
+              ${INVOICE_TERMS.map(o => `<option value="${o.value}"${o.value === d.terms ? " selected" : ""}>${escapeHtml(tx(o.label))}</option>`).join("")}
+            </select>
+          </div>
+          <div class="floating-field">
+            <label for="invDue">${escapeHtml(tx("Due date"))}</label>
+            <input id="invDue" type="date" class="lux-input" />
+            <div id="invDueAuto" class="inv-auto" hidden><span class="inv-auto-tag">${escapeHtml(tx("Auto"))}</span>${escapeHtml(tx("Set by Zoho"))}</div>
+          </div>
+        </div>
+
+        <h4 class="acct-section-heading">${escapeHtml(tx("Items"))}</h4>
+        <div class="inv-table">
+          <div class="inv-head" aria-hidden="true">
+            <span>${escapeHtml(tx("Item details"))}</span><span>${escapeHtml(tx("Qty"))}</span><span>${escapeHtml(tx("Rate"))}</span>
+            <span>${escapeHtml(tx("Discount"))}</span><span>${escapeHtml(tx("Amount"))}</span><span></span>
+          </div>
+          <div class="inv-lines" id="invLines"></div>
+        </div>
+        <button type="button" class="icon-btn inv-add-line" id="invAddLine" onclick="addInvoiceLine()">+ ${escapeHtml(tx("Add line"))}</button>
+
+        <div class="inv-summary tabular-nums" id="invSummary"></div>
+
+        <div class="floating-field" style="margin-top:14px;">
+          <label for="invNotes">${escapeHtml(tx("Customer notes"))}</label>
+          <textarea id="invNotes" class="lux-input" rows="2" maxlength="1000">${escapeHtml(d.notes)}</textarea>
+          <span class="acct-row-note-muted">${escapeHtml(tx("Shown on the invoice."))}</span>
+        </div>
+        <div class="floating-field" style="margin-top:12px;">
+          <label for="invTc">${escapeHtml(tx("Terms and conditions (optional)"))}</label>
+          <textarea id="invTc" class="lux-input" rows="2" maxlength="2000">${escapeHtml(d.tc)}</textarea>
+        </div>
+        <p class="acct-row-help" style="margin-top:10px;">${escapeHtml(tx("The invoice number, tax and payment link come from your Zoho settings."))}</p>
+        <div class="field-hint is-error" id="invError" role="alert" hidden></div>
+        <div class="modal-actions" style="margin-top:12px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnNoCancel"))}</button>
+          <button type="submit" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;">${escapeHtml(tx("Review"))}</button>
+        </div>
+      </form>` : `
+      <div class="acct-view">
+        <p class="acct-row-help">${escapeHtml(tx("Add the client's email address first. The invoice is emailed to it."))}</p>
+        <div class="modal-actions" style="margin-top:12px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+          <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
+                  onclick="startEditClientProfile('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
+        </div>
+      </div>`
+  });
+  setEditModalBack(() => openClientInvoices(customerId));
+  if (!email) return;
+
+  const dateEl = document.getElementById("invDate");
+  const termsEl = document.getElementById("invTerms");
+  const dueEl = document.getElementById("invDue");
+  dateEl.addEventListener("change", () => { d.invoiceDate = dateEl.value; syncInvoiceDue(); });
+  termsEl.addEventListener("change", () => {
+    d.terms = termsEl.value;
+    if (d.terms === "custom" && !d.dueDate) d.dueDate = d.invoiceDate;
+    syncInvoiceDue();
+  });
+  dueEl.addEventListener("change", () => { if (d.terms === "custom") d.dueDate = dueEl.value; });
+  document.getElementById("invNotes").addEventListener("input", (e) => { d.notes = e.target.value; });
+  document.getElementById("invTc").addEventListener("input", (e) => { d.tc = e.target.value; });
+  syncInvoiceDue();
+  renderInvoiceLines();
+  requestAnimationFrame(() => document.querySelector("#invLines input")?.focus());
+}
+
+// Due date box: hidden for the client's usual terms, worked out for Net terms, editable for Custom
+function syncInvoiceDue() {
+  const d = invoiceDraft;
+  const dueEl = document.getElementById("invDue");
+  const autoEl = document.getElementById("invDueAuto");
+  if (!d || !dueEl) return;
+  const usual = d.terms === "usual";
+  dueEl.hidden = usual;
+  autoEl.hidden = !usual;
+  dueEl.readOnly = d.terms !== "custom";
+  dueEl.classList.toggle("readonly-box", d.terms !== "custom");
+  dueEl.min = d.invoiceDate || "";
+  dueEl.value = invoiceDueDate(d);
+}
+
+function renderInvoiceLines() {
+  const box = document.getElementById("invLines");
+  if (!box || !invoiceDraft) return;
+  const many = invoiceDraft.lines.length > 1;
+  // One row per line, like Zoho's item table. On narrow screens each row becomes a small card
+  // and the per-field labels (hidden in the table, where the header row names the columns) show.
+  box.innerHTML = invoiceDraft.lines.map((l, i) => `
+    <div class="inv-line" data-i="${i}">
+      <div class="inv-c-item">
+        <label class="inv-line-no" for="invName${i}">${escapeHtml(tx("Item"))} ${i + 1}</label>
+        <input id="invName${i}" class="lux-input inv-name" data-k="name" maxlength="100" autocomplete="off"
+               placeholder="${escapeHtml(tx("Item name, e.g. Blouse stitching"))}" value="${escapeHtml(l.name)}" />
+        <input class="inv-desc" data-k="description" maxlength="500" autocomplete="off"
+               aria-label="${escapeHtml(`${tx("Description")} ${i + 1}`)}" placeholder="${escapeHtml(tx("+ Add a description"))}" value="${escapeHtml(l.description)}" />
+      </div>
+      <div class="inv-c inv-c-qty">
+        <label class="inv-cell-label" for="invQty${i}">${escapeHtml(tx("Qty"))}</label>
+        <input id="invQty${i}" class="lux-input tabular-nums" data-k="quantity" inputmode="decimal" autocomplete="off" value="${escapeHtml(l.quantity)}" />
+      </div>
+      <div class="inv-c inv-c-rate">
+        <label class="inv-cell-label" for="invRate${i}">${escapeHtml(tx("Rate"))}</label>
+        <input id="invRate${i}" class="lux-input tabular-nums" data-k="rate" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${escapeHtml(l.rate)}" />
+      </div>
+      <div class="inv-c inv-c-disc">
+        <label class="inv-cell-label" for="invDisc${i}">${escapeHtml(tx("Discount"))}</label>
+        <div class="inv-disc">
+          <input id="invDisc${i}" class="tabular-nums" data-k="discount" inputmode="decimal" autocomplete="off" placeholder="0" value="${escapeHtml(l.discount)}" />
+          <div class="inv-dtype">
+            <button type="button" class="inv-dtype-btn" aria-haspopup="listbox" aria-expanded="false"
+                    aria-label="${escapeHtml(tx("Discount type"))}: ${l.discountType === "amount" ? "₹" : "%"}">
+              <span>${l.discountType === "amount" ? "₹" : "%"}</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="inv-dtype-menu" role="listbox" aria-label="${escapeHtml(tx("Discount type"))}" hidden>
+              <button type="button" role="option" data-dt="percent" aria-selected="${l.discountType !== "amount"}">%</button>
+              <button type="button" role="option" data-dt="amount" aria-selected="${l.discountType === "amount"}">₹</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="inv-c inv-c-amount">
+        <span class="inv-cell-label">${escapeHtml(tx("Amount"))}</span>
+        <output class="inv-amount-box tabular-nums" id="invAmt${i}" aria-live="polite"></output>
+      </div>
+      <div class="inv-c-remove">
+        ${many ? `<button type="button" class="inv-remove" onclick="removeInvoiceLine(${i})"
+                  aria-label="${escapeHtml(`${tx("Remove line")} ${i + 1}`)}" title="${escapeHtml(tx("Remove line"))}">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  <span class="inv-remove-text">${escapeHtml(tx("Remove"))}</span></button>` : ""}
+      </div>
+    </div>`).join("");
+  box.querySelectorAll("input[data-k]").forEach(el => el.addEventListener("input", (e) => {
+    const i = Number(e.target.closest(".inv-line").dataset.i);
+    invoiceDraft.lines[i][e.target.dataset.k] = e.target.value;
+    updateInvoiceTotal();
+  }));
+  box.querySelectorAll(".inv-dtype").forEach(wrap => {
+    const btn = wrap.querySelector(".inv-dtype-btn");
+    const menu = wrap.querySelector(".inv-dtype-menu");
+    btn.addEventListener("click", () => setInvoiceDtypeMenu(menu.hidden ? wrap : null));
+    menu.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-dt]");
+      if (!opt) return;
+      const line = wrap.closest(".inv-line");
+      const dt = opt.dataset.dt;
+      invoiceDraft.lines[Number(line.dataset.i)].discountType = dt;
+      const sign = dt === "amount" ? "₹" : "%";
+      btn.querySelector("span").textContent = sign;
+      btn.setAttribute("aria-label", `${tx("Discount type")}: ${sign}`);
+      menu.querySelectorAll("[data-dt]").forEach(o => o.setAttribute("aria-selected", String(o === opt)));
+      setInvoiceDtypeMenu(null);
+      btn.focus();
+      updateInvoiceTotal();
+    });
+  });
+  const add = document.getElementById("invAddLine");
+  if (add) add.hidden = invoiceDraft.lines.length >= INVOICE_MAX_LINES;
+  updateInvoiceTotal();
+}
+
+let invoiceDtypeOpen = null;
+function setInvoiceDtypeMenu(wrap) {
+  if (invoiceDtypeOpen && invoiceDtypeOpen !== wrap) {
+    invoiceDtypeOpen.querySelector(".inv-dtype-menu").hidden = true;
+    invoiceDtypeOpen.querySelector(".inv-dtype-btn").setAttribute("aria-expanded", "false");
+  }
+  invoiceDtypeOpen = wrap;
+  if (!wrap) return;
+  wrap.querySelector(".inv-dtype-menu").hidden = false;
+  wrap.querySelector(".inv-dtype-btn").setAttribute("aria-expanded", "true");
+  wrap.querySelector('.inv-dtype-menu [aria-selected="true"]')?.focus();
+}
+document.addEventListener("pointerdown", (e) => {
+  if (invoiceDtypeOpen && !invoiceDtypeOpen.contains(e.target)) setInvoiceDtypeMenu(null);
+}, true);
+window.addEventListener("keydown", (e) => {             // window: runs before the pop-up's own Escape
+  if (e.key !== "Escape" || !invoiceDtypeOpen) return;
+  e.stopPropagation();                                   // close the menu, not the pop-up
+  const btn = invoiceDtypeOpen.querySelector(".inv-dtype-btn");
+  setInvoiceDtypeMenu(null);
+  btn.focus();
+}, true);
+
+function addInvoiceLine() {
+  if (!invoiceDraft || invoiceDraft.lines.length >= INVOICE_MAX_LINES) return;
+  invoiceDraft.lines.push(blankInvoiceLine());
+  renderInvoiceLines();
+  document.getElementById(`invName${invoiceDraft.lines.length - 1}`)?.focus();
+}
+
+function removeInvoiceLine(i) {
+  if (!invoiceDraft || invoiceDraft.lines.length <= 1) return;
+  invoiceDraft.lines.splice(i, 1);
+  renderInvoiceLines();
+}
+
+// A typed amount as a number with at most 2 decimals ("1,200.50" → 1200.5); null if it isn't one
+function parseInvoiceAmount(text) {
+  const v = String(text ?? "").replace(/[,\s₹%]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(v)) return null;
+  return Number(v);
+}
+const round2 = (n) => Math.round(n * 100) / 100;
+
+// One line's money the way the database works it out: gross, discount in ₹, amount
+function invoiceLineMoney(quantity, rate, discount, discountType) {
+  const gross = round2(quantity * rate);
+  const off = discountType === "amount" ? discount : round2(gross * discount / 100);
+  return { gross, off, amount: round2(gross - off) };
+}
+
+// The whole form checked the same way the database checks it
+function checkedInvoice() {
+  const d = invoiceDraft;
+  const lines = d.lines
+    .map(l => ({ ...l, name: l.name.trim(), description: l.description.trim() }))
+    .filter(l => l.name || l.description || String(l.rate).trim());     // a fully empty extra line is ignored
+  if (!lines.length) return { error: tx("Add at least one line.") };
+  const out = [];
+  let subtotal = 0, discount = 0;
+  for (const l of lines) {
+    const quantity = parseInvoiceAmount(l.quantity);
+    const rate = parseInvoiceAmount(l.rate);
+    const disc = String(l.discount).trim() === "" ? 0 : parseInvoiceAmount(l.discount);
+    if (!l.name) return { error: tx("Each line needs an item name.") };
+    if (quantity === null || quantity <= 0 || quantity > 10000) return { error: `${l.name}: ${tx("enter a quantity above 0.")}` };
+    if (rate === null || rate > 10000000) return { error: `${l.name}: ${tx("enter a rate, e.g. 1500.")}` };
+    if (disc === null) return { error: `${l.name}: ${tx("enter the discount as a number, e.g. 10.")}` };
+    const m = invoiceLineMoney(quantity, rate, disc, l.discountType);
+    if (l.discountType === "percent" && disc > 100) return { error: `${l.name}: ${tx("a discount can't be more than 100%.")}` };
+    if (l.discountType === "amount" && disc > m.gross) return { error: `${l.name}: ${tx("the discount is more than the line's price.")}` };
+    out.push({ name: l.name, description: l.description, quantity, rate, discount: disc, discount_type: l.discountType, amount: m.amount, off: m.off });
+    subtotal += m.gross; discount += m.off;
+  }
+  const total = round2(subtotal - discount);
+  if (total <= 0) return { error: tx("The invoice total must be more than ₹0.") };
+
+  const today = isoDay(new Date());
+  if (!d.invoiceDate || d.invoiceDate < addDays(today, -365) || d.invoiceDate > addDays(today, 30)) {
+    return { error: tx("Pick an invoice date within the last year (or up to 30 days ahead).") };
+  }
+  const due = invoiceDueDate(d);
+  if (d.terms === "custom" && (!due || due < d.invoiceDate)) return { error: tx("Pick a due date on or after the invoice date.") };
+  return { lines: out, subtotal: round2(subtotal), discount: round2(discount), total, due };
+}
+
+function updateInvoiceTotal() {
+  const box = document.getElementById("invSummary");
+  if (!box || !invoiceDraft) return;
+  let subtotal = 0, discount = 0;
+  invoiceDraft.lines.forEach((l, i) => {
+    const q = parseInvoiceAmount(l.quantity), r = parseInvoiceAmount(l.rate);
+    const disc = String(l.discount).trim() === "" ? 0 : parseInvoiceAmount(l.discount);
+    const el = document.getElementById(`invAmt${i}`);
+    if (q === null || r === null) { if (el) { el.textContent = "—"; el.classList.add("is-empty"); } return; }
+    const m = invoiceLineMoney(q, r, disc ?? 0, l.discountType);
+    if (el) { el.textContent = inr(m.amount); el.classList.remove("is-empty"); }
+    subtotal += m.gross; discount += m.off;
+  });
+  box.innerHTML = `
+    <div class="inv-sum-row"><span>${escapeHtml(tx("Sub total"))}</span><span>${escapeHtml(inr(subtotal))}</span></div>
+    ${discount > 0 ? `<div class="inv-sum-row"><span>${escapeHtml(tx("Discount"))}</span><span>− ${escapeHtml(inr(discount))}</span></div>` : ""}
+    <div class="inv-sum-row is-total"><span>${escapeHtml(tx("Total (₹)"))}</span><span>${escapeHtml(inr(round2(subtotal - discount)))}</span></div>`;
+}
+
+// Step 2: show exactly what will be emailed, and send only after a second, deliberate tap
+async function reviewInvoice(e, customerId) {
+  e.preventDefault();
+  const err = document.getElementById("invError");
+  const c = checkedInvoice();
+  if (c.error) { err.textContent = c.error; err.hidden = false; return; }
+  err.hidden = true;
+  const cust = await db.customers.get(customerId);
+  if (!cust) return;
+  const d = invoiceDraft;
+  const email = (cust.email || "").trim();
+  const termsLabel = tx((INVOICE_TERMS.find(o => o.value === d.terms) || INVOICE_TERMS[0]).label);
+  const row = (label, value) => `
+    <div class="acct-row"><div class="acct-row-main"><span class="acct-row-label">${escapeHtml(label)}</span></div>
+      <span class="acct-row-value tabular-nums">${escapeHtml(value)}</span></div>`;
+  openEditEntityModal({
+    badgeText: tx("New invoice"),
+    title: `${cust.firstName || ""} ${cust.lastName || ""}`.trim(),
+    subtitle: tx("Check the invoice before sending."),
+    bodyHtml: `
+      <div class="acct-view">
+        <div class="acct-rows">
+          ${row(tx("Invoice date"), formatInvoiceDay(d.invoiceDate))}
+          ${row(tx("Terms"), d.terms === "custom" ? tx("Custom") : termsLabel)}
+          ${row(tx("Due date"), c.due ? formatInvoiceDay(c.due) : tx("Set by Zoho"))}
+        </div>
+        <div class="acct-rows" style="margin-top:12px;">
+          ${c.lines.map(l => `
+            <div class="acct-row">
+              <div class="acct-row-main">
+                <span class="acct-row-value">${escapeHtml(l.name)}</span>
+                ${l.description ? `<span class="acct-row-note acct-row-note-muted">${escapeHtml(l.description)}</span>` : ""}
+                <span class="acct-row-note acct-row-note-muted tabular-nums">${escapeHtml(String(l.quantity))} × ${escapeHtml(inr(l.rate))}${l.discount > 0
+                  ? ` · ${escapeHtml(tx("discount"))} ${escapeHtml(l.discount_type === "percent" ? `${l.discount}%` : inr(l.discount))}` : ""}</span>
+              </div>
+              <span class="acct-row-value tabular-nums">${escapeHtml(inr(l.amount))}</span>
+            </div>`).join("")}
+          ${row(tx("Sub total"), inr(c.subtotal))}
+          ${c.discount > 0 ? row(tx("Discount"), `− ${inr(c.discount)}`) : ""}
+          ${row(tx("Total (₹)"), inr(c.total))}
+        </div>
+        ${d.notes.trim() ? `<p class="acct-row-help" style="margin-top:12px;"><b>${escapeHtml(tx("Customer notes"))}:</b> ${escapeHtml(d.notes.trim())}</p>` : ""}
+        ${d.tc.trim() ? `<p class="acct-row-help"><b>${escapeHtml(tx("Terms and conditions"))}:</b> ${escapeHtml(d.tc.trim())}</p>` : ""}
+        <p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("Create and email: Zoho emails this invoice to"))} <b>${escapeHtml(email)}</b>. ${escapeHtml(tx("Save as draft: it's created in Zoho but not emailed, so you can finish and send it from Zoho."))}</p>
+        <div class="field-hint is-error" id="invSendError" role="alert" hidden></div>
+        <div class="modal-actions" style="margin-top:12px;">
+          <button type="button" class="icon-btn" onclick="openNewInvoice('${cust.id}')">${escapeHtml(tx("Back to edit"))}</button>
+          <button type="button" class="icon-btn" id="invDraftBtn" onclick="sendInvoice('${cust.id}', true)"
+                  title="${escapeHtml(tx("Created in Zoho as a draft, not emailed. Send it from Zoho when ready."))}">${escapeHtml(tx("Save as draft"))}</button>
+          <button type="button" class="btn-couture" id="invSendBtn" style="padding:11px 22px; font-size:0.86rem;"
+                  onclick="sendInvoice('${cust.id}')">${escapeHtml(tx("Create and email"))}</button>
+        </div>
+      </div>`
+  });
+  setEditModalBack(() => openNewInvoice(customerId));
+}
+
+async function sendInvoice(customerId, asDraft = false) {
+  const sendBtn = document.getElementById("invSendBtn");
+  const draftBtn = document.getElementById("invDraftBtn");
+  const btn = asDraft ? draftBtn : sendBtn;
+  const err = document.getElementById("invSendError");
+  if (!btn || sendBtn.disabled || draftBtn.disabled || !invoiceDraft || invoiceDraft.customerId !== customerId) return;
+  const label = btn.textContent;
+  const d = invoiceDraft;
+  const c = checkedInvoice();
+  const fail = (text) => {
+    sendBtn.disabled = draftBtn.disabled = false; btn.textContent = label; err.textContent = text; err.hidden = false;
+  };
+  if (c.error) return fail(c.error);
+  if (!supabaseClient || !navigator.onLine) return fail(tx("Invoices need an internet connection."));
+  err.hidden = true;
+  sendBtn.disabled = draftBtn.disabled = true;
+  btn.textContent = asDraft ? tx("Saving…") : tx("Sending…");
+  const { data, error } = await supabaseClient.rpc("fitfolio_invoice_submit", {
+    p_request_id: d.requestId,
+    p_customer_id: customerId,
+    p_invoice: {
+      items: c.lines.map(l => ({ name: l.name, description: l.description, quantity: l.quantity, rate: l.rate,
+                                 discount: l.discount, discount_type: l.discount_type })),
+      invoice_date: d.invoiceDate,
+      payment_terms: d.terms === "usual" || d.terms === "custom" ? null : Number(d.terms),
+      due_date: d.terms === "custom" ? c.due : null,
+      notes: d.notes.trim(),
+      terms: d.tc.trim(),
+      send: !asDraft,
+    },
+  });
+  // A dropped connection may still have saved it: pressing again sends the same request id,
+  // which the database recognises, so it can never make a second invoice.
+  if (error) {
+    return fail(/fitfolio_invoice_submit/.test(error.message || "")
+      ? tx("Invoices need a database update (24-invoice-fields.sql).")
+      : tx("Couldn't reach the server. Please try again."));
+  }
+  if (!data) return fail(tx("Couldn't reach the server. Please try again."));
+  if (!data.ok) return fail(invoiceReasonText(data.reason));
+  invoiceDraft = null;
+  openClientInvoices(customerId);
+}
+
 // ---------------- Notifications (My profile): daily email + phone notifications ----------------
 // Staff ask to receive them; the owner approves in Staff access (owner's own: straight on).
 // Phone notifications also need "Turn on for this device" on each phone (supabase/15-notifications.sql).
@@ -6729,6 +7829,7 @@ async function renderClientDetail(customerId, { force = false } = {}) {
       <div class="detail-actions-row">
         <button type="button" class="icon-btn" onclick="startEditClientProfile('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
         <button type="button" class="icon-btn" onclick="downloadClientProfilePdf('${cust.id}', this)">${escapeHtml(t("btnDownloadProfile"))}</button>
+        <button type="button" class="icon-btn" onclick="openClientInvoices('${cust.id}')">${escapeHtml(tx("Billing"))}</button>
       </div>
     </div>
 
