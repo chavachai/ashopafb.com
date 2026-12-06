@@ -424,6 +424,7 @@ button[disabled] { opacity: 0.7; cursor: progress !important; }
 .intake-corr-form textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
 .intake-corr-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .intake-corr-actions[hidden] { display: none; }
+.intake-corr-actions .btn-couture[hidden] { display: none; }
 .intake-corr-done { padding: 12px 14px; border-radius: 12px; background: #eef7f1; color: #1f4d33; font-weight: 600; font-size: 0.92rem; }
 .intake-fineprint { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 16px 0 4px; }
 
@@ -2205,7 +2206,7 @@ button.sub-card .sub-card-summary { pointer-events: none; }
 .rel-chip.is-on { background: var(--burgundy, #7c233d); color: #fff; border-color: var(--burgundy, #7c233d); }
 /* Client notes always comes last in the client details (after Address) */
 .client-fields-grid .client-notes-field { order: 20; }
-.client-fields-grid .ff-address, .client-fields-grid .ff-updated { order: 10; }
+.client-fields-grid .ff-address, .client-fields-grid .ff-updated, .client-fields-grid .ff-citystate { order: 10; }
 /* Family link: both columns start at the top (the relation chips made the right one taller) */
 .family-link-grid { align-items: start; }
 .client-fields-grid .client-notes-field { margin-top: 0 !important; }
@@ -2389,7 +2390,11 @@ input[type="checkbox"]:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45
 /* Garment cards hidden by the gender filter */
 .garment-option[hidden] { display: none !important; }
 /* Wide screens (form rows, not the tablet grid): space above Client notes */
-@media (min-width: 1101px) { .client-notes-field { margin-top: 16px !important; } }
+/* Same 24px as between the other rows (the row above Client notes has no bottom margin) */
+@media (min-width: 1101px) {
+  .client-notes-field { margin-top: 16px !important; }                        /* edit pop-up: as before */
+  .client-fields-grid .client-notes-field { margin-top: 24px !important; }    /* Add client form; must outrank the margin-top: 0 rule above */
+}
 
 /* Card style switch (List / Diagram) */
 .placard-options-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; margin-top: 14px; }
@@ -2491,6 +2496,12 @@ button.gtile-notes:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); ou
 
 /* Pop-ups: scrolling stays inside them (the page's own overflow is never changed) */
 .modal-backdrop, .modal-card { overscroll-behavior: contain; }
+/* While a pop-up is open or closing, the page never glides: any correction of its position is
+   instant (html has smooth scrolling, which turned a tiny correction into a visible movement). */
+html.popup-scroll-hold { scroll-behavior: auto !important; }
+/* A sheet about to open from another page: the dimmed backdrop shows at once (no fade), the card
+   stays hidden until the pop-up opens, so the page switching underneath is never seen bare. */
+.modal-backdrop.is-veiled { opacity: 1; visibility: visible; transition: none; }
 /* One pop-up replacing another: a short, soft cross-fade instead of an instant swap */
 .modal-card.is-swapping .modal-header-bar,
 .modal-card.is-swapping #editEntityModalBody { animation: popupSwap 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -2663,6 +2674,11 @@ button.gtile-notes:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); ou
 .acct-section-heading { margin: 22px 0 10px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, #69575c); }
 .acct-row-note-muted { color: var(--muted, #69575c); font-size: 0.78rem; }
 #acctNotify .acct-row-btns { flex-wrap: wrap; justify-content: flex-end; }
+.zoho-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+.zoho-dot.is-ok { background: #2e8b57; }
+.zoho-dot.is-warn { background: #d4912a; }
+.zoho-dot.is-bad { background: #c0392b; }
+.zoho-howto { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 0.88rem; line-height: 1.45; color: var(--ink, #272729); }
 #acctNotifyError { margin-top: 8px; }
 
 /* Staff access: who gets updates */

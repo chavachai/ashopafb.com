@@ -147,7 +147,7 @@
       if (typeof archiveRedrawPending !== "undefined") archiveRedrawPending = true;
       return;
     }
-    if (typeof renderClientDetail === "function") renderClientDetail(cid);
+    if (typeof renderClientDetail === "function") renderClientDetail(cid, { force: true });   // refetch the request cards
   }
 
   // ---- Clear: hide from the bell on this device (the requests stay in each client's profile) ----

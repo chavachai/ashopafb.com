@@ -360,6 +360,21 @@
     return scope.querySelector('[data-suggest="address"]');
   }
 
+  // City and State boxes next to a PIN / address field (data-city, data-state)
+  function cityStateFor(el) {
+    const scope = el.closest("form, .modal, .client-details-plum-panel") || document;
+    return { city: scope.querySelector("[data-city]"), state: scope.querySelector("[data-state]") };
+  }
+  // Fill a box from the PIN, but never over something the person typed themselves
+  function autoFill(input, value) {
+    if (!input || !value) return;
+    const cur = input.value.trim();
+    if (cur && cur !== input.dataset.autoValue) return;
+    input.value = value;
+    input.dataset.autoValue = value;
+    input.classList.remove("field-error");
+  }
+
   function enhancePin(input) {
     if (input.dataset.pinReady) return;
     input.dataset.pinReady = "1";
@@ -397,6 +412,9 @@
       const a = areas[0];
       hint.textContent = `✓ ${a.district}, ${a.state}`;
       hint.classList.add("is-ok");
+      const cs = cityStateFor(input);
+      autoFill(cs.city, a.district);
+      autoFill(cs.state, a.state);
       const addr = findAddressInputFor(input);
       if (addr && document.activeElement === addr) addr.dispatchEvent(new Event("input"));
     };
@@ -415,6 +433,28 @@
     "Kapoor", "Malhotra", "Khanna", "Arora", "Bhatia", "Chopra", "Thomas", "George", "Joseph", "Fernandes", "D'Souza",
     "Chava", "Kondapalli", "Gadde", "Nallamothu", "Vemula", "Konda", "Mandava", "Bandi", "Pasupuleti", "Tummala",
     "Kommineni", "Yarlagadda", "Ravuri", "Jasti", "Bollineni", "Ponnam", "Tadepalli", "Akula", "Bommu", "Dasari"
+  ];
+  // States and union territories (names as India Post writes them)
+  const INDIAN_STATES = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana",
+    "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+    "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
+    "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"
+  ];
+  // Common cities for suggestions when no PIN code is given (saved clients' cities come first)
+  const COMMON_CITIES = [
+    ["Hyderabad", "Telangana"], ["Secunderabad", "Telangana"], ["Warangal", "Telangana"], ["Karimnagar", "Telangana"],
+    ["Nizamabad", "Telangana"], ["Khammam", "Telangana"], ["Vijayawada", "Andhra Pradesh"], ["Visakhapatnam", "Andhra Pradesh"],
+    ["Guntur", "Andhra Pradesh"], ["Nellore", "Andhra Pradesh"], ["Tirupati", "Andhra Pradesh"], ["Kakinada", "Andhra Pradesh"],
+    ["Rajahmundry", "Andhra Pradesh"], ["Kurnool", "Andhra Pradesh"], ["Amaravati", "Andhra Pradesh"], ["Bengaluru", "Karnataka"],
+    ["Mysuru", "Karnataka"], ["Chennai", "Tamil Nadu"], ["Coimbatore", "Tamil Nadu"], ["Madurai", "Tamil Nadu"],
+    ["Mumbai", "Maharashtra"], ["Pune", "Maharashtra"], ["Nagpur", "Maharashtra"], ["New Delhi", "Delhi"], ["Delhi", "Delhi"],
+    ["Kolkata", "West Bengal"], ["Ahmedabad", "Gujarat"], ["Surat", "Gujarat"], ["Jaipur", "Rajasthan"], ["Lucknow", "Uttar Pradesh"],
+    ["Noida", "Uttar Pradesh"], ["Gurugram", "Haryana"], ["Chandigarh", "Chandigarh"], ["Bhopal", "Madhya Pradesh"],
+    ["Indore", "Madhya Pradesh"], ["Patna", "Bihar"], ["Bhubaneswar", "Odisha"], ["Kochi", "Kerala"],
+    ["Thiruvananthapuram", "Kerala"], ["Panaji", "Goa"], ["Guwahati", "Assam"], ["Raipur", "Chhattisgarh"], ["Ranchi", "Jharkhand"],
+    ["Dehradun", "Uttarakhand"]
   ];
   const EMAIL_DOMAINS = ["gmail.com", "yahoo.com", "yahoo.co.in", "outlook.com", "hotmail.com", "icloud.com", "rediffmail.com", "live.com"];
 
@@ -446,6 +486,58 @@
   }
 
   const providers = {
+    // State: states used by saved clients first, then the full list (shown on focus too)
+    async state(q) {
+      const clients = await getClients();
+      const counts = new Map();
+      clients.forEach(c => { const s = String(c.state || "").trim(); if (s) counts.set(s.toLowerCase(), (counts.get(s.toLowerCase()) || 0) + 1); });
+      const matches = (name) => !q || name.toLowerCase().includes(q);
+      return INDIAN_STATES
+        .filter(name => matches(name) && name.toLowerCase() !== q)
+        .sort((a, b) => (counts.get(b.toLowerCase()) || 0) - (counts.get(a.toLowerCase()) || 0)
+          || (a.toLowerCase().startsWith(q) ? 0 : 1) - (b.toLowerCase().startsWith(q) ? 0 : 1)
+          || a.localeCompare(b))
+        .slice(0, 8)
+        .map(name => ({
+          label: name,
+          hint: counts.get(name.toLowerCase()) ? tr("suggestSavedClients", { n: counts.get(name.toLowerCase()) }, "{n} saved") : "",
+          value: name
+        }));
+    },
+    // City: saved clients' cities, places seen from PIN codes, then common cities; limited to the
+    // chosen state when there is one. Picking a city fills an empty State box.
+    async city(q, input) {
+      const { state: stateInput } = cityStateFor(input);
+      const wantState = (stateInput?.value || "").trim().toLowerCase();
+      const seen = new Map();   // city (lower) → { name, state, n }
+      const add = (name, state, n = 0) => {
+        name = String(name || "").trim(); state = String(state || "").trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        const cur = seen.get(key);
+        if (cur) { cur.n += n; if (!cur.state && state) cur.state = state; }
+        else seen.set(key, { name, state, n });
+      };
+      (await getClients()).forEach(c => add(c.city, c.state, 1));
+      Object.values(pinCache).forEach(areas => (areas || []).forEach(a => add(a.district, a.state)));
+      COMMON_CITIES.forEach(([name, state]) => add(name, state));
+      return [...seen.values()]
+        .filter(c => (!q || c.name.toLowerCase().includes(q)) && c.name.toLowerCase() !== q)
+        .filter(c => !wantState || !c.state || c.state.toLowerCase() === wantState)
+        .sort((a, b) => b.n - a.n
+          || (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1)
+          || a.name.localeCompare(b.name))
+        .slice(0, 8)
+        .map(c => ({
+          label: c.name,
+          hint: [c.state, c.n ? tr("suggestSavedClients", { n: c.n }, "{n} saved") : ""].filter(Boolean).join(" · "),
+          apply: () => {
+            input.value = c.name;
+            input.dataset.autoValue = "";          // typed/picked by the person: a PIN won't replace it
+            if (stateInput && !stateInput.value.trim() && c.state) stateInput.value = c.state;
+          }
+        }));
+    },
     async firstName(q) {
       if (!q) return [];
       const clients = await getClients();
@@ -488,15 +580,21 @@
         if (!already) {
           const matching = lastPart ? areas.filter(a => a.name.toLowerCase().includes(lastPart)) : areas;
           const list = matching.length || !lastPart ? (matching.length ? matching : areas) : [];
+          const cs = cityStateFor(input);
+          const hasCityState = Boolean(cs.city && cs.state);
           list.slice(0, 8).forEach(a => {
-            // "Hyderabad, Hyderabad, Telangana" → "Hyderabad, Telangana"
-            const parts = [a.name, a.district, a.state].filter(Boolean);
+            // With City / State boxes: just the area goes in the street line, city and state in their boxes.
+            // Without them: "Hyderabad, Hyderabad, Telangana" → "Hyderabad, Telangana"
+            const parts = hasCityState ? [a.name] : [a.name, a.district, a.state].filter(Boolean);
             const suffix = parts.filter((p, i) => parts.findIndex(x => x.toLowerCase() === p.toLowerCase()) === i).join(", ");
             items.push({
               label: a.name,
               hint: `${a.district}, ${a.state} · ${pin}`,
               group: tr("suggestFromPin", { pin }, "Areas in PIN {pin}"),
-              apply: () => applyAddressSuffix(input, suffix)
+              apply: () => {
+                applyAddressSuffix(input, suffix);
+                if (hasCityState) { autoFill(cs.city, a.district); autoFill(cs.state, a.state); }
+              }
             });
           });
         }
@@ -518,6 +616,9 @@
               apply: () => {
                 input.value = c.address;
                 delete input.dataset.autoSuffix;
+                const cs = cityStateFor(input);
+                if (cs.city && !cs.city.value.trim() && c.city) cs.city.value = c.city;
+                if (cs.state && !cs.state.value.trim() && c.state) cs.state.value = c.state;
                 if (pinInput && !pinInput.value && c.zipCode) {
                   pinInput.value = String(c.zipCode).replace(/\D+/g, "");
                   if (pinInput._pinCheck) pinInput._pinCheck();

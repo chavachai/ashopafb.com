@@ -144,6 +144,8 @@ const I18N = {
     phoneInvalidLength: "{country} numbers have {n} digits after {code}. This one has {got}.",
     phoneInvalidStart: "{country} mobile numbers start with {starts}.",
     phoneInvalidOther: "International numbers have {n} digits including the country code.",
+    emailInvalidTitle: "Check the email address",
+    emailInvalidBody: "Enter a valid email address (for example, client@example.com), or leave it empty.",
     phoneOtherHint: "Full number with country code",
     pinLooking: "Looking up PIN…",
     pinNotFound: "PIN not found — please check it",
@@ -167,10 +169,14 @@ const I18N = {
     phPreferredName: "e.g., Jyoti (Nirmala's daughter)",
     lblEmail: "Email",
     phEmail: "client@example.com",
-    lblAddress: "Address",
+    lblAddress: "Street address",
     phAddress: "House no., street — pick area from list",
     lblZipCode: "PIN code",
     phZipCode: "500001",
+    lblCity: "City",
+    phCity: "From the PIN code, or type to pick",
+    lblState: "State",
+    phState: "From the PIN code, or type to pick",
     lblLastEdited: "Last updated",
     recordedOnSave: "Added when saved",
     familyLinkTitle: "Family link (optional)",
@@ -561,6 +567,8 @@ const I18N = {
     phoneInvalidLength: "{country} నంబర్లలో {code} తర్వాత {n} అంకెలు ఉంటాయి. ఇందులో {got} ఉన్నాయి.",
     phoneInvalidStart: "{country} మొబైల్ నంబర్లు {starts}తో మొదలవుతాయి.",
     phoneInvalidOther: "అంతర్జాతీయ నంబర్లలో దేశ కోడ్‌తో కలిపి {n} అంకెలు ఉంటాయి.",
+    emailInvalidTitle: "ఈమెయిల్ చిరునామా తనిఖీ చేయండి",
+    emailInvalidBody: "సరైన ఈమెయిల్ చిరునామా నమోదు చేయండి (ఉదా: client@example.com), లేదా ఖాళీగా వదిలేయండి.",
     phoneOtherHint: "దేశ కోడ్‌తో పూర్తి నంబర్",
     pinLooking: "PIN వెతుకుతోంది…",
     pinNotFound: "PIN కనబడలేదు — దయచేసి తనిఖీ చేయండి",
@@ -584,10 +592,14 @@ const I18N = {
     phPreferredName: "ఉదా: జ్యోతి (నిర్మల కూతురు)",
     lblEmail: "ఈమెయిల్",
     phEmail: "client@example.com",
-    lblAddress: "చిరునామా",
+    lblAddress: "వీధి చిరునామా",
     phAddress: "ఇంటి నం., వీధి — జాబితా నుండి ప్రాంతం ఎంచుకోండి",
     lblZipCode: "పిన్ కోడ్",
     phZipCode: "500001",
+    lblCity: "నగరం",
+    phCity: "పిన్ కోడ్ నుండి, లేదా టైప్ చేసి ఎంచుకోండి",
+    lblState: "రాష్ట్రం",
+    phState: "పిన్ కోడ్ నుండి, లేదా టైప్ చేసి ఎంచుకోండి",
     lblLastEdited: "చివరిగా అప్‌డేట్ చేసినది",
     recordedOnSave: "సేవ్ చేసినప్పుడు నమోదు అవుతుంది",
     familyLinkTitle: "కుటుంబ లింక్ (ఐచ్ఛికం)",
@@ -1899,6 +1911,118 @@ function openAccountSettingsFromMenu() {
   refreshAccountPhoto();
   ["name", "phone", "email", "password"].forEach(f => renderAccountRow(f));
   loadNotifySettings();
+}
+
+// ---------------- Zoho sync (profile menu) ----------------
+// Status of the customers → Zoho Invoice sync (supabase/17–19) with a "Sync now" button and a
+// plain explanation of how it works. Any approved staff member can open it.
+function openZohoSync() {
+  if (!activeUser) return;
+  const li = (text) => `<li>${escapeHtml(tx(text))}</li>`;
+  openEditEntityModal({
+    badgeText: tx("Zoho sync"),
+    title: tx("Zoho Invoice sync"),
+    subtitle: tx("Clients from this app are copied to Zoho Invoice automatically."),
+    bodyHtml: `
+      <div class="acct-view">
+        <div class="acct-rows" id="acctZoho">
+          <div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(tx("Loading…"))}</span></div></div>
+        </div>
+        <div class="field-hint is-error" id="zohoSyncError" hidden></div>
+        <h4 class="acct-section-heading">${escapeHtml(tx("How it works"))}</h4>
+        <ul class="zoho-howto">
+          ${li("Clients you add or edit here are sent to Zoho within seconds.")}
+          ${li("Name, phone, email, address, PIN code and notes always come from this app.")}
+          ${li("Extra emails or phone numbers belong in Zoho as contact persons. The app never changes them.")}
+          ${li("An empty field here never clears anything in Zoho.")}
+          ${li("Deleting a client here marks them inactive in Zoho. Their invoices are kept.")}
+          ${li("Changes made in Zoho don't come back to this app, so edit main details here.")}
+        </ul>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+        </div>
+      </div>`
+  });
+  loadZohoStatus();
+}
+
+async function loadZohoStatus() {
+  const box = document.getElementById("acctZoho");
+  if (!box) return;
+  const message = (text) => {
+    box.innerHTML = `<div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(text)}</span></div></div>`;
+  };
+  if (!supabaseClient || !navigator.onLine) return message(tx("Zoho sync status needs an internet connection."));
+  const { data, error } = await supabaseClient.rpc("fitfolio_zoho_status");
+  if (error || !data) return message(tx("Zoho sync status isn't available yet (database update 19-zoho-status.sql)."));
+  if (!data.ok) return message(tx("Only approved staff can see the Zoho sync status."));
+  if (!data.configured) return message(tx("Zoho sync isn't connected yet."));
+
+  const lastRun = data.last_run_at ? new Date(data.last_run_at) : null;
+  const stale = !lastRun || Date.now() - lastRun.getTime() > 30 * 60 * 1000;   // runs every 10 minutes
+  const failing = Array.isArray(data.failing) ? data.failing : [];
+  let tone, headline, advice = "";
+  if (data.last_problem && /^Zoho sign-in failed/i.test(data.last_problem)) {
+    tone = "bad"; headline = tx("Not working: Zoho refused the connection");
+    advice = tx("The owner needs to reconnect Zoho. Nothing is lost: all changes are sent once it's fixed.");
+  } else if (data.last_problem) {
+    tone = "bad"; headline = tx("Not working: the sync stopped with an error");
+    advice = tx("Press Sync now. If it stays red, tell the owner. Nothing is lost: all changes are sent once it's fixed.");
+  } else if (stale) {
+    tone = "bad"; headline = tx("Not working: the sync hasn't run recently");
+    advice = tx("Press Sync now. If it stays red, tell the owner.");
+  } else if (failing.length) {
+    tone = "warn"; headline = tx("Working, but some clients couldn't be sent");
+    advice = tx("Open each client below, fix what Zoho says (often the email address) and save. It's sent again automatically.");
+  } else if (data.pending > 0 || data.running) {
+    tone = "warn"; headline = tx("Sending changes to Zoho…");
+    advice = tx("This usually takes a few seconds.");
+  } else {
+    tone = "ok"; headline = tx("Working: all clients are in Zoho");
+  }
+
+  const row = (label, value, note = "") => `
+    <div class="acct-row">
+      <div class="acct-row-main">
+        <span class="acct-row-label">${escapeHtml(label)}</span>
+        <span class="acct-row-value">${value}</span>
+        ${note ? `<span class="acct-row-note acct-row-note-muted">${escapeHtml(note)}</span>` : ""}
+      </div>
+    </div>`;
+
+  box.innerHTML = `
+    <div class="acct-row">
+      <div class="acct-row-main">
+        <span class="acct-row-label">${escapeHtml(tx("Status"))}</span>
+        <span class="acct-row-value"><span class="zoho-dot is-${tone}" aria-hidden="true"></span>${escapeHtml(headline)}</span>
+        ${advice ? `<span class="acct-row-note acct-row-note-muted">${escapeHtml(advice)}</span>` : ""}
+        ${data.last_problem ? `<span class="acct-row-note">${escapeHtml(tx("Details:"))} ${escapeHtml(data.last_problem)}</span>` : ""}
+      </div>
+      <div class="acct-row-btns">
+        <button type="button" class="icon-btn acct-row-btn" id="zohoSyncNowBtn">${escapeHtml(tx("Sync now"))}</button>
+      </div>
+    </div>
+    ${row(tx("Clients in Zoho"), `${escapeHtml(String(data.synced))} / ${escapeHtml(String(data.active_customers))}`,
+          data.pending > 0 ? `${data.pending} ${tx("waiting to be sent")}` : "")}
+    ${row(tx("Last checked"), escapeHtml(lastRun ? formatDateTime(data.last_run_at) : tx("Never")),
+          tx("Checks every 10 minutes and right after every change."))}
+    ${failing.map(f => row(tx("Couldn't send"), escapeHtml(f.name), f.error || "")).join("")}`;
+
+  document.getElementById("zohoSyncNowBtn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const err = document.getElementById("zohoSyncError");
+    if (err) err.hidden = true;
+    btn.disabled = true;
+    btn.textContent = tx("Syncing…");
+    const { data: res, error: syncErr } = await supabaseClient.rpc("fitfolio_zoho_sync_now");
+    if (syncErr || !res || !res.ok) {
+      btn.disabled = false;
+      btn.textContent = tx("Sync now");
+      if (err) { err.textContent = tx("Couldn't start the sync. Please try again."); err.hidden = false; }
+      return;
+    }
+    setTimeout(() => { if (document.getElementById("acctZoho")) loadZohoStatus(); }, 8000);
+  });
 }
 
 // ---------------- Notifications (My profile): daily email + phone notifications ----------------
@@ -3379,6 +3503,10 @@ function toggleCopyFamilyContact() {
   if (ln && !ln.value.trim()) ln.value = presetLinkParentCustomer.lastName || "";
   if (pn && !pn.value.trim()) setPhoneFieldValue(pn, presetLinkParentCustomer.phone || "");
   if (addr && !addr.value.trim()) addr.value = presetLinkParentCustomer.address || "";
+  const city = document.getElementById("city");
+  const state = document.getElementById("state");
+  if (city && !city.value.trim()) city.value = presetLinkParentCustomer.city || "";
+  if (state && !state.value.trim()) state.value = presetLinkParentCustomer.state || "";
   if (zip && !zip.value.trim()) {
     zip.value = String(presetLinkParentCustomer.zipCode || "").replace(/\D+/g, "");
   }
@@ -4004,6 +4132,8 @@ function collectFittingDraft() {
     email: val("email"),
     zipCode: val("zipCode"),
     address: val("address"),
+    city: val("city"),
+    state: val("state"),
     clientNotes: val("clientNotes"),
     linkCustomerId: val("linkExistingCustomerSelect"),
     linkRelation: val("linkRelationType"),
@@ -4016,7 +4146,7 @@ function collectFittingDraft() {
 
   // Only keep a draft when the user actually entered something new.
   const typedSomething = fittingViewContext.mode === "new"
-    ? ["firstName", "lastName", "phone", "preferredName", "gender", "age", "email", "zipCode", "address", "linkRelation"].some(k => fields[k])
+    ? ["firstName", "lastName", "phone", "preferredName", "gender", "age", "email", "zipCode", "address", "city", "state", "linkRelation"].some(k => fields[k])
     : false;
   const hasPopupValues = popup && (popup.notes || (popup.type === "standard"
     ? Object.keys(popup.values).length > 0
@@ -4138,6 +4268,8 @@ async function restoreFittingDraft(d) {
     setVal("email", f.email);
     setVal("zipCode", f.zipCode);
     setVal("address", f.address);
+    setVal("city", f.city);
+    setVal("state", f.state);
     setVal("clientNotes", f.clientNotes);
     setVal("linkRelationType", f.linkRelation);
     const linkSel = document.getElementById("linkExistingCustomerSelect");
@@ -4228,6 +4360,7 @@ async function openNewEntry(options = {}) {
   document.getElementById("fittingForm").reset();
   setPhoneFieldValue(document.getElementById("phone"), "");
   delete document.getElementById("address").dataset.autoSuffix;
+  ["city", "state"].forEach(id => { const el = document.getElementById(id); if (el) delete el.dataset.autoValue; });
   if (typeof invalidateClientSuggestCache === "function") invalidateClientSuggestCache();
   document.getElementById("selectedGarment").value = "";
   document.getElementById("dynamicSheetWrap").innerHTML = "";
@@ -4274,6 +4407,8 @@ async function openNewEntry(options = {}) {
     document.getElementById("preferredName").value = prefillCustomer.preferredName || "";
     document.getElementById("email").value = prefillCustomer.email || "";
     document.getElementById("address").value = prefillCustomer.address || "";
+    document.getElementById("city").value = prefillCustomer.city || "";
+    document.getElementById("state").value = prefillCustomer.state || "";
     document.getElementById("clientNotes").value = prefillCustomer.notes || "";
     document.getElementById("zipCode").value = String(prefillCustomer.zipCode || "").replace(/\D+/g, "");
     document.getElementById("formLastEditedDisplay").textContent = formatDateTime(prefillCustomer.updatedAt);
@@ -4330,6 +4465,14 @@ async function openNewEntry(options = {}) {
 
   fittingViewContext.forced = Boolean(forcedGarment);
 
+  // Opening a garment's sheet straight away (from a client's profile): put the pop-up's dimmed
+  // backdrop up first, so the Add measurements page isn't seen bare for a moment before the sheet
+  // fades in over it. The page changes underneath; the sheet then appears as usual.
+  const opensSheet = Boolean(existingMeasurement || forcedGarment);
+  const sheetBackdrop = document.getElementById("editEntityModalBackdrop");
+  if (opensSheet && sheetBackdrop && !sheetBackdrop.classList.contains("open")) sheetBackdrop.classList.add("is-veiled");
+
+  try {
   await switchView("newView");
   renderFittingHeader();
 
@@ -4349,6 +4492,10 @@ async function openNewEntry(options = {}) {
     }
   } else if (forcedGarment) {
     await selectGarment(forcedGarment, {}, false);
+  }
+  } finally {
+    // The sheet is open (its backdrop takes over), or something stopped it: drop the veil either way
+    if (sheetBackdrop) requestAnimationFrame(() => sheetBackdrop.classList.remove("is-veiled"));
   }
   fittingDraftSuppressed = false;
 }
@@ -5130,6 +5277,8 @@ async function handleSaveFitting(e) {
   const preferredName = prefInput.value.trim();
   const email = emailInput.value.trim();
   const address = addrInput.value.trim();
+  const city = (document.getElementById("city")?.value || "").trim();
+  const state = (document.getElementById("state")?.value || "").trim();
   const zipCode = zipInput.value.replace(/\D+/g, "").trim();
   zipInput.value = zipCode;
   const genderVal = document.getElementById("clientGender")?.value || "";
@@ -5194,6 +5343,20 @@ async function handleSaveFitting(e) {
     return;
   }
 
+  // Optional, but if given it must be a real address (Zoho Invoice rejects malformed ones)
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    emailInput.classList.add("field-error");
+    if (document.getElementById("newView")?.classList.contains("is-adding-to-client")) {
+      expandFittingClientDetails();
+    }
+    await showDialog({
+      title: t("emailInvalidTitle"),
+      bodyHtml: `<p>${escapeHtml(t("emailInvalidBody"))}</p>`,
+      badgeType: "err"
+    });
+    return;
+  }
+
   if (!editingCustomerId) {
     const dup = await findPotentialDuplicateCustomer(firstName, lastName, phone, email, null,
       { skipContactMatches: Boolean(linkedParentId) });
@@ -5246,6 +5409,8 @@ async function handleSaveFitting(e) {
       phone,
       email,
       address,
+      city,
+      state,
       zipCode,
       gender,
       birthYear: ageParsed.birthYear,
@@ -5362,6 +5527,20 @@ async function setArchiveSort(value) {
   archiveSort = ["recent", "nameAZ", "nameZA", "newest", "oldest"].includes(value) ? value : "recent";
   try { localStorage.setItem(ARCHIVE_SORT_KEY, archiveSort); } catch { /* storage blocked */ }
   await renderArchiveDirectory();
+  revealActiveClientInList();
+}
+// After a re-sort or filter the selected client may have moved out of sight in the list: scroll
+// the list (only the list's own scroll box, never the page) just enough to show it again.
+function revealActiveClientInList() {
+  const list = document.getElementById("clientDirectory");
+  const item = list?.querySelector(".dir-item.active");
+  if (!list || !item) return;
+  if (getComputedStyle(list).overflowY === "visible" || list.scrollHeight <= list.clientHeight + 1) return; // phones: the list is the page
+  const margin = 8;
+  const pos = item.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;   // inside the list
+  if (pos < list.scrollTop + margin) list.scrollTo({ top: Math.max(0, pos - margin), behavior: "smooth" });
+  else if (pos + item.offsetHeight > list.scrollTop + list.clientHeight - margin)
+    list.scrollTo({ top: pos + item.offsetHeight - list.clientHeight + margin, behavior: "smooth" });
 }
 function sortClients(list) {
   const name = (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim();
@@ -5405,6 +5584,7 @@ async function setArchiveFilter(filter) {
   archiveFilter = filter;
   syncArchiveFilterChips();
   await renderArchiveDirectory();
+  revealActiveClientInList();
 }
 
 function handleSearchInput() {
@@ -5419,7 +5599,7 @@ async function clearArchiveSearch() {
   await renderArchiveDirectory();
 }
 
-async function renderArchiveDirectory() {
+async function renderArchiveDirectory({ forceDetail = false } = {}) {
   const query = (document.getElementById("liveSearchInput")?.value || "").trim().toLowerCase();
   const allActive = await getActiveCustomers();
   let measuredIds = null;
@@ -5440,7 +5620,7 @@ async function renderArchiveDirectory() {
     const queryDigits = query.replace(/\D+/g, "");
     const phoneDigitsMatch = queryDigits.length >= 3 && phoneKey(c.phone).includes(queryDigits);
     const zip = (c.zipCode || "").toLowerCase();
-    const addr = (c.address || "").toLowerCase();
+    const addr = [c.address, c.city, c.state].filter(Boolean).join(" ").toLowerCase();
     return (
       full.includes(query) ||
       pref.includes(query) ||
@@ -5461,11 +5641,12 @@ async function renderArchiveDirectory() {
 
   if (filtered.length === 0) {
     if (mobileDetailCustomerId) closeMobileClientDetail();
-    dirEl.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">${escapeHtml(t("noMatchingClients"))}</p>`;
-    detailEl.innerHTML = `
+    replaceContentSmoothly(dirEl, `<p style="color:var(--muted); font-size:0.9rem;">${escapeHtml(t("noMatchingClients"))}</p>`);
+    replaceContentSmoothly(detailEl, `
       <h3 style="margin-bottom:8px;">${escapeHtml(t("noClientSelected"))}</h3>
       <p style="color:var(--muted);">${escapeHtml(t("selectClientPrompt"))}</p>
-    `;
+    `);
+    delete detailEl.dataset.customerId;   // the next client shown counts as newly picked
     return;
   }
 
@@ -5475,7 +5656,11 @@ async function renderArchiveDirectory() {
   // Phones: the client shown full screen is gone (deleted, or filtered out): back to the list.
   if (mobileDetailCustomerId && mobileDetailCustomerId !== activeCustomerId) closeMobileClientDetail();
 
-  dirEl.innerHTML = filtered.map(c => {
+  // Re-sorting / filtering / picking a client keeps the page and the list where they are
+  const pageY = window.scrollY;
+  const listY = dirEl.scrollTop;
+  const sameClient = detailEl.dataset.customerId === activeCustomerId;
+  replaceContentSmoothly(dirEl, filtered.map(c => {
     const thumbHtml = c.photoUrl
       ? `<img src="${c.photoUrl}" alt="" />`
       : escapeHtml(getClientInitials(c));
@@ -5489,9 +5674,12 @@ async function renderArchiveDirectory() {
         </div>
       </div>
     `;
-  }).join("");
+  }).join(""));
+  if (dirEl.scrollTop !== listY) dirEl.scrollTop = listY;
 
-  await renderClientDetail(activeCustomerId);
+  await renderClientDetail(activeCustomerId, { force: forceDetail });
+  // A different client may scroll to its details on purpose; otherwise the page must not move
+  if (sameClient && Math.abs(window.scrollY - pageY) > 1) window.scrollTo({ top: pageY, behavior: "instant" });
 }
 
 async function selectClientInArchive(customerId) {
@@ -5662,7 +5850,10 @@ const CLIENT_ICON = {
 };
 
 const clientContactListHtml = (cust) => {
-  const addressText = [cust.address, cust.zipCode].filter(Boolean).join(" — ");
+  // Older addresses were typed with the city and state inside them: don't show those twice
+  const street = cust.address || "";
+  const extra = [cust.city, cust.state].filter(p => p && !street.toLowerCase().includes(p.toLowerCase()));
+  const addressText = [[street, ...extra].filter(Boolean).join(", "), cust.zipCode].filter(Boolean).join(" — ");
   return `<ul class="detail-contact">
     ${cust.phone ? `<li>${CLIENT_ICON.phone}<span class="tabular-nums">${escapeHtml(cust.phone)}</span></li>` : ""}
     ${cust.email ? `<li>${CLIENT_ICON.mail}<span class="detail-email">${escapeHtml(cust.email).replace("@", "@<wbr>")}</span></li>` : ""}
@@ -5968,6 +6159,7 @@ function openPhotoViewer(src, caption = "", opts = {}) {
   viewer.querySelector(".photo-viewer-caption").textContent = caption;
   viewer.setAttribute("aria-label", caption || tx("Profile photo"));
   photoViewerOpen = true;
+  holdBrowserScroll();
   history.pushState({ ...(history.state || {}), photoViewer: true }, "", location.hash || "#");
   requestAnimationFrame(() => viewer.classList.add("open"));
   viewer.querySelector(".photo-viewer-close").focus({ preventScroll: true });
@@ -5987,8 +6179,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && photoViewerOpen) { e.stopImmediatePropagation(); closePhotoViewer(); }
 }, true);
 window.addEventListener("popstate", (e) => {
-  if (photoViewerSwallowPop) { photoViewerSwallowPop = false; e.stopImmediatePropagation(); return; }
-  if (photoViewerOpen && !e.state?.photoViewer) { e.stopImmediatePropagation(); closePhotoViewer(true); }
+  if (photoViewerSwallowPop) { photoViewerSwallowPop = false; e.stopImmediatePropagation(); releaseBrowserScroll(); return; }
+  if (photoViewerOpen && !e.state?.photoViewer) { e.stopImmediatePropagation(); closePhotoViewer(true); releaseBrowserScroll(); }
 }, true);
 
 // Add-client and edit pop-up photo previews: tap the photo to see it large
@@ -6043,16 +6235,29 @@ function garmentSortToggleHtml(customerId) {
 }
 function setGarmentSort(mode, customerId) {
   try { localStorage.setItem(GARMENT_SORT_KEY, mode === "recent" ? "recent" : "az"); } catch { /* storage blocked */ }
-  if (!customerId || typeof renderClientDetail !== "function") return;
-  // Redrawing the client page used to jump to the top: keep the person where they were
-  const y = window.scrollY;
+  if (!customerId) return;
+  const chosen = mode === "recent" ? "recent" : "az";
+  // Just move the garment tiles into the new order. Redrawing the whole client page made it
+  // bounce: its height changed for a moment (the request cards are added back afterwards).
+  document.querySelectorAll(".garment-sort-btn").forEach(b => {
+    const on = b.getAttribute("onclick")?.includes(`'${chosen}'`);
+    b.classList.toggle("active", Boolean(on));
+    b.setAttribute("aria-pressed", String(Boolean(on)));
+  });
   const pane = document.getElementById("clientDetailPane");
-  const paneY = pane ? pane.scrollTop : 0;
-  Promise.resolve(renderClientDetail(customerId)).then(() => {
-    if (pane) pane.scrollTop = paneY;
-    restorePageScroll(y);
-    // keep keyboard focus on the chosen option
-    document.querySelector(`.garment-sort-btn[onclick*="'${mode === "recent" ? "recent" : "az"}'"]`)?.focus({ preventScroll: true });
+  const grid = pane?.querySelector(".gtile-grid");
+  if (!grid || pane.dataset.customerId !== customerId) {
+    if (typeof renderClientDetail === "function") renderClientDetail(customerId);
+    return;
+  }
+  Promise.resolve(getAllRecordsForCustomer(customerId)).then(records => {
+    const tiles = new Map([...grid.querySelectorAll(".gtile[data-mid]")].map(el => [el.dataset.mid, el]));
+    const ordered = sortGarmentsForDisplay(records).map(m => tiles.get(String(m.id))).filter(Boolean);
+    if (ordered.length !== tiles.size) { renderClientDetail(customerId); return; }   // out of date: draw it fresh
+    const y = window.scrollY;
+    ordered.forEach(el => grid.appendChild(el));    // moving keeps each tile as it is: same height, no flicker
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" });
+    document.querySelector(`.garment-sort-btn[onclick*="'${chosen}'"]`)?.focus({ preventScroll: true });
   });
 }
 
@@ -6320,14 +6525,54 @@ async function editGarmentFromView(measurementId, isCustom, fromProfileId) {
   setEditModalBack(() => openGarmentView(measurementId, isCustom, fromProfileId));
 }
 
-async function renderClientDetail(customerId) {
+// Redraw a part of the page without flicker or the page jumping:
+//  - nothing changed → the page is left alone;
+//  - otherwise the new content goes in, but photos already on screen are kept (same picture →
+//    same, already decoded <img>). New <img> elements have no height until decoded, so the part
+//    briefly shrank: the photos blinked and the browser pulled the page up.
+// The content as drawn, leaving out what other features add afterwards (marked data-injected,
+// e.g. the measurement-link button and pending-request cards), which stay when nothing changed.
+function drawnContent(el) {
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll("[data-injected]").forEach(n => n.remove());
+  copy.querySelectorAll("[data-remote-hooked]").forEach(n => n.removeAttribute("data-remote-hooked"));
+  return copy.innerHTML;
+}
+function replaceContentSmoothly(el, html, force = false) {
+  if (!el) return false;
+  // Skip only if the same content was drawn AND nothing has changed it since (inline editors etc.).
+  // force: redraw anyway, e.g. so the added pending-request cards are fetched again.
+  if (!force && el._renderedHtml === html && drawnContent(el) === el._renderedDom) return false;
+  const keep = new Map();
+  el.querySelectorAll("img").forEach(img => {
+    const src = img.getAttribute("src");
+    if (!src) return;
+    if (!keep.has(src)) keep.set(src, []);
+    keep.get(src).push(img);
+  });
+  el.innerHTML = html;
+  el._renderedHtml = html;
+  if (keep.size) {
+    el.querySelectorAll("img").forEach(fresh => {
+      const old = keep.get(fresh.getAttribute("src"))?.shift();
+      if (!old) return;
+      [...old.attributes].forEach(a => old.removeAttribute(a.name));
+      [...fresh.attributes].forEach(a => old.setAttribute(a.name, a.value));
+      fresh.replaceWith(old);
+    });
+  }
+  el._renderedDom = drawnContent(el);
+  return true;
+}
+
+async function renderClientDetail(customerId, { force = false } = {}) {
   const pane = document.getElementById("clientDetailPane");
   const switchedClient = pane.dataset.customerId !== customerId;
   pane.dataset.customerId = customerId;
   window.currentSelectedCustomerId = customerId;
   const cust = await db.customers.get(customerId);
   if (!cust || cust.deletedAt) {
-    pane.innerHTML = `<p style="color:var(--muted);">${escapeHtml(t("noClientSelected"))}</p>`;
+    replaceContentSmoothly(pane, `<p style="color:var(--muted);">${escapeHtml(t("noClientSelected"))}</p>`);
     return;
   }
 
@@ -6399,7 +6644,7 @@ async function renderClientDetail(customerId) {
         const when = m.updatedAt || m.createdAt;
         const open = `openGarmentView('${m.id}', ${isCustom})`;
         return `
-          <div class="gtile${pct >= 100 ? " is-complete" : ""}" role="button" tabindex="0"
+          <div class="gtile${pct >= 100 ? " is-complete" : ""}" data-mid="${escapeHtml(String(m.id))}" role="button" tabindex="0"
                aria-label="${escapeHtml(`${t("viewingGarmentTitle", { garment: headingText, name: clientFullName })} · ${measuredCountText(c)}`)}"
                title="${escapeHtml(`${measuredCountText(c)} · ${formatDateTime(when)}`)}"
                onclick="if (!event.target.closest('button')) ${open}"
@@ -6437,7 +6682,12 @@ async function renderClientDetail(customerId) {
     : [...WOMEN_GARMENTS, ...MEN_GARMENTS];
   const unsavedGarments = [...garmentsForClient, "All"].filter(g => !savedGarments.has(g));
 
-  pane.innerHTML = `
+  // The same client redrawn: keep the measurement-link button and request cards (added by
+  // remote-intake.js after drawing) where they are until their fresh data arrives, so the page
+  // never gets shorter for a moment (which made it jump, e.g. when a pop-up closed).
+  const carryShare = !switchedClient ? pane.querySelector(".detail-share-btn") : null;
+  const carryInbox = !switchedClient ? pane.querySelector(".remote-inbox-wrap") : null;
+  const redrawn = replaceContentSmoothly(pane, `
     <div class="detail-mobile-bar">
       <button type="button" class="detail-mobile-back" onclick="closeMobileClientDetail()">
         <span aria-hidden="true">‹</span> ${escapeHtml(t("backToClients"))}
@@ -6503,7 +6753,11 @@ async function renderClientDetail(customerId) {
         </div>
       </div>
     </section>
-  `;
+  `, force);
+  if (redrawn) {
+    if (carryShare) pane.querySelector(".detail-actions-row")?.prepend(carryShare);
+    if (carryInbox) (pane.querySelector(".linked-members-section") || pane.querySelector(".detail-top-bar"))?.after(carryInbox);
+  }
   // A newly picked client is shown from the top: if the page is scrolled past the top of
   // the details, bring it back just under the sticky header. A refresh of the same client keeps its place.
   // A different client: soft crossfade of the details (not on background refreshes of the same client).
@@ -6543,6 +6797,43 @@ function setEditModalBack(fn) { editModalBack = typeof fn === "function" ? fn : 
 // back once that step has finished (and again a moment later, in case the browser scrolls late).
 let popupLockY = null;
 let restoreYAfterPop = null;
+
+// Scroll tracer (for finding what moves the page): off unless turned on in the browser console with
+//   localStorage.fitfolioTraceScroll = "1"   then reload; turn off with  delete localStorage.fitfolioTraceScroll
+// Logs every page scroll with its position, and who called scrollTo / scrollIntoView / focus.
+(function scrollTracer() {
+  let on = false;
+  try { on = localStorage.getItem("fitfolioTraceScroll") === "1"; } catch { /* storage blocked */ }
+  if (!on) return;
+  const t0 = performance.now();
+  const ms = () => `${Math.round(performance.now() - t0)}ms`;
+  const caller = () => (new Error().stack || "").split("\n").slice(3, 7).map(s => s.trim()).join(" ← ");
+  let lastY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    console.log(`[scroll] ${ms()} y=${Math.round(y)} (${y > lastY ? "+" : ""}${Math.round(y - lastY)})`);
+    lastY = y;
+  }, { passive: true });
+  const wrap = (obj, name, label) => {
+    const orig = obj[name];
+    obj[name] = function (...args) {
+      console.log(`[${label}] ${ms()}`, args[0] ?? "", "|", caller());
+      return orig.apply(this, args);
+    };
+  };
+  wrap(window, "scrollTo", "scrollTo");
+  wrap(window, "scrollBy", "scrollBy");
+  wrap(Element.prototype, "scrollIntoView", "scrollIntoView");
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (opts) {
+    if (!opts || !opts.preventScroll) console.log(`[focus] ${ms()}`, this, "|", caller());
+    return focus.call(this, opts);
+  };
+  const back = history.back.bind(history);
+  history.back = () => { console.log(`[history.back] ${ms()} y=${Math.round(window.scrollY)}`); back(); };
+  window.addEventListener("popstate", () => console.log(`[popstate] ${ms()} y=${Math.round(window.scrollY)}`), true);
+  console.log("[scroll tracer] on");
+})();
 function restorePageScroll(y) {
   const put = () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" }); };
   put();
@@ -6554,11 +6845,12 @@ function syncPopupScrollLock() {
   const open = isEditModalOpen() || isAppDialogOpen();
   if (open && popupLockY === null) {
     popupLockY = window.scrollY;
+    holdBrowserScroll();
   } else if (!open && popupLockY !== null) {
     const y = popupLockY;
     popupLockY = null;
     if (modalPopPending) restoreYAfterPop = y; // put back after our history step
-    else restorePageScroll(y);
+    else { restorePageScroll(y); releaseBrowserScroll(); }
   }
 }
 // Scroll gestures over a pop-up scroll the pop-up (or whatever list is under the finger), never the page.
@@ -6591,6 +6883,24 @@ function keepPopupScroll() {
   const y = restoreYAfterPop !== null ? restoreYAfterPop : popupLockY;
   restoreYAfterPop = null;
   if (y !== null) restorePageScroll(y);
+  releaseBrowserScroll();
+}
+// While a pop-up (or the photo viewer) has its own history entry, the browser must not apply its
+// own saved scroll position when that entry is removed (Chrome did, so the page moved for a moment
+// before being put back). The app keeps the position itself; normal page navigation is unchanged.
+function holdBrowserScroll() {
+  clearTimeout(holdBrowserScroll._timer);
+  document.documentElement.classList.add("popup-scroll-hold");
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch { /* not supported */ }
+}
+function releaseBrowserScroll() {
+  clearTimeout(holdBrowserScroll._timer);
+  holdBrowserScroll._timer = setTimeout(() => {
+    if (modalHistoryEntry || history.state?.editModal || history.state?.photoViewer) return;   // another one is open
+    if (popupLockY !== null) return;                                                          // a dialog is still open
+    document.documentElement.classList.remove("popup-scroll-hold");
+    try { if ("scrollRestoration" in history) history.scrollRestoration = "auto"; } catch { /* not supported */ }
+  }, 400);
 }
 
 let modalHistoryEntry = false;
@@ -6600,6 +6910,7 @@ function whenHistoryReady(fn) { if (modalPopPending) afterModalPop.push(fn); els
 function ensureModalHistoryEntry() {
   whenHistoryReady(() => {
     if (modalHistoryEntry || !isEditModalOpen() || !window.history?.pushState) return;
+    holdBrowserScroll();
     history.pushState({ ...(history.state || {}), editModal: true }, "", location.hash || "#");
     modalHistoryEntry = true;
   });
@@ -6611,7 +6922,7 @@ function dropModalHistoryEntry() {
     modalPopPending = true;
     history.back();
     // Safety net: never leave navigation waiting if the browser doesn't report the step back
-    setTimeout(() => { if (modalPopPending) { modalPopPending = false; afterModalPop.splice(0).forEach(fn => fn()); } }, 1000);
+    setTimeout(() => { if (modalPopPending) { modalPopPending = false; keepPopupScroll(); afterModalPop.splice(0).forEach(fn => fn()); } }, 1000);
   }
 }
 function isAppDialogOpen() { return Boolean(document.getElementById("appDialogBackdrop")?.classList.contains("open")); }
@@ -6689,7 +7000,8 @@ function closeEditEntityModal() {
     archiveRedrawPending = false;
     if (document.getElementById("archiveView")?.classList.contains("active")) {
       const y = window.scrollY;
-      renderArchiveDirectory().then(() => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" }); });
+      // forceDetail: what changed may be the pending-request cards, which only a full redraw fetches again
+      renderArchiveDirectory({ forceDetail: true }).then(() => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" }); });
     }
   }
   modalClientPhotoDataUrl = "";
@@ -6822,9 +7134,20 @@ async function startEditClientProfile(customerId) {
           </div>
         </div>
 
-        <div class="floating-field" style="margin-bottom:20px;">
+        <div class="floating-field" style="margin-bottom:14px;">
           <label for="modalEditAddress">${escapeHtml(t("lblAddress"))}</label>
-          <input type="text" id="modalEditAddress" class="lux-input" data-suggest="address" value="${escapeHtml(cust.address || "")}" />
+          <input type="text" id="modalEditAddress" class="lux-input" data-suggest="address" placeholder="${escapeHtml(t("phAddress"))}" value="${escapeHtml(cust.address || "")}" />
+        </div>
+
+        <div class="form-grid-2" style="margin-bottom:20px; grid-template-columns: 1fr 1fr;">
+          <div class="floating-field">
+            <label for="modalEditCity">${escapeHtml(t("lblCity"))}</label>
+            <input type="text" id="modalEditCity" class="lux-input" data-city data-suggest="city" autocomplete="address-level2" placeholder="${escapeHtml(t("phCity"))}" value="${escapeHtml(cust.city || "")}" />
+          </div>
+          <div class="floating-field">
+            <label for="modalEditState">${escapeHtml(t("lblState"))}</label>
+            <input type="text" id="modalEditState" class="lux-input" data-state data-suggest="state" autocomplete="address-level1" placeholder="${escapeHtml(t("phState"))}" value="${escapeHtml(cust.state || "")}" />
+          </div>
         </div>
 
         <div class="floating-field client-notes-field" style="margin-bottom:20px;">
@@ -6889,6 +7212,8 @@ async function saveModalClientProfile(e, customerId) {
   const email = document.getElementById("modalEditEmail").value.trim();
   const zipCode = document.getElementById("modalEditZip").value.replace(/\D+/g, "").trim();
   const address = document.getElementById("modalEditAddress").value.trim();
+  const city = (document.getElementById("modalEditCity")?.value || "").trim();
+  const state = (document.getElementById("modalEditState")?.value || "").trim();
   const genderVal = document.getElementById("modalEditGender")?.value || "";
   const gender = GENDER_VALUES.includes(genderVal) ? genderVal : "";
   const ageEl = document.getElementById("modalEditAge");
@@ -6925,6 +7250,19 @@ async function saveModalClientProfile(e, customerId) {
     return;
   }
 
+  // Optional, but if given it must be a real address (Zoho Invoice rejects malformed ones)
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    const emailEl = document.getElementById("modalEditEmail");
+    emailEl.classList.add("field-error");
+    emailEl.addEventListener("input", () => emailEl.classList.remove("field-error"), { once: true });
+    await showDialog({
+      title: t("emailInvalidTitle"),
+      bodyHtml: `<p>${escapeHtml(t("emailInvalidBody"))}</p>`,
+      badgeType: "err"
+    });
+    return;
+  }
+
   const dup = await findPotentialDuplicateCustomer(firstName, lastName, phone, email, customerId);
   if (dup) {
     const decision = await resolveDuplicateBeforeSave(dup, { allowFamilyLink: false });
@@ -6945,6 +7283,8 @@ async function saveModalClientProfile(e, customerId) {
     email,
     zipCode,
     address,
+    city,
+    state,
     gender,
     birthYear: ageParsed.birthYear,
     notes: readNotesField("modalEditClientNotes"),
@@ -7475,6 +7815,8 @@ function mapCloudCustomer(cc) {
     ...(cc.gender !== undefined ? { gender: cc.gender || "" } : {}),
     ...(cc.birth_year !== undefined ? { birthYear: cc.birth_year ?? null } : {}),
     ...(cc.notes !== undefined ? { notes: cc.notes || "" } : {}),
+    ...(cc.city !== undefined ? { city: cc.city || "" } : {}),     // needs supabase/21-client-city-state.sql
+    ...(cc.state !== undefined ? { state: cc.state || "" } : {}),
     photoUrl: cc.photo_url || "",
     createdAt: cc.created_at,
     updatedAt: cc.updated_at,
@@ -7740,6 +8082,8 @@ async function syncNow(showAlertWhenDone = false) {
       phone: c.phone,
       email: c.email || "",
       address: c.address || "",
+      city: c.city || "",
+      state: c.state || "",
       zip_code: c.zipCode || "",
       gender: c.gender || "",
       birth_year: Number.isInteger(c.birthYear) ? c.birthYear : null,
