@@ -865,8 +865,21 @@
       showErr("");
       document.getElementById(m === "note" ? "corrNoteText" : "corrNote")?.focus();
     };
+    // Opening the box is a step of its own: the phone's Back button closes it instead of leaving the page.
+    if (!portal.corrBackHooked) {
+      portal.corrBackHooked = true;
+      window.addEventListener("popstate", () => {
+        const f = document.getElementById("corrForm");
+        const tg = document.getElementById("corrToggle");
+        if (!f || f.hidden || (history.state && history.state.fitfolioCorr)) return;
+        f.hidden = true;
+        if (tg) { tg.hidden = false; tg.setAttribute("aria-expanded", "false"); }
+      });
+    }
+    const leaveCorrStep = () => { if (history.state && history.state.fitfolioCorr) history.back(); };
     toggle.addEventListener("click", () => {
       form.hidden = false; toggle.hidden = true; toggle.setAttribute("aria-expanded", "true");
+      if (!(history.state && history.state.fitfolioCorr)) history.pushState({ ...(history.state || {}), fitfolioCorr: true }, "");
       if (!canLink) choose("note"); // only one choice left
       else if (!canNote) choose("link");
     });
@@ -876,6 +889,7 @@
     }));
     document.getElementById("corrCancel").addEventListener("click", () => {
       form.hidden = true; toggle.hidden = false; toggle.setAttribute("aria-expanded", "false");
+      leaveCorrStep();
     });
     sendBtn.addEventListener("click", async () => {
       const textEl = document.getElementById(mode === "note" ? "corrNoteText" : "corrNote");
@@ -895,6 +909,7 @@
           if (data && data.ok) {
             const it = (portal.items || []).find(x => x.garment === garment);
             if (it) it.followups.push({ note, at: new Date().toISOString() });
+            leaveCorrStep();
             return renderCorrectionBox(token, alreadyRequested, { sentFor: garment });
           }
           if (data && data.status === "too_late") throw new ClientMessage(pt("corrTooLate"));
@@ -903,7 +918,7 @@
         }
         const { data, error } = await sb.rpc("fitfolio_request_correction", { p_token: token, p_note: note });
         if (error) throw error;
-        if (data && (data.ok || data.status === "already")) return renderCorrectionBox(token, true);
+        if (data && (data.ok || data.status === "already")) { leaveCorrStep(); return renderCorrectionBox(token, true); }
         if (data && data.status === "too_late") throw new ClientMessage(pt("corrTooLate"));
         throw new ClientMessage(pt("corrFail"));
       } catch (e) {
