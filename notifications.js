@@ -1,7 +1,7 @@
 // Notification bell: everything waiting for the boutique's attention, in one place.
 //  - Measurements a client sent through a link (waiting for review)
 //  - A client asking for a new link because something was wrong
-//  - (Owner only) new staff accounts waiting for approval
+//  - (Owner only) new staff accounts waiting for approval, and staff asking for billing access
 // Each item opens its own context: the client's request (expanded and highlighted) or Staff access.
 // Items are to-dos, not messages: they disappear once handled, so there is no read/unread state.
 (function () {
@@ -97,6 +97,9 @@
     const out = data
       .filter(st => !st.is_owner && st.status !== "approved" && st.status !== "revoked")
       .map(st => ({ kind: "staff", id: st.user_id, name: st.display_name || st.email, email: st.email, at: st.requested_at || null }));
+    // Staff asking for billing access (database update 28)
+    data.filter(st => !st.is_owner && st.status === "approved" && st.bill_status === "requested")
+      .forEach(st => out.push({ kind: "billing", id: `bill:${st.user_id}`, name: st.display_name || st.email, email: st.email, at: null }));
     // Staff who asked to receive the daily email / phone notifications (needs 15-notifications.sql)
     try {
       const { data: nd, error: ne } = await supabaseClient.rpc("fitfolio_list_notify");
@@ -198,6 +201,11 @@
         ? { title: `${n} కొత్త లింక్ అడిగారు (${g})`, sub: "ఏదో తప్పు ఉందని చెప్పారు" }
         : { title: `${n} asked for a new link (${g})`, sub: "Says something was wrong" };
     }
+    if (row.kind === "billing") {
+      return te()
+        ? { title: `${n} బిల్లింగ్ యాక్సెస్ అడుగుతున్నారు`, sub: "ఇన్వాయిస్‌లు, చెల్లింపులు · ఆమోదించడానికి సిబ్బంది యాక్సెస్ తెరవండి" }
+        : { title: `${n} asked for billing access`, sub: "Invoices and payments · open Staff access to approve" };
+    }
     if (row.kind === "updates") {
       const what = te()
         ? [it.wantsEmail && "రోజువారీ ఈమెయిల్", it.wantsPush && "ఫోన్ నోటిఫికేషన్లు"].filter(Boolean).join(" మరియు ")
@@ -255,7 +263,7 @@
     list.innerHTML = rows.map((row, i) => {
       const it = row.items[0];
       const { title, sub } = rowText(row);
-      const avatar = (row.kind === "staff" || row.kind === "updates")
+      const avatar = (row.kind === "staff" || row.kind === "updates" || row.kind === "billing")
         ? `<span class="notif-avatar is-staff" aria-hidden="true">👤</span>`
         : it.photoUrl
           ? `<span class="notif-avatar"><img src="${it.photoUrl}" alt="" /></span>`
@@ -264,6 +272,7 @@
         : row.kind === "note" ? (te() ? "గమనిక" : "Note")
         : row.kind === "staff" ? (te() ? "సిబ్బంది" : "Staff")
         : row.kind === "updates" ? (te() ? "అప్‌డేట్‌లు" : "Updates")
+        : row.kind === "billing" ? (te() ? "బిల్లింగ్" : "Billing")
         : row.items.length > 1 ? String(row.items.length) : (te() ? "సమీక్ష" : "Review");
       return `<button type="button" class="notif-item kind-${row.kind}" data-index="${i}">
         ${avatar}
@@ -304,7 +313,7 @@
     if (!row) return;
     setOpen(false);
     const it = row.items[0];
-    if (row.kind === "staff" || row.kind === "updates") {
+    if (row.kind === "staff" || row.kind === "updates" || row.kind === "billing") {
       if (typeof openStaffAccess === "function") openStaffAccess();
       return;
     }

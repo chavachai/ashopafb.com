@@ -3941,14 +3941,15 @@ function renderNotifyRows() {
   const box = document.getElementById("acctNotify");
   if (!box || !notifyState) return;
   const st = notifyState;
-  const statusText = (s) => s === "on" ? tx("On") : s === "requested" ? tx("Waiting for the owner's approval") : tx("Off");
+  // Phone notifications: everyone's own choice (unless the owner blocked them). Daily email: the owner's.
+  const statusText = (s) => s === "on" ? tx("On") : s === "blocked" ? tx("Turned off by the owner")
+    : s === "requested" ? tx("Waiting for the owner's approval") : tx("Off");
   const askBtns = (kind, s) => {
-    if (st.is_owner) return s === "on"
+    if (s === "blocked") return "";
+    if (kind === "email" && !st.is_owner) return "";
+    return s === "on" || (s === "requested" && !st.is_owner)
       ? `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', false)">${escapeHtml(tx("Turn off"))}</button>`
       : `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', true)">${escapeHtml(tx("Turn on"))}</button>`;
-    if (s === "on") return `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', false)">${escapeHtml(tx("Stop"))}</button>`;
-    if (s === "requested") return `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', false)">${escapeHtml(tx("Cancel request"))}</button>`;
-    return `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', true)">${escapeHtml(tx("Ask to receive"))}</button>`;
   };
   let pushValue = statusText(st.push_status);
   let deviceBtn = "";
@@ -3959,9 +3960,10 @@ function renderNotifyRows() {
       : `<button type="button" class="btn-couture acct-row-btn" onclick="togglePushThisDevice(true)">${escapeHtml(tx("Turn on for this device"))}</button>`;
   }
   box.innerHTML = `
-    <div class="acct-row">
+    ${st.is_owner ? `<div class="acct-row">
       <div class="acct-row-main">
-        <span class="acct-row-label">${escapeHtml(tx("Daily email summary"))}</span>
+        <span class="acct-row-label">${escapeHtml(tx("Daily email summary"))}</span>`
+    : `<div class="acct-row" hidden><div class="acct-row-main"><span class="acct-row-label">${escapeHtml(tx("Daily email summary"))}</span>`}
         <span class="acct-row-value${st.email_status === "on" ? "" : " is-empty"}">${escapeHtml(statusText(st.email_status))}</span>
         <span class="acct-row-note acct-row-note-muted">${escapeHtml(tx("One email at 8 pm with the day's activity, only when there's something to report."))}</span>
       </div>
@@ -3983,11 +3985,15 @@ async function requestNotify(kind, on) {
   if (!on && kind === "push") await togglePushThisDevice(false, true);
   const { data, error } = await supabaseClient.rpc("fitfolio_request_notify", { p_kind: kind, p_on: on });
   if (error || !data?.ok) {
-    if (errEl) { errEl.textContent = error?.message || tx("Couldn't change this. Please try again."); errEl.hidden = false; }
+    const why = data?.status === "blocked" ? tx("The owner turned these off for you.")
+      : data?.status === "owner_only" ? tx("The daily email summary goes to the owner only.")
+      : error?.message || tx("Couldn't change this. Please try again.");
+    if (errEl) { errEl.textContent = why; errEl.hidden = false; }
     return;
   }
   if (on && data.status === "requested") showAppToast(tx("Request sent. The owner will approve it in Staff access."), "info", 5000);
   await loadNotifySettings();
+  if (on && kind === "push" && data.status === "on" && !notifyState?.thisDevice) await togglePushThisDevice(true);
 }
 
 // Registers (or removes) this phone/computer for phone notifications
@@ -4935,19 +4941,28 @@ async function openStaffAccess() {
     const st = stateOf(p.bill_status);
     const acts = p.bill_status === "requested"
       ? btn("Approve", `setStaffBilling('${uidOf(p)}','on')`, true) + btn("Decline", `setStaffBilling('${uidOf(p)}','off')`)
-      : p.bill_status === "on" ? btn("Turn off", `setStaffBilling('${uidOf(p)}','off')`) : "";
-    return permRow("Billing", p.bill_status === "off" ? "They can ask on the Billing page" : "Invoices, payments, Zoho status", st, acts);
+      : p.bill_status === "on" ? btn("Turn off", `setStaffBilling('${uidOf(p)}','off')`)
+      : btn("Turn on", `setStaffBilling('${uidOf(p)}','on')`);
+    return permRow("Billing", p.bill_status === "requested" ? "Asked for invoices, payments and Zoho status" : "Invoices, payments, Zoho status", st, acts);
   };
   const notifyRow = (p, kind, label, hint) => {
     const n = notify.get(p.user_id);
     if (!n) return "";
+    if (kind === "email" && !p.is_owner) return "";       // the daily email is the owner's report
     const status = kind === "email" ? n.email_status : n.push_status;
-    const st = stateOf(status);
-    const acts = status === "requested"
-      ? btn("Approve", `setNotifyFor('${uidOf(p)}','${kind}','on')`, true) + btn("Decline", `setNotifyFor('${uidOf(p)}','${kind}','off')`)
-      : status === "on" ? btn("Turn off", `setNotifyFor('${uidOf(p)}','${kind}','off')`)
-      : p.is_owner ? btn("Turn on", `setNotifyFor('${uidOf(p)}','${kind}','on')`) : "";
-    return permRow(label, status === "off" && !p.is_owner ? "They can ask in My profile" : hint, st, acts);
+    if (p.is_owner) {
+      const st = stateOf(status);
+      return permRow(label, hint, st, status === "on"
+        ? btn("Turn off", `setNotifyFor('${uidOf(p)}','${kind}','off')`)
+        : btn("Turn on", `setNotifyFor('${uidOf(p)}','${kind}','on')`));
+    }
+    // Staff phone notifications: their own choice; the owner can block (and allow again)
+    if (status === "blocked") {
+      return permRow(label, "Turned off by you. They can't turn it back on.", { text: "Blocked", tone: "off" },
+        btn("Allow", `setNotifyFor('${uidOf(p)}','push','allow')`));
+    }
+    return permRow(label, "Their own choice, on their own phone", stateOf(status === "requested" ? "on" : status),
+      btn(status === "on" ? "Turn off" : "Block", `setNotifyFor('${uidOf(p)}','push','block')`));
   };
   const person = (p, extra = "") => `
     <div class="staff-person">
@@ -4958,8 +4973,7 @@ async function openStaffAccess() {
       </div>
       ${extra}
     </div>`;
-  const asks = (p) => (p.bill_status === "requested" ? 1 : 0)
-    + (notify.get(p.user_id)?.email_status === "requested" ? 1 : 0) + (notify.get(p.user_id)?.push_status === "requested" ? 1 : 0);
+  const asks = (p) => (p.bill_status === "requested" ? 1 : 0);
 
   const waitingHtml = waiting.length ? `
     <section class="staff-section">
@@ -4994,7 +5008,7 @@ async function openStaffAccess() {
   openEditEntityModal({
     badgeText: tx("Staff access"),
     title: tx("Staff access"),
-    subtitle: tx("Who can sign in, and what each person can see. Staff ask for billing and updates; you decide here."),
+    subtitle: tx("Who can sign in, and what each person can see. You can change billing for anyone at any time."),
     bodyHtml: `
       <div class="staff-view">
         ${waitingHtml}${teamHtml}${removedHtml}
@@ -5015,7 +5029,11 @@ function staffActionFailed(text) {
 // Owner: approve / decline / turn off someone's daily email or phone notifications
 async function setNotifyFor(userId, kind, status) {
   const { data, error } = await supabaseClient.rpc("fitfolio_set_notify", { p_user_id: userId, p_kind: kind, p_status: status });
-  if (error || !data?.ok) return staffActionFailed(error?.message || tx("Couldn't change this. Please try again."));
+  if (error || !data?.ok) {
+    return staffActionFailed(data?.status === "bad_value"
+      ? tx("This needs database update 29-access-model.sql.")
+      : error?.message || tx("Couldn't change this. Please try again."));
+  }
   if (typeof window.refreshNotifications === "function") window.refreshNotifications();
   openStaffAccess();
 }
@@ -5024,10 +5042,9 @@ async function setNotifyFor(userId, kind, status) {
 async function setStaffBilling(userId, status) {
   const { data, error } = await supabaseClient.rpc("fitfolio_set_staff_billing", { p_user_id: userId, p_status: status });
   if (error || !data?.ok) {
-    return staffActionFailed(data?.reason === "not_requested"
-      ? tx("They need to ask first (on their Billing page).")
-      : error?.message || tx("Couldn't change this. Please try again."));
+    return staffActionFailed(error?.message || tx("Couldn't change this. Please try again."));
   }
+  if (typeof window.refreshNotifications === "function") window.refreshNotifications();
   openStaffAccess();
 }
 
@@ -8346,6 +8363,7 @@ async function openClientProfileView(customerId, fromProfileId = null, onBack = 
   openEditEntityModal({
     badgeText: t("clientProfileBadge"),
     title: name,
+    titleClass: "is-client-name",
     subtitle: cust.preferredName ? `${t("preferredLabel")}: ${cust.preferredName}` : "",
     bodyHtml: `
       <div class="profile-view">
@@ -8978,7 +8996,7 @@ function dismissEditModal() {
   }
 }
 
-function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bodyHtml = "" }) {
+function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bodyHtml = "", titleClass = "" }) {
   editModalBack = null;
   editModalOnClose = null; // a new pop-up replaces the old one's close action
   if (modalCloseTimer) {
@@ -8989,7 +9007,9 @@ function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bo
   const card = backdrop.querySelector(".modal-card");
   const wasOpen = backdrop.classList.contains("open");
   document.getElementById("editEntityModalBadge").textContent = badgeText;
-  document.getElementById("editEntityModalTitle").textContent = title;
+  const titleEl = document.getElementById("editEntityModalTitle");
+  titleEl.textContent = title;
+  titleEl.className = `modal-title${titleClass ? ` ${titleClass}` : ""}`;   // e.g. the client's name, larger
   document.getElementById("editEntityModalSub").textContent = subtitle;
   document.getElementById("editEntityModalBody").innerHTML = bodyHtml;
   // New content starts at its top (not where the previous pop-up was scrolled to)

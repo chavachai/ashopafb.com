@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitfolio-rich-romance-v138";
+const CACHE_NAME = "fitfolio-rich-romance-v140";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

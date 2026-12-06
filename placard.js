@@ -1123,13 +1123,16 @@
   }
 
   const showNameOn = () => document.getElementById("placardShowName")?.checked !== false;
+  // Garment notes are often private (fitting remarks): left off the card unless ticked
+  const includeNotesOn = () => document.getElementById("placardIncludeNotes")?.checked === true;
   const selectedRecords = () => state.records.filter(r => state.selected.has(r.id));
 
   // Draw (or reuse) the card for one record.
-  async function cardFor(rec, showName) {
-    const key = `${rec.id}|${showName ? 1 : 0}|${currentLang}|${state.style}`;
+  async function cardFor(rec, showName, withNotes = false) {
+    const key = `${rec.id}|${showName ? 1 : 0}|${withNotes ? 1 : 0}|${currentLang}|${state.style}`;
     if (state.cache.has(key)) return state.cache.get(key);
     const d = toPlacardData(rec, state.cust);
+    if (!withNotes) d.notes = "";
     // Diagram style: garment outline with the values at their places (list when there's no outline)
     const canvas = state.style === "diagram" ? drawDiagramPlacard(d, showName) : drawPlacard(d, showName);
     const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
@@ -1141,7 +1144,8 @@
   }
   async function selectedCards() {
     const showName = showNameOn();
-    return Promise.all(selectedRecords().map(r => cardFor(r, showName)));
+    const withNotes = includeNotesOn();
+    return Promise.all(selectedRecords().map(r => cardFor(r, showName, withNotes)));
   }
 
   function setStatus(msg, isError = false) {
@@ -1363,6 +1367,10 @@
               <button type="button" class="placard-style-btn" data-style="list" aria-pressed="${state.style === "list"}">${escapeHtml(t("placardStyleList"))}</button>
               <button type="button" class="placard-style-btn" data-style="diagram" aria-pressed="${state.style === "diagram"}">${escapeHtml(t("placardStyleDiagram"))}</button>
             </div>
+            ${state.records.some(r => String(r.notes || "").trim()) ? `<label class="placard-option">
+              <input type="checkbox" id="placardIncludeNotes" />
+              <span>${escapeHtml(tx("Include notes"))}</span>
+            </label>` : ""}
             <label class="placard-option">
               <input type="checkbox" id="placardShowName" checked />
               <span>${escapeHtml(t("placardShowName"))}</span>
@@ -1389,6 +1397,7 @@
       refreshPreview();
     }));
     document.getElementById("placardShowName")?.addEventListener("change", refreshPreview);
+    document.getElementById("placardIncludeNotes")?.addEventListener("change", refreshPreview);
     document.querySelectorAll(".placard-style-btn").forEach(btn => btn.addEventListener("click", () => {
       state.style = btn.dataset.style;
       document.querySelectorAll(".placard-style-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
