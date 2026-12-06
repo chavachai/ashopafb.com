@@ -844,29 +844,41 @@
           <textarea id="corrNote" class="lux-input" rows="3" maxlength="500" placeholder="${escapeHtml(pt("corrPh"))}"></textarea>
         </div>
         <div class="field-hint is-error" id="corrError" hidden></div>
-        <div class="intake-corr-actions" id="corrActions" hidden>
+        <div class="intake-corr-actions" id="corrActions">
           <button type="button" class="icon-btn" id="corrCancel">${escapeHtml(pt("cancel"))}</button>
-          <button type="button" class="btn-couture" id="corrSend"></button>
+          <button type="button" class="btn-couture" id="corrSend" hidden></button>
         </div>
       </div>`;
     const toggle = document.getElementById("corrToggle");
     const form = document.getElementById("corrForm");
     const err = document.getElementById("corrError");
     const sendBtn = document.getElementById("corrSend");
-    const actions = document.getElementById("corrActions");
     let mode = null;
     const showErr = (msg) => { err.textContent = msg || ""; err.hidden = !msg; };
     const choose = (m) => {
       mode = m;
       form.querySelectorAll(".intake-corr-choice").forEach(b => b.classList.toggle("is-active", b.dataset.mode === m));
       form.querySelectorAll(".intake-corr-pane").forEach(p => { p.hidden = p.dataset.pane !== m; });
-      actions.hidden = false;
+      sendBtn.hidden = false;
       sendBtn.textContent = m === "note" ? pt("noteSend") : pt("corrSend");
       showErr("");
       document.getElementById(m === "note" ? "corrNoteText" : "corrNote")?.focus();
     };
+    // Opening the box is a step of its own: the phone's Back button closes it instead of leaving the page.
+    if (!portal.corrBackHooked) {
+      portal.corrBackHooked = true;
+      window.addEventListener("popstate", () => {
+        const f = document.getElementById("corrForm");
+        const tg = document.getElementById("corrToggle");
+        if (!f || f.hidden || (history.state && history.state.fitfolioCorr)) return;
+        f.hidden = true;
+        if (tg) { tg.hidden = false; tg.setAttribute("aria-expanded", "false"); }
+      });
+    }
+    const leaveCorrStep = () => { if (history.state && history.state.fitfolioCorr) history.back(); };
     toggle.addEventListener("click", () => {
       form.hidden = false; toggle.hidden = true; toggle.setAttribute("aria-expanded", "true");
+      if (!(history.state && history.state.fitfolioCorr)) history.pushState({ ...(history.state || {}), fitfolioCorr: true }, "");
       if (!canLink) choose("note"); // only one choice left
       else if (!canNote) choose("link");
     });
@@ -876,6 +888,7 @@
     }));
     document.getElementById("corrCancel").addEventListener("click", () => {
       form.hidden = true; toggle.hidden = false; toggle.setAttribute("aria-expanded", "false");
+      leaveCorrStep();
     });
     sendBtn.addEventListener("click", async () => {
       const textEl = document.getElementById(mode === "note" ? "corrNoteText" : "corrNote");
@@ -895,6 +908,7 @@
           if (data && data.ok) {
             const it = (portal.items || []).find(x => x.garment === garment);
             if (it) it.followups.push({ note, at: new Date().toISOString() });
+            leaveCorrStep();
             return renderCorrectionBox(token, alreadyRequested, { sentFor: garment });
           }
           if (data && data.status === "too_late") throw new ClientMessage(pt("corrTooLate"));
@@ -903,7 +917,7 @@
         }
         const { data, error } = await sb.rpc("fitfolio_request_correction", { p_token: token, p_note: note });
         if (error) throw error;
-        if (data && (data.ok || data.status === "already")) return renderCorrectionBox(token, true);
+        if (data && (data.ok || data.status === "already")) { leaveCorrStep(); return renderCorrectionBox(token, true); }
         if (data && data.status === "too_late") throw new ClientMessage(pt("corrTooLate"));
         throw new ClientMessage(pt("corrFail"));
       } catch (e) {
@@ -1372,7 +1386,7 @@
       const pane = document.getElementById("clientDetailPane");
       const open = pane?.dataset.customerId;
       if (open && touched.has(open) && typeof renderClientDetail === "function"
-          && !(typeof isEditModalOpen === "function" && isEditModalOpen())) renderClientDetail(open);
+          && !(typeof isEditModalOpen === "function" && isEditModalOpen())) renderClientDetail(open, { force: true });
     }
     return data.filter(sub => sub.followup_unseen);
   };
@@ -1532,7 +1546,7 @@ ${line}` : line;
     openRemoteShareModal(customerId, name, "", garments, async () => {
       await markHandled(sb, rows);
       rows.forEach(r => pane?.querySelector(`[data-sub-card="${r.id}"] .corr-banner`)?.remove());
-      if (typeof renderClientDetail === "function") renderClientDetail(customerId);
+      if (typeof renderClientDetail === "function") renderClientDetail(customerId, { force: true });
     });
   };
 
@@ -1583,18 +1597,25 @@ ${line}` : line;
       const customerName = nameEl ? nameEl.textContent.trim() : "Client";
       const customerPhone = metaEl ? metaEl.textContent.trim() : "";
 
-      const shareBtn = document.createElement("button");
+      // The same client redrawn keeps its button (app.js renderClientDetail): reuse it, don't add a second
+      const shareBtn = actionsRow.querySelector(".detail-share-btn") || document.createElement("button");
       shareBtn.type = "button";
       shareBtn.className = "btn-couture detail-share-btn";
+      shareBtn.dataset.injected = "1";   // added after the page is drawn (see replaceContentSmoothly in app.js)
       shareBtn.textContent = "Share measurement link";
       shareBtn.onclick = () => openRemoteShareModal(selectedId, customerName, customerPhone);
-      actionsRow.prepend(shareBtn);
+      if (!shareBtn.isConnected) actionsRow.prepend(shareBtn);
 
-      // Check for any pending submissions from this client
+      // Check for any pending submissions from this client. Cards kept from before stay on screen
+      // until this answer arrives, then are swapped in place (no gap, so the page doesn't jump).
       const pending = await fetchPendingSubmissionsForCustomer(selectedId);
-      if (pending.length > 0 && !pane.querySelector(".remote-inbox-wrap")) {
+      if (pane.dataset.customerId !== String(selectedId)) return;   // another client was opened meanwhile
+      const oldWraps = [...pane.querySelectorAll(".remote-inbox-wrap")];
+      if (!pending.length) oldWraps.forEach(w => w.remove());
+      if (pending.length > 0) {
         const inboxWrap = document.createElement("div");
         inboxWrap.className = "remote-inbox-wrap";
+        inboxWrap.dataset.injected = "1";
         inboxWrap.innerHTML = pending
           .map((sub) => {
             // One compact row per request (garment, status, count, time).
@@ -1623,9 +1644,14 @@ ${line}` : line;
           .join("");
 
         // Below the client card and its family members (both sit at the top of the page).
-        const anchor = pane.querySelector(".linked-members-section") || pane.querySelector(".detail-top-bar");
-        if (anchor && anchor.parentNode) {
-          anchor.insertAdjacentElement("afterend", inboxWrap);
+        if (oldWraps.length) {
+          oldWraps[0].replaceWith(inboxWrap);          // same place: no gap while swapping
+          oldWraps.slice(1).forEach(w => w.remove());
+        } else {
+          const anchor = pane.querySelector(".linked-members-section") || pane.querySelector(".detail-top-bar");
+          if (anchor && anchor.parentNode) {
+            anchor.insertAdjacentElement("afterend", inboxWrap);
+          }
         }
       }
       // Opened from the notification bell: expand that request and bring it into view.

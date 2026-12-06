@@ -2256,6 +2256,7 @@
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openAccountSettingsFromMenu()">My profile</button>
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openStaffAccess()">Staff access</button>
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openBackupManager()">Backup manager</button>
+          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openZohoSync()">Zoho sync</button>
           <button type="button" class="profile-menu-item" role="menuitem" id="installAppMenuItem" hidden onclick="closeProfileMenu(); installApp()">Install app</button>
           <div class="profile-menu-divider"></div>
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); lockPortal()">Sign out</button>
@@ -2581,7 +2582,7 @@
                   </div>
                 </div>
 
-                <div class="form-grid-2" style="margin-bottom:0; grid-template-columns: 1.4fr 1fr;">
+                <div class="form-grid-2" style="grid-template-columns: 1.4fr 1fr;">
                   <div class="floating-field ff-address">
                     <label for="address" data-i18n="lblAddress">Address</label>
                     <input type="text" id="address" class="lux-input" data-suggest="address" data-i18n-placeholder="phAddress" placeholder="Street / Area" oninput="clearFieldHighlight(this)" />
@@ -2589,6 +2590,17 @@
                   <div class="floating-field ff-updated">
                     <label data-i18n="lblLastEdited">Last Edited</label>
                     <div id="formLastEditedDisplay" class="lux-input readonly-box tabular-nums">—</div>
+                  </div>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom:0; grid-template-columns: 1fr 1fr;">
+                  <div class="floating-field ff-citystate">
+                    <label for="city" data-i18n="lblCity">City</label>
+                    <input type="text" id="city" class="lux-input" data-city data-suggest="city" autocomplete="address-level2" data-i18n-placeholder="phCity" placeholder="From the PIN code, or type to pick" oninput="clearFieldHighlight(this)" />
+                  </div>
+                  <div class="floating-field ff-citystate">
+                    <label for="state" data-i18n="lblState">State</label>
+                    <input type="text" id="state" class="lux-input" data-state data-suggest="state" autocomplete="address-level1" data-i18n-placeholder="phState" placeholder="From the PIN code, or type to pick" oninput="clearFieldHighlight(this)" />
                   </div>
                 </div>
 
