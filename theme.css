@@ -2670,3 +2670,44 @@ button.gtile-notes:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); ou
 .staff-upd.is-asked { background: #fff8ec; color: #7a5a1c; }
 .staff-upd b { color: var(--ink, #272729); }
 .staff-upd-btn { padding: 4px 10px !important; font-size: 0.74rem !important; min-height: 0 !important; }
+
+/* Family members section on the client page: tapping it (outside a person's card) opens the
+   Family members pop-up */
+.linked-members-section.is-clickable { cursor: pointer; transition: border-color var(--dur-fast) ease, box-shadow var(--dur-med) ease; }
+@media (hover: hover) { .linked-members-section.is-clickable:hover { box-shadow: 0 10px 24px -18px rgba(124, 35, 61, 0.45); } }
+.linked-members-section.is-clickable:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+.linked-members-section .linked-member-card { cursor: pointer; }
+
+/* Family members pop-up */
+.family-overview-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.family-overview-row {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+  padding: 12px 14px; border-radius: 14px; cursor: pointer;
+  border: 1px solid rgba(124, 35, 61, 0.14); background: #fff; font: inherit; color: inherit;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+}
+@media (hover: hover) { .family-overview-row:hover { border-color: rgba(124, 35, 61, 0.35); background: #fbf4f5; } }
+.family-overview-row:active { transform: scale(0.98); }
+.family-overview-row:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; }
+.family-overview-details { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.family-overview-garments { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+/* Diagram viewer pop-up: the whole card fits the window (no scrollbar), and the magnifier sits on
+   the card's corner. Read details with pinch-to-zoom or the magnifier. */
+.diagram-viewer { max-height: none; overflow: visible; }
+.diagram-viewer .placard-zoom-wrap { width: auto; max-width: 100%; vertical-align: top; }
+.diagram-viewer img {
+  width: auto; max-width: 100%; height: auto;
+  /* the pop-up is at most 90% of the window; its padding, title, frame and buttons take ~330px */
+  max-height: max(320px, calc(90vh - 330px));
+  max-height: max(320px, calc(90dvh - 330px));
+}
+
+/* Pop-ups never show a scrollbar. Content taller than the window still scrolls (finger,
+   trackpad, mouse wheel, keyboard); only the bar itself is hidden. */
+.modal-backdrop, .modal-card, .photo-viewer, .diagram-viewer {
+  scrollbar-width: none;            /* Firefox, new Chrome/Edge */
+  -ms-overflow-style: none;         /* old Edge */
+}
+.modal-backdrop::-webkit-scrollbar, .modal-card::-webkit-scrollbar,
+.photo-viewer::-webkit-scrollbar, .diagram-viewer::-webkit-scrollbar { display: none; width: 0; height: 0; }

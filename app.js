@@ -6022,12 +6022,66 @@ function garmentSortToggleHtml(customerId) {
 }
 function setGarmentSort(mode, customerId) {
   try { localStorage.setItem(GARMENT_SORT_KEY, mode === "recent" ? "recent" : "az"); } catch { /* storage blocked */ }
-  if (customerId && typeof renderClientDetail === "function") renderClientDetail(customerId);
+  if (!customerId || typeof renderClientDetail !== "function") return;
+  // Redrawing the client page used to jump to the top: keep the person where they were
+  const y = window.scrollY;
+  const pane = document.getElementById("clientDetailPane");
+  const paneY = pane ? pane.scrollTop : 0;
+  Promise.resolve(renderClientDetail(customerId)).then(() => {
+    if (pane) pane.scrollTop = paneY;
+    restorePageScroll(y);
+    // keep keyboard focus on the chosen option
+    document.querySelector(`.garment-sort-btn[onclick*="'${mode === "recent" ? "recent" : "az"}'"]`)?.focus({ preventScroll: true });
+  });
+}
+
+// Pop-up: all of a client's family members at a glance (tap the Family members section on the
+// client page). Each person shows relation, nickname, phone and garments; tapping one opens
+// their full profile, and Back comes back here.
+async function openFamilyOverview(customerId) {
+  const cust = await db.customers.get(customerId);
+  if (!cust || cust.deletedAt) return;
+  const relatives = await getLinkedRelativesForCustomer(customerId);
+  const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
+  const rows = await Promise.all(relatives.map(async (r) => {
+    const c = r.customer;
+    const garments = (await getAllRecordsForCustomer(c.id)).length;
+    const fullName = `${c.firstName || ""} ${c.lastName || ""}`.trim();
+    return `<li><button type="button" class="family-overview-row" onclick="openClientProfileView('${c.id}', null, () => openFamilyOverview('${customerId}'))">
+        <span class="fm-avatar" aria-hidden="true">${c.photoUrl ? `<img src="${c.photoUrl}" alt="" />` : escapeHtml(getClientInitials(c))}</span>
+        <span class="fm-text">
+          <span class="fm-name">${escapeHtml(fullName)}</span>
+          <span class="fm-meta">
+            <span class="fm-rel">${escapeHtml(r.relation)}</span>
+            ${c.preferredName ? `<span class="fm-nick">${escapeHtml(c.preferredName)}</span>` : ""}
+          </span>
+          <span class="family-overview-details">
+            ${c.phone ? `<span class="fm-phone tabular-nums">${CLIENT_ICON.phone}${escapeHtml(c.phone)}</span>` : ""}
+            <span class="family-overview-garments tabular-nums">${garments} ${escapeHtml(t(garments === 1 ? "statGarmentOne" : "statGarmentMany"))}</span>
+          </span>
+        </span>
+        <span class="profile-view-relative-go" aria-hidden="true">›</span>
+      </button></li>`;
+  }));
+  openEditEntityModal({
+    badgeText: t("linkedMembersTitle"),
+    title: name,
+    subtitle: relatives.length === 1 ? tx("1 family member") : tx("{n} family members").replace("{n}", relatives.length),
+    bodyHtml: `
+      ${relatives.length
+        ? `<ul class="family-overview-list">${rows.join("")}</ul>`
+        : `<p style="color:var(--muted);">${escapeHtml(t("noLinkedMembers"))}</p>`}
+      <div class="modal-actions" style="margin-top:16px;">
+        <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+        <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;" onclick="closeEditEntityModal(); openAddFamilyChooser('${customerId}')">${escapeHtml(t("btnAddFamilyShort"))}</button>
+      </div>`
+  });
 }
 
 // Pop-up: one client's full profile (read-only, with Edit).
 // fromProfileId: opened from another client's profile (a linked relative) — Close goes back there.
-async function openClientProfileView(customerId, fromProfileId = null) {
+// onBack: optional, what Back/Close returns to (e.g. the Family members pop-up).
+async function openClientProfileView(customerId, fromProfileId = null, onBack = null) {
   const cust = await db.customers.get(customerId);
   if (!cust || cust.deletedAt) return;
   const records = sortGarmentsForDisplay(await getAllRecordsForCustomer(customerId)); // same order as the client page
@@ -6096,14 +6150,15 @@ async function openClientProfileView(customerId, fromProfileId = null) {
 
         <div class="modal-actions profile-view-actions">
           <button type="button" class="detail-delete-btn" onclick="deleteClientFromProfileView('${cust.id}')">${escapeHtml(t("deleteCustomer"))}</button>
-          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(onBack ? tx("← Back") : fromProfileId ? `← ${t("btnBackToProfile")}` : t("btnClose"))}</button>
           ${cust.id !== window.currentSelectedCustomerId ? `<button type="button" class="icon-btn" onclick="openClientFromProfileView('${cust.id}')">${escapeHtml(t("btnOpenClient"))}</button>` : ""}
           <button type="button" class="icon-btn" onclick="downloadClientProfilePdf('${cust.id}', this)">${escapeHtml(t("btnDownloadProfile"))}</button>
           <button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;" onclick="editClientFromProfileView('${cust.id}', ${fromProfileId ? `'${fromProfileId}'` : "null"})">${escapeHtml(t("editProfile"))}</button>
         </div>
       </div>`
   });
-  if (fromProfileId) setEditModalBack(() => openClientProfileView(fromProfileId));
+  if (onBack) setEditModalBack(onBack);
+  else if (fromProfileId) setEditModalBack(() => openClientProfileView(fromProfileId));
 }
 
 // "Open client" from a relative's pop-up: close it and select that client in the list.
@@ -6265,7 +6320,10 @@ async function renderClientDetail(customerId) {
     : escapeHtml(getClientInitials(cust));
 
   const linkedMembersHtml = `
-    <div class="linked-members-section">
+    <div class="linked-members-section${linkedRelatives.length ? " is-clickable" : ""}"
+         ${linkedRelatives.length ? `role="button" tabindex="0" aria-label="${escapeHtml(tx("See all family members"))}"
+         onclick="if (!event.target.closest('button, .linked-member-card')) openFamilyOverview('${cust.id}')"
+         onkeydown="if (event.target === this) activateOnKey(event, () => openFamilyOverview('${cust.id}'))"` : ""}>
       <div class="linked-members-head">
         <h4>${escapeHtml(t("linkedMembersTitle"))}</h4>
         <button type="button" class="icon-btn" style="padding:7px 14px; font-size:0.82rem;" onclick="openAddFamilyChooser('${cust.id}')">
