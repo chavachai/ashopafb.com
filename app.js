@@ -1477,6 +1477,47 @@ function openWhatsAppLink(url) {
   return true;
 }
 
+// ---- Share panel for computers. On a computer, the browser's share function opens the Windows
+// share window, which Windows places itself (near the top or side of the browser) and a web page
+// can't move. So computers get this centred panel in the app instead, with the usual choices one
+// tap away; "More apps" still opens the Windows share window for anything else.
+// Phones keep their own share sheet (it slides up from the bottom, which is where it belongs).
+const usesPhoneShareSheet = () => window.matchMedia("(pointer: coarse)").matches && !isIPadDevice();
+const SHARE_ICONS = {
+  whatsapp: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
+  email: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  copy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  download: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>',
+  more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+};
+// options: [{ value, label, hint, icon }] → resolves to the chosen value, or false if closed.
+// The choice is acted on straight away, inside the browser's time limit for using the tap.
+function chooseShareTarget({ title, note = "", options }) {
+  return showDialog({
+    title,
+    badgeText: tx("Share"),
+    bodyHtml: `${note ? `<p class="share-chooser-note">${escapeHtml(note)}</p>` : ""}
+      <div class="share-chooser">
+        ${options.map(o => `
+          <button type="button" class="share-chooser-btn" onclick="closeDialog('${o.value}')">
+            <span class="share-chooser-icon is-${o.icon}">${SHARE_ICONS[o.icon] || ""}</span>
+            <span class="share-chooser-text">
+              <span class="share-chooser-label">${escapeHtml(o.label)}</span>
+              ${o.hint ? `<span class="share-chooser-hint">${escapeHtml(o.hint)}</span>` : ""}
+            </span>
+          </button>`).join("")}
+      </div>`,
+    buttons: [{ label: tx("Cancel"), value: false, primary: false }],
+  });
+}
+// A phone number as WhatsApp wants it: digits with the country code (10-digit Indian numbers get 91)
+function whatsAppNumber(phone) {
+  let d = String(phone || "").replace(/\D+/g, "");
+  if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) d = `91${d}`;
+  return d.length >= 11 ? d : "";
+}
+
 // Small notice at the bottom of the screen that goes away by itself (never blocks anything).
 function showAppToast(text, kind = "info", ms = 6000) {
   let el = document.getElementById("appToast");
@@ -2342,9 +2383,10 @@ async function openInvoicePdf(customerId, invoiceId, number) {
   openEditEntityModal({
     badgeText: tx("Invoice PDF"), title: number, subtitle: "",
     bodyHtml: `
-      <div class="bill-pdf">
-        <iframe src="${billingPdfUrl}#toolbar=0&view=FitH" title="${escapeHtml(number)}"></iframe>
+      <div class="bill-pdf-pages" id="billPdfPages" aria-label="${escapeHtml(number)}">
+        <p class="bill-empty">${escapeHtml(tx("Preparing the PDF…"))}</p>
       </div>
+      <p class="bill-pdf-hint">${escapeHtml(tx("Pinch or double-tap a page to zoom. Tap a page to see it full screen."))}</p>
       <div class="modal-actions" style="margin-top:12px;">
         <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button>
         <a class="icon-btn" href="${billingPdfUrl}" target="_blank" rel="noopener">${escapeHtml(tx("Open in new tab"))}</a>
@@ -2352,7 +2394,77 @@ async function openInvoicePdf(customerId, invoiceId, number) {
       </div>`,
   });
   setEditModalBack(() => openBillingInvoice(customerId, invoiceId));
-  editModalOnClose = () => { if (billingPdfUrl) { URL.revokeObjectURL(billingPdfUrl); billingPdfUrl = null; } };
+  const pageUrls = [];
+  editModalOnClose = () => {
+    if (billingPdfUrl) { URL.revokeObjectURL(billingPdfUrl); billingPdfUrl = null; }
+    pageUrls.forEach(u => URL.revokeObjectURL(u));
+  };
+  renderPdfPages(res.blob, document.getElementById("billPdfPages"), number, pageUrls);
+}
+
+// Zoho's PDF drawn as pictures inside the app (Mozilla PDF.js, loaded the first time it is needed).
+// A browser's own PDF viewer in a frame drew the page at its own size (left-aligned with white space
+// beside it), caught the scrolling so the screen felt stuck, and on phones showed only a download
+// button (Android) or the first page (iPhone). Pictures fill the width, scroll with the pop-up,
+// pinch-zoom like the rest of the app, and open full screen on a tap.
+const PDFJS_BASE = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build";
+let pdfjsLoading = null;
+function loadPdfJs() {
+  if (!pdfjsLoading) {
+    pdfjsLoading = import(`${PDFJS_BASE}/pdf.min.mjs`).then(lib => {
+      lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
+      return lib;
+    }).catch(err => { pdfjsLoading = null; throw err; });
+  }
+  return pdfjsLoading;
+}
+
+async function renderPdfPages(blob, box, title, pageUrls) {
+  if (!box) return;
+  const fallback = () => {
+    if (!box.isConnected) return;
+    box.innerHTML = `<p class="bill-problem">${escapeHtml(tx("This device can't show the PDF here. Use Download or Open in new tab below."))}</p>`;
+  };
+  let doc;
+  try {
+    const lib = await loadPdfJs();
+    doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+  } catch (err) {
+    console.warn("PDF preview:", err);
+    return fallback();
+  }
+  if (!box.isConnected) return;
+  const pages = Math.min(doc.numPages, 30);
+  const pixels = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1)); // sharp enough to zoom into
+  const width = Math.max(320, box.clientWidth || 600);
+  box.innerHTML = "";
+  for (let n = 1; n <= pages; n++) {
+    if (!box.isConnected) return;                       // closed while drawing
+    const page = await doc.getPage(n);
+    const plain = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: (width / plain.width) * pixels });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    const url = URL.createObjectURL(await new Promise(r => canvas.toBlob(r, "image/png")));
+    pageUrls.push(url);
+    const label = pages > 1 ? `${title} · ${tx("page")} ${n} / ${pages}` : title;
+    const frame = document.createElement("div");
+    frame.className = "bill-pdf-page";
+    frame.innerHTML = `<img src="${url}" alt="${escapeHtml(label)}" />`;
+    box.appendChild(frame);
+    const img = frame.querySelector("img");
+    const zoom = enablePinchZoom(img, { doubleTap: true });
+    img.addEventListener("click", () => {
+      if (zoom?.justGestured() || zoom?.isZoomed()) return;  // end of a pinch, or reading zoomed in
+      openPhotoViewer(url, label, { card: true });
+    });
+  }
+  if (doc.numPages > pages) {
+    box.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Only the first 30 pages are shown. Download the PDF to see all of it."))}</p>`);
+  }
+  doc.destroy();
 }
 
 // ---- Record a payment received
@@ -2398,7 +2510,7 @@ async function openRecordPayment(customerId, invoiceId = "") {
         <div class="inv-meta">
           <div class="floating-field">
             <label for="payAmount">${escapeHtml(tx("Amount received (₹)"))}</label>
-            <input id="payAmount" class="lux-input tabular-nums" inputmode="decimal" autocomplete="off" value="${escapeHtml(amount ? String(amount) : "")}" placeholder="0.00" />
+            <input id="payAmount" class="lux-input tabular-nums" data-amount="2" inputmode="decimal" autocomplete="off" value="${escapeHtml(amount ? String(amount) : "")}" placeholder="0.00" />
           </div>
           <div class="floating-field">
             <label for="payDate">${escapeHtml(tx("Payment date"))}</label>
@@ -2551,6 +2663,25 @@ const ALL_INV_FILTERS = [
 ];
 const daysBetween = (fromIso, toIso) => Math.round((Date.parse(`${toIso}T12:00:00`) - Date.parse(`${fromIso}T12:00:00`)) / 86400000);
 
+// Sort orders for All invoices (the choice is remembered on this device). Ties keep the newest
+// invoice number first, so the order never jumps around between refreshes.
+const ALL_INV_SORT_KEY = "fitfolio_allinv_sort";
+const invNo = (x) => Number(String(x.invoice_number).replace(/\D+/g, "")) || 0;
+const ALL_INV_SORTS = {
+  date_desc:    { label: "Date: newest first",      cmp: (a, b) => b.date.localeCompare(a.date) },
+  date_asc:     { label: "Date: oldest first",      cmp: (a, b) => a.date.localeCompare(b.date) },
+  due_asc:      { label: "Due date: soonest first", cmp: (a, b) =>
+                    (isOpenInvoice(b) - isOpenInvoice(a)) || (a.due_date || "9999").localeCompare(b.due_date || "9999") },
+  amount_desc:  { label: "Amount: high to low",     cmp: (a, b) => b.total - a.total },
+  amount_asc:   { label: "Amount: low to high",     cmp: (a, b) => a.total - b.total },
+  balance_desc: { label: "Balance due: highest first", cmp: (a, b) => b.balance - a.balance },
+  client_asc:   { label: "Client name: A–Z",        cmp: (a, b) => (a.customer_name || "").localeCompare(b.customer_name || "", undefined, { sensitivity: "base" }) },
+  number_desc:  { label: "Invoice #: newest first", cmp: (a, b) => invNo(b) - invNo(a) },
+};
+function savedAllInvSort() {
+  try { const v = localStorage.getItem(ALL_INV_SORT_KEY); return ALL_INV_SORTS[v] ? v : "date_desc"; } catch (_) { return "date_desc"; }
+}
+
 // "Due today" / "Due in 3 days" / "Overdue by 2 days" for an open invoice, like Zoho's list
 function invoiceDueText(x, today) {
   if (!isOpenInvoice(x) || !x.due_date) return "";
@@ -2567,7 +2698,7 @@ function invoiceStatusChip(x, today) {
 
 async function openAllInvoices() {
   if (!activeUser) return;
-  allInvoices = { data: allInvoices?.data || null, filter: allInvoices?.filter || "all", query: "" };
+  allInvoices = { data: allInvoices?.data || null, filter: allInvoices?.filter || "all", query: "", sort: savedAllInvSort() };
   openEditEntityModal({
     badgeText: tx("All invoices"),
     title: tx("All invoices"),
@@ -2581,6 +2712,12 @@ async function openAllInvoices() {
           </div>
           <input type="search" id="allInvSearch" class="lux-input allinv-search" autocomplete="off"
                  placeholder="${escapeHtml(tx("Search client or invoice #"))}" aria-label="${escapeHtml(tx("Search invoices"))}" />
+          <div class="allinv-sort">
+            <label for="allInvSort">${escapeHtml(tx("Sort"))}</label>
+            <select id="allInvSort" class="lux-input">
+              ${Object.entries(ALL_INV_SORTS).map(([k, o]) => `<option value="${k}"${k === allInvoices.sort ? " selected" : ""}>${escapeHtml(tx(o.label))}</option>`).join("")}
+            </select>
+          </div>
           <button type="button" class="bill-refresh" id="allInvRefresh" title="${escapeHtml(tx("Refresh"))}" aria-label="${escapeHtml(tx("Refresh"))}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           </button>
@@ -2597,6 +2734,12 @@ async function openAllInvoices() {
   }));
   document.getElementById("allInvSearch").addEventListener("input", (e) => {
     allInvoices.query = e.target.value;
+    renderAllInvoices();
+  });
+  document.getElementById("allInvSort").addEventListener("change", (e) => {
+    if (!ALL_INV_SORTS[e.target.value]) return;
+    allInvoices.sort = e.target.value;
+    try { localStorage.setItem(ALL_INV_SORT_KEY, e.target.value); } catch (_) { /* private mode: just this time */ }
     renderAllInvoices();
   });
   document.getElementById("allInvRefresh").addEventListener("click", () => loadAllInvoices());
@@ -2654,6 +2797,8 @@ function renderAllInvoices() {
     if (st.filter === "draft" && x.status !== "draft") return false;
     return !q || x.customer_name.toLowerCase().includes(q) || x.invoice_number.toLowerCase().includes(q);
   });
+  const order = (ALL_INV_SORTS[st.sort] || ALL_INV_SORTS.date_desc).cmp;
+  rows.sort((a, b) => order(a, b) || invNo(b) - invNo(a));
   list.innerHTML = rows.length ? rows.map(x => {
     const due = invoiceDueText(x, today);
     const inner = `
@@ -2856,16 +3001,16 @@ function renderInvoiceLines() {
       </div>
       <div class="inv-c inv-c-qty">
         <label class="inv-cell-label" for="invQty${i}">${escapeHtml(tx("Qty"))}</label>
-        <input id="invQty${i}" class="lux-input tabular-nums" data-k="quantity" inputmode="decimal" autocomplete="off" value="${escapeHtml(l.quantity)}" />
+        <input id="invQty${i}" class="lux-input tabular-nums" data-k="quantity" data-amount="2" inputmode="decimal" autocomplete="off" value="${escapeHtml(l.quantity)}" />
       </div>
       <div class="inv-c inv-c-rate">
         <label class="inv-cell-label" for="invRate${i}">${escapeHtml(tx("Rate"))}</label>
-        <input id="invRate${i}" class="lux-input tabular-nums" data-k="rate" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${escapeHtml(l.rate)}" />
+        <input id="invRate${i}" class="lux-input tabular-nums" data-k="rate" data-amount="2" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${escapeHtml(l.rate)}" />
       </div>
       <div class="inv-c inv-c-disc">
         <label class="inv-cell-label" for="invDisc${i}">${escapeHtml(tx("Discount"))}</label>
         <div class="inv-disc">
-          <input id="invDisc${i}" class="tabular-nums" data-k="discount" inputmode="decimal" autocomplete="off" placeholder="0" value="${escapeHtml(l.discount)}" />
+          <input id="invDisc${i}" class="tabular-nums" data-k="discount" data-amount="2" inputmode="decimal" autocomplete="off" placeholder="0" value="${escapeHtml(l.discount)}" />
           <div class="inv-dtype">
             <button type="button" class="inv-dtype-btn" aria-haspopup="listbox" aria-expanded="false"
                     aria-label="${escapeHtml(tx("Discount type"))}: ${l.discountType === "amount" ? "₹" : "%"}">
@@ -4794,6 +4939,28 @@ async function removeCustomerLink(linkId, currentCustomerId, otherCustomerName) 
 }
 
 // ================= NUMERIC & UNIT HELPERS =================
+// Money and quantity boxes (<input data-amount>, e.g. invoice rate, discount, quantity, payment):
+// only digits and one decimal point, at most 2 decimals. Letters, ₹, spaces and other characters
+// are dropped as they are typed or pasted. Commas are thousands separators in India (1,500 or
+// 1,50,000), so they are dropped too, never read as a decimal point. The cursor stays in place.
+// Runs before the box's own listeners (capture), so they always see the cleaned value.
+function cleanAmountText(text, decimals = 2) {
+  let v = String(text).replace(/[^0-9.]/g, "");
+  const dot = v.indexOf(".");
+  if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, "").slice(0, decimals);
+  return v;
+}
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement) || !el.hasAttribute("data-amount")) return;
+  const before = el.value;
+  const clean = cleanAmountText(before, Number(el.dataset.amount) || 2);
+  if (clean === before) return;
+  const caret = el.selectionStart ?? before.length;
+  const keptBeforeCaret = cleanAmountText(before.slice(0, caret), 99).length;
+  el.value = clean;
+  try { el.setSelectionRange(Math.min(keptBeforeCaret, clean.length), Math.min(keptBeforeCaret, clean.length)); } catch (_) { /* not focused */ }
+}, true);
 // Phone typed freely (My profile): digits, one leading "+", spaces, brackets and dashes only
 function sanitizePhoneInput(inputEl) {
   if (!inputEl) return;
@@ -7234,18 +7401,20 @@ function openPhotoViewer(src, caption = "", opts = {}) {
         <figcaption class="photo-viewer-caption"></figcaption>
       </figure>`;
     const viewerImg = viewer.querySelector(".photo-viewer-img");
-    // Gestures anywhere on the dark backdrop zoom the card too (fingers don't have to be on it)
+    // Every picture here can be pinched, double-tapped or Ctrl+wheeled to zoom, and dragged once
+    // zoomed (client photos too, not only measurement cards). Gestures anywhere on the dark
+    // backdrop zoom it, so fingers don't have to be on the picture.
     viewer._zoom = enablePinchZoom(viewerImg, {
       surface: viewer,
       bounds: () => ({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
-      enabled: () => viewer.classList.contains("is-card"),
       doubleTap: true,
       wheel: true
     });
     viewer.addEventListener("click", (e) => {
-      if (viewer.classList.contains("is-card")) {
-        if (viewer._zoom?.justGestured()) return;           // the end of a pinch/drag, not a tap
-        if (e.target.closest(".photo-viewer-img")) return;
+      if (viewer._zoom?.justGestured()) return;             // the end of a pinch/drag, not a tap
+      if (e.target.closest(".photo-viewer-img")) {
+        // A card stays open when tapped; a photo closes on a tap, unless it is zoomed in
+        if (viewer.classList.contains("is-card") || viewer._zoom?.isZoomed()) return;
       }
       closePhotoViewer();
     });
@@ -8173,7 +8342,7 @@ async function startEditClientProfile(customerId) {
     title: `${cust.firstName} ${cust.lastName}`,
     subtitle: `${t("lastEditedLabel")}: ${formatDateTime(cust.updatedAt)}`,
     bodyHtml: `
-      <form id="modalEditProfileForm" onsubmit="saveModalClientProfile(event, '${cust.id}')">
+      <form id="modalEditProfileForm" novalidate onsubmit="saveModalClientProfile(event, '${cust.id}')">
         <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; padding:12px 14px; background:var(--bg-blush); border:1px solid var(--border); border-radius:14px;">
           <button type="button" class="client-avatar-thumb lg photo-preview-btn${hasPhoto ? " has-photo" : ""}" id="modalClientPhotoCard"
                aria-label="${escapeHtml(tx("View photo"))}" onclick="openPhotoFromPreview('modalClientPhotoImg', 'modalClientPhotoInput')">${thumbHtml}</button>

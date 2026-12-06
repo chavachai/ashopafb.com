@@ -1271,7 +1271,8 @@
     const nextBtn = document.getElementById("placardNextBtn");
     // Start copying, then open WhatsApp in the same tap (both need the tap; waiting would lose it)
     const copying = navigator.clipboard.write([new ClipboardItem({ "image/png": cards[i].blob })]);
-    if (typeof openWhatsAppLink === "function") openWhatsAppLink("https://wa.me/");
+    // iPad switches back to WhatsApp each time; a computer keeps the WhatsApp tab from the first card
+    if (typeof openWhatsAppLink === "function" && (i === 0 || onIPadCopy)) openWhatsAppLink("https://wa.me/");
     try {
       await copying;
     } catch {
@@ -1375,7 +1376,7 @@
             ${!useShareSheet && canCopy ? `<button type="button" class="icon-btn" id="placardCopyBtn">${escapeHtml(t("btnCopyImage"))}</button>` : ""}
             ${useShareSheet
               ? `<button type="button" class="btn-couture share-main-btn" id="placardSendBtn">${shareIcon} ${escapeHtml(tx("Share"))}</button>`
-              : `${canShareAnyFiles ? `<button type="button" class="btn-couture share-main-btn" id="placardShareBtn" title="${escapeHtml(t("btnShareOther"))}">${shareIcon} ${escapeHtml(tx("Share"))}</button>` : ""}`}
+              : `${canShareAnyFiles || canCopy ? `<button type="button" class="btn-couture share-main-btn" id="placardShareBtn" title="${escapeHtml(t("btnShareOther"))}">${shareIcon} ${escapeHtml(tx("Share"))}</button>` : ""}`}
           </div>
         </div>`
     });
@@ -1405,7 +1406,31 @@
     document.getElementById("placardShareBtn")?.addEventListener("click", async () => {
       const ready = state.readyCards && state.readyCards.length === state.selected.size ? state.readyCards : null;
       const cards = ready || await selectedCards();
-      if (cards.length && !(await shareFiles(cards))) setStatus(t("placardCopyFailed"), true);
+      if (!cards.length) return;
+      // Computers: the app's centred share panel. The Windows share window opens wherever Windows
+      // puts it (a web page can't move it), so it is only the last choice, "More apps".
+      if (typeof chooseShareTarget === "function") {
+        const many = cards.length > 1;
+        const choice = await chooseShareTarget({
+          title: many ? t("placardTitleMulti") : t("placardTitle"),
+          options: [
+            ...(canCopy ? [{ value: "whatsapp", icon: "whatsapp", label: "WhatsApp",
+              hint: many ? tx("Copies the cards one at a time and opens WhatsApp: paste each in the chat")
+                         : tx("Copies the card and opens WhatsApp: paste it in the chat") }] : []),
+            { value: "download", icon: "download", label: tx("Download"), hint: many ? tx("Saves each card as a picture") : tx("Saves the card as a picture") },
+            ...(canShareFilesNow(cards.map(c => c.file)) ? [{ value: "more", icon: "more", label: tx("More apps…"), hint: tx("The Windows share window") }] : []),
+          ],
+        });
+        if (choice === "whatsapp") await ipadCopyCard(cards, 0);
+        else if (choice === "download") document.getElementById("placardDownloadBtn")?.click();
+        else if (choice === "more" && !(await shareFiles(cards))) setStatus(t("placardCopyFailed"), true);
+        return;
+      }
+      if (!(await shareFiles(cards))) setStatus(t("placardCopyFailed"), true);
+    });
+    // Several cards to WhatsApp: "Copy card 2 of 3" copies the next one and opens WhatsApp again
+    document.getElementById("placardNextBtn")?.addEventListener("click", async () => {
+      if (ipadQueue) await ipadCopyCard(ipadQueue.cards, ipadQueue.next);
     });
     document.getElementById("placardCopyBtn")?.addEventListener("click", async () => {
       const cards = await selectedCards();

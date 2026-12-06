@@ -976,6 +976,8 @@
     const firstName = cleanName.split(" ")[0];
     const allGarments = Object.keys(REMOTE_GARMENT_FIELDS);
     const canShareSheet = typeof navigator.share === "function";
+    // Computers get the app's centred share panel (chooseShareTarget in app.js); phones their share sheet
+    const useChooser = typeof chooseShareTarget === "function" && !(typeof usesPhoneShareSheet === "function" && usesPhoneShareSheet());
     const shareable = isLinkShareable();
     const label = g => (typeof garmentName === "function" ? garmentName(g) : g);
 
@@ -1005,7 +1007,7 @@
       <div class="field-hint" id="shareLinkNote" style="margin-bottom:18px;">Works once · expires in ${LINK_VALID_DAYS} days</div>
       <div class="modal-actions share-actions">
         <button type="button" class="icon-btn" onclick="dismissEditModal()">Close</button>
-        ${canShareSheet ? `<button type="button" class="btn-couture share-main-btn" id="shareViaBtn" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> ${escapeHtml(tx_("Share"))}</button>` : ""}
+        ${canShareSheet || useChooser ? `<button type="button" class="btn-couture share-main-btn" id="shareViaBtn" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> ${escapeHtml(tx_("Share"))}</button>` : ""}
       </div>`;
 
     const backdrop = document.getElementById("editEntityModalBackdrop");
@@ -1189,11 +1191,43 @@
       showShareToast(`${how} — the link works once and expires in ${LINK_VALID_DAYS} days.`);
     };
 
-    if (viaBtn) viaBtn.addEventListener("click", async () => {
+    const shareSheet = async () => {
       try {
         await navigator.share({ title: `${BOUTIQUE_NAME} — measurement form`, text: message(), url: urlInput.value });
         finishSharing(`Link shared with ${firstName}`);
       } catch (_) { /* share sheet closed without sharing: keep the pop-up open */ }
+    };
+    if (viaBtn) viaBtn.addEventListener("click", async () => {
+      if (!useChooser) return shareSheet();
+      const url = urlInput.value;
+      if (!url) return;
+      const text = `${message()} ${url}`;
+      const wa = whatsAppNumber(customerPhone);
+      const choice = await chooseShareTarget({
+        title: tx_("Send the link"),
+        note: cleanName,
+        options: [
+          { value: "whatsapp", icon: "whatsapp", label: "WhatsApp",
+            hint: wa ? tx_("Opens a chat with the client, message ready") : tx_("Opens WhatsApp with the message ready") },
+          { value: "email", icon: "email", label: tx_("Email"), hint: tx_("Opens your email app") },
+          { value: "copy", icon: "copy", label: tx_("Copy message"), hint: tx_("Paste it anywhere") },
+          ...(canShareSheet ? [{ value: "more", icon: "more", label: tx_("More apps…"), hint: tx_("The Windows share window") }] : []),
+        ],
+      });
+      if (choice === "whatsapp") {
+        const link = `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
+        const opened = typeof openWhatsAppLink === "function" ? openWhatsAppLink(link) : Boolean(window.open(link, "_blank", "noopener"));
+        if (opened) finishSharing(`WhatsApp opened for ${firstName}`);
+        else setNote("The browser blocked the new window. Allow pop-ups for this site, or copy the message instead.", true);
+      } else if (choice === "email") {
+        window.location.href = `mailto:?subject=${encodeURIComponent(`${BOUTIQUE_NAME} — measurement form`)}&body=${encodeURIComponent(text)}`;
+        finishSharing(`Email started for ${firstName}`);
+      } else if (choice === "copy") {
+        if (await copyText(text)) finishSharing(`Message copied for ${firstName}`);
+        else setNote("Couldn't copy automatically. Press and hold the link above to copy it.", true);
+      } else if (choice === "more") {
+        await shareSheet();
+      }
     });
 
     const preselect = (Array.isArray(initialGarment) ? initialGarment : [initialGarment]).filter(g => g && REMOTE_GARMENT_FIELDS[g]);

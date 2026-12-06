@@ -2647,6 +2647,10 @@ html.popup-scroll-hold { scroll-behavior: auto !important; }
 .photo-viewer.is-card .photo-viewer-img.is-zoomed { cursor: grab; }
 .photo-viewer.is-card .photo-viewer-img.is-zoomed:active { cursor: grabbing; }
 .photo-viewer.is-card .photo-viewer-close { position: fixed; z-index: 1; }
+/* Client photos zoom the same way as cards: every finger gesture goes to the app's zoom */
+.photo-viewer { overflow: hidden; overscroll-behavior: contain; touch-action: none; }
+.photo-viewer-img { transform-origin: 0 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.photo-viewer-img.is-zoomed { cursor: grab; }
 
 /* Cards inside the share / view windows: pinch to zoom in place. One finger keeps scrolling the
    window, up/down and sideways between several cards (pan-x pan-y); the frame clips the picture
@@ -2917,8 +2921,12 @@ html.popup-scroll-hold { scroll-behavior: auto !important; }
 .bill-line-main { display: grid; gap: 2px; min-width: 0; }
 .bill-line-name { font-weight: 700; color: var(--ink, #272729); }
 .bill-line-amount { font-weight: 700; white-space: nowrap; }
-.bill-pdf { height: min(72vh, 900px); border-radius: 12px; overflow: hidden; border: 1px solid rgba(124, 35, 61, 0.12); background: #f4f1ee; }
-.bill-pdf iframe { width: 100%; height: 100%; border: 0; }
+/* Invoice PDF drawn as page pictures: full width, centred, scroll with the pop-up, pinch to zoom */
+.bill-pdf-pages { display: grid; gap: 14px; justify-items: center; padding: 12px; border-radius: 14px; background: #efebe7; }
+.bill-pdf-page { width: 100%; overflow: hidden; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgba(39, 39, 41, 0.12), 0 8px 24px -12px rgba(39, 39, 41, 0.25); }
+.bill-pdf-page img { display: block; width: 100%; height: auto; transform-origin: 0 0; cursor: zoom-in; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.bill-pdf-page img.is-zoomed { cursor: grab; }
+.bill-pdf-hint { margin: 8px 0 0; text-align: center; font-size: 0.78rem; color: var(--muted, #69575c); }
 .bill-plan { display: grid; gap: 6px; margin-top: 14px; }
 .bill-plan:empty { display: none; }
 .bill-plan .bill-kv { padding: 8px 12px; border-radius: 10px; background: rgba(124, 35, 61, 0.04); }
@@ -2938,5 +2946,30 @@ html.popup-scroll-hold { scroll-behavior: auto !important; }
   .bill-totals.is-two > .bill-total:first-child { grid-column: auto; }
   .bill-actions { justify-content: stretch; }
   .bill-actions > * { flex: 1 1 0; }
-  .bill-pdf { height: 64vh; }
 }
+
+/* Share panel on computers (chooseShareTarget): centred in the app, not the Windows share window */
+.share-chooser-note { margin: 0 0 10px; color: var(--muted, #69575c); font-size: 0.88rem; }
+.share-chooser { display: grid; gap: 8px; margin-top: 4px; }
+.share-chooser-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px;
+                     border: 1px solid rgba(124, 35, 61, 0.12); background: #fff; cursor: pointer; text-align: left; font: inherit; color: inherit;
+                     transition: border-color 0.15s ease, background 0.15s ease; }
+.share-chooser-btn:hover { border-color: rgba(124, 35, 61, 0.35); background: rgba(124, 35, 61, 0.03); }
+.share-chooser-btn:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.35); outline-offset: 2px; }
+.share-chooser-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+                      border-radius: 12px; background: rgba(124, 35, 61, 0.08); color: var(--burgundy, #7c233d); }
+.share-chooser-icon.is-whatsapp { background: rgba(37, 211, 102, 0.14); color: #128c4a; }
+.share-chooser-text { display: grid; gap: 2px; min-width: 0; }
+.share-chooser-label { font-weight: 700; font-size: 0.95rem; color: var(--ink, #272729); }
+.share-chooser-hint { font-size: 0.8rem; color: var(--muted, #69575c); }
+
+/* All invoices: sort menu, beside the search */
+.allinv-sort { display: flex; align-items: center; gap: 8px; flex: 0 1 250px; min-width: 200px; }
+.allinv-sort > label { flex: 0 0 auto; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted, #69575c); }
+.allinv-sort .lux-input { flex: 1 1 auto; min-width: 0; padding: 9px 12px; font-size: 0.88rem; }
+@media (max-width: 560px) {
+  .allinv-search, .allinv-sort { flex: 1 1 100%; }
+}
+/* Toolbar: filter chips on their own row; search, sort and refresh share the row below */
+.allinv-filters { flex: 1 1 100%; }
+.allinv-search { flex: 1 1 220px; }
