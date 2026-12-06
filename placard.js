@@ -1205,6 +1205,7 @@
     if (!n) {
       state.readyCards = null;
       preview.innerHTML = `<p class="placard-empty">${escapeHtml(t("placardNeedOne"))}</p>`;
+      delete preview.dataset.cardKey;
     } else {
       const cards = await selectedCards();
       state.readyCards = cards; // ready before any tap, so the share menu opens straight from the tap
@@ -1216,20 +1217,35 @@
       }));
       // Each card can be opened large (magnifier, or tap the card) to read every value
       const zoomIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6M11 8v6M8 11h6"/></svg>';
-      preview.innerHTML = cards.map((c, i) => `<figure class="placard-item">
-          <span class="placard-zoom-wrap">
-            <img src="${c.url}" alt="${escapeHtml(c.d.garment)}" data-zoom="${i}" />
-            <button type="button" class="placard-zoom-btn" data-zoom="${i}" aria-label="${escapeHtml(tx("View larger"))}" title="${escapeHtml(tx("View larger"))}">${zoomIcon}</button>
-          </span>
-          <figcaption>${escapeHtml(c.d.garment)}</figcaption></figure>`).join("");
-      sizePreviewCards(preview, sizes);
-      // Pinch a card right here to zoom it (two fingers; one finger still scrolls the window)
-      preview.querySelectorAll("img[data-zoom]").forEach(img => { if (typeof enablePinchZoom === "function") enablePinchZoom(img); });
-      preview.querySelectorAll("[data-zoom]").forEach(el => el.addEventListener("click", () => {
-        if (preview.querySelector(`img[data-zoom="${el.dataset.zoom}"]`)?._pinchZoom?.justGestured()) return; // end of a pinch, not a tap
-        const c = cards[Number(el.dataset.zoom)];
-        if (c && typeof openPhotoViewer === "function") openPhotoViewer(c.url, c.d.garment, { card: true });
-      }));
+      // Same garments as on screen (e.g. only the client name or card style changed): swap the
+      // pictures in place. Rebuilding the preview reset its scroll, and scroll-snap then jumped
+      // to centre a card, so the person lost their place.
+      const cardKey = selectedRecords().map(r => r.id).join("|");
+      const shownImgs = [...preview.querySelectorAll("img[data-zoom]")];
+      if (preview.dataset.cardKey === cardKey && shownImgs.length === cards.length) {
+        shownImgs.forEach((img, i) => {
+          img._pinchZoom?.reset();
+          img.src = cards[i].url;
+          img.alt = cards[i].d.garment;
+        });
+        sizePreviewCards(preview, sizes);
+      } else {
+        preview.innerHTML = cards.map((c, i) => `<figure class="placard-item">
+            <span class="placard-zoom-wrap">
+              <img src="${c.url}" alt="${escapeHtml(c.d.garment)}" data-zoom="${i}" />
+              <button type="button" class="placard-zoom-btn" data-zoom="${i}" aria-label="${escapeHtml(tx("View larger"))}" title="${escapeHtml(tx("View larger"))}">${zoomIcon}</button>
+            </span>
+            <figcaption>${escapeHtml(c.d.garment)}</figcaption></figure>`).join("");
+        preview.dataset.cardKey = cardKey;
+        sizePreviewCards(preview, sizes);
+        // Pinch a card right here to zoom it (two fingers; one finger still scrolls the window)
+        preview.querySelectorAll("img[data-zoom]").forEach(img => { if (typeof enablePinchZoom === "function") enablePinchZoom(img); });
+        preview.querySelectorAll("[data-zoom]").forEach(el => el.addEventListener("click", () => {
+          if (preview.querySelector(`img[data-zoom="${el.dataset.zoom}"]`)?._pinchZoom?.justGestured()) return; // end of a pinch, not a tap
+          const c = (state.readyCards || [])[Number(el.dataset.zoom)]; // the cards on screen now (they may have been swapped)
+          if (c && typeof openPhotoViewer === "function") openPhotoViewer(c.url, c.d.garment, { card: true });
+        }));
+      }
     }
     // Buttons that depend on how many cards are selected
     const copyBtn = document.getElementById("placardCopyBtn");

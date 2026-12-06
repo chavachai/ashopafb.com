@@ -5987,13 +5987,42 @@ function activateOnKey(e, fn) {
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); }
 }
 
+// ---------------- Garment order (client profile) ----------------
+// A–Z by the garment's name (custom sheets by their title), or Recent (last updated first).
+// The choice is remembered on this device.
+const GARMENT_SORT_KEY = "fitfolio_garment_sort";
+function garmentSortMode() {
+  try { return localStorage.getItem(GARMENT_SORT_KEY) === "recent" ? "recent" : "az"; } catch { return "az"; }
+}
+function garmentDisplayName(m) {
+  const isCustom = Boolean(m.isCustomRecord || m.garmentType === "Custom");
+  return isCustom ? (m.customTitle || garmentName("Custom")) : garmentName(m.garmentType);
+}
+function sortGarmentsForDisplay(list) {
+  const when = (m) => new Date(m.updatedAt || m.createdAt || 0).getTime();
+  const copy = [...list];
+  if (garmentSortMode() === "recent") return copy.sort((a, b) => when(b) - when(a));
+  const lang = currentLang === "te" ? "te" : "en";
+  return copy.sort((a, b) =>
+    garmentDisplayName(a).localeCompare(garmentDisplayName(b), lang, { sensitivity: "base", numeric: true }) || when(b) - when(a));
+}
+function garmentSortToggleHtml(customerId) {
+  const mode = garmentSortMode();
+  const btn = (value, label) => `<button type="button" class="garment-sort-btn${mode === value ? " active" : ""}" aria-pressed="${mode === value}"
+      onclick="setGarmentSort('${value}', '${customerId}')">${escapeHtml(label)}</button>`;
+  return `<span class="garment-sort" role="group" aria-label="${escapeHtml(tx("Sort garments"))}">${btn("az", tx("A–Z"))}${btn("recent", tx("Recent"))}</span>`;
+}
+function setGarmentSort(mode, customerId) {
+  try { localStorage.setItem(GARMENT_SORT_KEY, mode === "recent" ? "recent" : "az"); } catch { /* storage blocked */ }
+  if (customerId && typeof renderClientDetail === "function") renderClientDetail(customerId);
+}
+
 // Pop-up: one client's full profile (read-only, with Edit).
 // fromProfileId: opened from another client's profile (a linked relative) — Close goes back there.
 async function openClientProfileView(customerId, fromProfileId = null) {
   const cust = await db.customers.get(customerId);
   if (!cust || cust.deletedAt) return;
-  const records = await getAllRecordsForCustomer(customerId);
-  records.sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+  const records = sortGarmentsForDisplay(await getAllRecordsForCustomer(customerId)); // same order as the client page
   const relatives = await getLinkedRelativesForCustomer(customerId);
   const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
   const age = ageFromBirthYear(cust.birthYear);
@@ -6274,7 +6303,7 @@ async function renderClientDetail(customerId) {
   // Tapping a tile opens the measurements; the ✎ button opens them straight in edit mode.
   const measurementsHtml = measurements.length === 0
     ? `<div class="detail-empty">${escapeHtml(t("noFittingsForClient"))}</div>`
-    : `<div class="gtile-grid">${measurements.map(m => {
+    : `<div class="gtile-grid">${sortGarmentsForDisplay(measurements).map(m => {
         const entries = orderedMeasurementEntries(m);
         const c = measuredCounts(m, entries);
         const isCustom = c.isCustom;
@@ -6373,6 +6402,7 @@ async function renderClientDetail(customerId) {
     <section class="detail-section">
       <div class="detail-section-head">
         <h4>${escapeHtml(t("garmentsHeading"))}</h4>
+        ${measurements.length > 1 ? garmentSortToggleHtml(cust.id) : ""}
         ${measurements.length ? `<button type="button" class="section-share-btn" onclick="openClientPlacards('${cust.id}')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
           ${escapeHtml(t("btnShareCards"))}</button>` : ""}
