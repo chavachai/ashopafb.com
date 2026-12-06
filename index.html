@@ -2205,6 +2205,7 @@
       <button class="nav-tab" data-view="hubView" data-i18n="navHub" onclick="switchView('hubView')">Studio Hub</button>
       <button class="nav-tab" data-view="newView" data-i18n="navNew" onclick="startNewFitting()">Add client</button>
       <button class="nav-tab" data-view="archiveView" data-i18n="navArchive" onclick="openArchiveFiltered('all')">Client records</button>
+      <button class="nav-tab" data-view="billingView" data-i18n="navBilling" onclick="openBillingBook()">Billing</button>
     </nav>
 
     <div class="header-actions">
@@ -2212,7 +2213,7 @@
         <button type="button" class="lang-opt-btn" id="langBtnEn" onclick="setLanguage('en')">EN</button>
         <button type="button" class="lang-opt-btn" id="langBtnTe" onclick="setLanguage('te')">తెలుగు</button>
       </div>
-      <button type="button" class="sync-pill tabular-nums" onclick="syncNow(true)" title="Sync now" aria-label="Sync status. Tap to sync now.">
+      <button type="button" class="sync-pill tabular-nums" onclick="syncNow(true)" title="Save to cloud now" aria-label="Cloud save status. Tap to save now.">
         <span class="status-dot online" id="netDot"></span>
         <span id="netText">Online</span>
         <span id="queueText">Synced</span>
@@ -2256,8 +2257,7 @@
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openAccountSettingsFromMenu()">My profile</button>
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openStaffAccess()">Staff access</button>
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openBackupManager()">Backup manager</button>
-          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openAllInvoices()">All invoices</button>
-          <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); openZohoSync()">Zoho sync</button>
+          <button type="button" class="profile-menu-item needs-billing" role="menuitem" onclick="closeProfileMenu(); openZohoSync()">Zoho status</button>
           <button type="button" class="profile-menu-item" role="menuitem" id="installAppMenuItem" hidden onclick="closeProfileMenu(); installApp()">Install app</button>
           <div class="profile-menu-divider"></div>
           <button type="button" class="profile-menu-item" role="menuitem" onclick="closeProfileMenu(); lockPortal()">Sign out</button>
@@ -2449,6 +2449,18 @@
               <p data-i18n="archiveCardDesc">Search clients, review saved sheets, add custom records, and edit details.</p>
             </div>
             <div class="tile-link" style="color:var(--burgundy);"><span data-i18n="browseBookLink">Browse Client Profiles</span> <span class="tile-arrow">→</span></div>
+          </div>
+        </div>
+
+        <!-- Billing: slim, so measurements stay the main thing on Home (filled by refreshHomeBilling) -->
+        <div class="home-billing needs-billing" id="homeBilling" hidden>
+          <div class="home-billing-main">
+            <span class="home-billing-label">Billing</span>
+            <div class="home-billing-figures" id="homeBillingFigures"><span class="home-billing-note">Loading from Zoho…</span></div>
+          </div>
+          <div class="home-billing-actions">
+            <button type="button" class="icon-btn" onclick="openBillingBook('invoices')">Invoices</button>
+            <button type="button" class="icon-btn" onclick="openBillingBook('payments')">Payments</button>
           </div>
         </div>
 
@@ -2803,6 +2815,23 @@
       </div>
     </section>
 
+    <!-- 5. BILLING: every client's invoices and payments, live from Zoho (drawn by mountBillingBook in app.js) -->
+    <section id="billingView" class="view">
+      <div class="sheet-card billing-page">
+        <div class="sheet-header">
+          <div>
+            <h2 data-i18n="navBilling">Billing</h2>
+            <p>Every client's invoices and payments, live from Zoho Invoice.</p>
+          </div>
+          <div class="billing-sync">
+            <button type="button" class="icon-btn" id="billingSyncBtn" onclick="syncBilling(this)">Sync now</button>
+            <span class="zoho-live-note" id="billingUpdated" aria-live="polite"></span>
+          </div>
+        </div>
+        <div id="billingViewBody"></div>
+      </div>
+    </section>
+
     <!-- 4. CLIENT PROFILES (ARCHIVE) -->
     <section id="archiveView" class="view">
       <div class="sheet-card">
@@ -2854,6 +2883,7 @@
     <button type="button" class="mobile-nav-btn" data-view="hubView" data-i18n="navHub" onclick="switchView('hubView')">Studio Hub</button>
     <button type="button" class="mobile-nav-btn" data-view="newView" data-i18n="navNew" onclick="startNewFitting()">Add client</button>
     <button type="button" class="mobile-nav-btn" data-view="archiveView" data-i18n="navArchive" onclick="openArchiveFiltered('all')">Client records</button>
+    <button type="button" class="mobile-nav-btn" data-view="billingView" data-i18n="navBilling" onclick="openBillingBook()">Billing</button>
   </nav>
 
   <!-- FLOATING MODAL FOR EDITING EXISTING PROFILE OR MEASUREMENT RECORD -->

@@ -214,9 +214,17 @@
     const place = () => {
       const r = trigger.getBoundingClientRect();
       panel.style.minWidth = `${r.width}px`;
-      panel.style.left = `${Math.max(8, Math.min(r.left, innerWidth - Math.max(r.width, 180) - 8))}px`;
-      const below = innerHeight - r.bottom, needed = Math.min(panel.scrollHeight, 300) + 12;
-      if (below < needed && r.top > below) { panel.style.top = ""; panel.style.bottom = `${innerHeight - r.top + 6}px`; panel.classList.add("is-up"); }
+      // The list can be wider than its box (it fits its longest option): keep it on screen
+      // and clear of the window's edges (16px), scrolling inside itself when there isn't room
+      const EDGE = 16;
+      const pw = Math.min(Math.max(r.width, panel.offsetWidth || 180), innerWidth - EDGE * 2);
+      panel.style.maxWidth = `${innerWidth - EDGE * 2}px`;
+      panel.style.left = `${Math.max(EDGE, Math.min(r.left, innerWidth - pw - EDGE))}px`;
+      const below = innerHeight - r.bottom - 6 - EDGE, above = r.top - 6 - EDGE;
+      const needed = Math.min(panel.scrollHeight, 300);
+      const up = below < needed && above > below;
+      panel.style.maxHeight = `${Math.max(120, Math.min(300, up ? above : below))}px`;
+      if (up) { panel.style.top = ""; panel.style.bottom = `${innerHeight - r.top + 6}px`; panel.classList.add("is-up"); }
       else { panel.style.bottom = ""; panel.style.top = `${r.bottom + 6}px`; panel.classList.remove("is-up"); }
     };
     const setOpen = (open) => {

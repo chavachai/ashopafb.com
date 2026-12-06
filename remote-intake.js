@@ -649,7 +649,7 @@
       const email = emailEl.value.trim();
       if (bad) return showError(pt("errBad", { max: maxVal, u: unit }));
       if (!items.length) return showError(pt("errNone"));
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      if (!(typeof isValidEmail === "function" ? isValidEmail(email) : /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email))) {
         emailEl.classList.add("field-error");
         emailEl.focus();
         return showError(pt("errEmail"));
@@ -1602,10 +1602,22 @@ ${line}` : line;
     if (typeof openArchive === "function") openArchive(customerId);
   };
 
+  // Dismiss a client's request. The card is removed straight away: the client page keeps the request
+  // cards it already shows while it is redrawn (so it doesn't jump), and when nothing else on the page
+  // changed it never fetched again, so a dismissed card stayed until a second or third Dismiss.
   window.dismissRemoteSubmission = async function (submissionId, customerId) {
     const sb = getSupabaseClient();
     if (!sb) return;
-    await sb.from("measurement_submissions").update({ status: "dismissed" }).eq("id", submissionId);
+    const { error } = await sb.from("measurement_submissions").update({ status: "dismissed" }).eq("id", submissionId);
+    if (error) {
+      if (typeof showAppToast === "function") showAppToast(navigator.onLine ? "Couldn't dismiss the request. Please try again." : "You're offline. Connect to the internet and try again.", "error");
+      return;
+    }
+    submissionCache.delete(submissionId);
+    const pane = document.getElementById("clientDetailPane");
+    pane?.querySelectorAll(`[data-sub-card="${submissionId}"]`).forEach(card => card.remove());
+    pane?.querySelectorAll(".remote-inbox-wrap").forEach(wrap => { if (!wrap.querySelector("[data-sub-card]")) wrap.remove(); });
+    if (typeof showAppToast === "function") showAppToast("Request dismissed.", "info", 3000);
     if (typeof openArchive === "function") {
       openArchive(customerId);
     }

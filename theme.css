@@ -2973,3 +2973,162 @@ html.popup-scroll-hold { scroll-behavior: auto !important; }
 /* Toolbar: filter chips on their own row; search, sort and refresh share the row below */
 .allinv-filters { flex: 1 1 100%; }
 .allinv-search { flex: 1 1 220px; }
+
+/* Dropdown lists: each option on one line; the list is as wide as its longest option
+   (it opened as narrow as its box, so "Recently updated" wrapped onto two lines) */
+.cselect-panel { width: max-content; max-width: calc(100vw - 16px); }
+.cselect-option { white-space: nowrap; }
+.cselect-option > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+/* Client records sort: never squeezed; on phones its own full-width row under the filters */
+.archive-sort .cselect-trigger { min-width: 190px; white-space: nowrap; padding: 9px 12px; font-size: 0.88rem; }
+@media (max-width: 640px) {
+  .archive-sort { flex: 1 1 100%; margin-left: 0; }
+  .archive-sort .cselect-trigger { flex: 1 1 auto; min-width: 0; }
+}
+
+/* Billing timestamps: a quiet line under each invoice / payment */
+.bill-row-time { font-size: 0.74rem; color: var(--muted, #69575c); opacity: 0.85; }
+/* Delete draft: clearly the destructive choice */
+.icon-btn.bill-danger-btn { color: #a93226; border-color: rgba(192, 57, 43, 0.3); }
+.icon-btn.bill-danger-btn:hover { background: rgba(192, 57, 43, 0.06); }
+/* All invoices filters on phones: one row of equal chips you can swipe, not a ragged wrap */
+@media (max-width: 560px) {
+  .allinv-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+                    margin: 0 -4px; padding: 2px 4px; scroll-snap-type: x proximity; }
+  .allinv-filters::-webkit-scrollbar { display: none; }
+  .allinv-filters button { flex: 1 0 auto; scroll-snap-align: start; padding: 8px 14px; }
+}
+.zoho-live-note { margin: 8px 2px 0; font-size: 0.74rem; color: var(--muted, #69575c); text-align: right; }
+.zoho-live-note:empty { display: none; }
+/* All invoices on phones: the swipe row of chips must never widen the panel (its full width pushed
+   the totals, search and invoices past the right edge), and refresh stays beside Sort */
+.bill-view, .allinv-tools, .allinv-filters { min-width: 0; }
+.bill-view > * { min-width: 0; }
+@media (max-width: 560px) {
+  .allinv-search { flex: 1 1 100%; }
+  .allinv-sort { flex: 1 1 0; min-width: 0; }
+  .allinv-tools > .bill-refresh { flex: 0 0 auto; }
+}
+/* Record payment: "Paid in full" under the amount */
+.inv-form .floating-field > label.pay-full { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.84rem; font-weight: 600;
+            color: var(--ink, #272729); cursor: pointer; text-transform: none; letter-spacing: 0; line-height: 1.3; user-select: none; }
+.inv-form .floating-field > label.pay-full:has(input:disabled) { opacity: 0.5; cursor: default; }
+/* Record payment: unpaid invoices, each with its own Payment box (like Zoho) */
+.pay-invs-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 8px; }
+.pay-clear, .pay-inv-full { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 0.8rem; font-weight: 700;
+                            color: var(--burgundy, #7c233d); cursor: pointer; }
+.pay-clear:hover, .pay-inv-full:hover { text-decoration: underline; }
+.pay-invs { display: grid; border: 1px solid rgba(124, 35, 61, 0.12); border-radius: 14px; overflow: hidden; background: #fff; }
+.pay-inv { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.pay-inv + .pay-inv { border-top: 1px solid rgba(124, 35, 61, 0.08); }
+.pay-inv.is-focus { background: rgba(124, 35, 61, 0.035); }
+.pay-inv-info { display: grid; gap: 2px; min-width: 0; }
+.pay-inv-no { font-weight: 700; color: var(--ink, #272729); }
+.pay-inv-sub { font-size: 0.78rem; color: var(--muted, #69575c); }
+.pay-inv-sub b { color: #a93226; font-weight: 700; }
+.pay-inv-pay { display: grid; justify-items: end; gap: 4px; flex: 0 0 140px; }
+.inv-form .pay-inv-pay .lux-input { width: 100%; text-align: right; }
+.bill-kv.is-bad { background: rgba(192, 57, 43, 0.07); color: #a93226; font-weight: 700; }
+@media (max-width: 420px) { .pay-inv-pay { flex-basis: 118px; } }
+.pay-notes-field { grid-column: 1 / -1; }
+/* Invoice item name suggestions (uses the dropdown list look) */
+.item-suggest { z-index: 170; }
+.item-suggest .cselect-option { cursor: pointer; }
+.item-suggest .cselect-option b { font-weight: 800; color: var(--burgundy, #7c233d); }
+/* All payments: credit left on a payment, under its amount */
+.bill-row-credit { font-size: 0.78rem; font-weight: 700; color: #1f6d43; }
+/* Invoice numbers on payment rows: links to the invoice card */
+.bill-inv-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--burgundy, #7c233d);
+                 text-decoration: underline; text-decoration-color: rgba(124, 35, 61, 0.35); text-underline-offset: 2px; cursor: pointer; }
+.bill-inv-link:hover { text-decoration-color: currentColor; }
+.bill-inv-link:focus-visible { outline: 2px solid rgba(124, 35, 61, 0.45); outline-offset: 2px; border-radius: 3px; }
+/* Billing pop-up: Invoices | Payments tabs at the top */
+.billbook-tabs { margin: -4px 0 2px; }
+/* Home: slim Billing card under the two main cards */
+.home-billing { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+                margin: 18px 0 0; padding: 14px 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.72);
+                border: 1px solid rgba(124, 35, 61, 0.12); box-shadow: 0 10px 28px -20px rgba(39, 39, 41, 0.35); }
+.home-billing[hidden] { display: none; }
+.home-billing-main { display: grid; gap: 2px; min-width: 0; }
+.home-billing-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--burgundy, #7c233d); }
+.home-billing-figures { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.home-billing-value { font-size: 1.25rem; font-weight: 800; color: var(--ink, #272729); }
+.home-billing-value.is-due { color: #a93226; }
+.home-billing-note { font-size: 0.84rem; color: var(--muted, #69575c); }
+.home-billing-note .is-bad { color: #a93226; font-weight: 700; }
+.home-billing-actions { display: flex; gap: 8px; }
+@media (max-width: 560px) {
+  .home-billing-actions { flex: 1 1 100%; }
+  .home-billing-actions > .icon-btn { flex: 1 1 0; }
+}
+/* Four menu items (Home · Add client · Client records · Billing) */
+.mobile-bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.mobile-nav-btn { padding-left: 4px; padding-right: 4px; line-height: 1.2; }
+@media (min-width: 820px) and (max-width: 1000px) {
+  .nav-tab { padding: 8px 10px; font-size: 0.85rem; }
+}
+/* Billing page: Sync now (top right) with when Zoho was last read under it */
+.billing-sync { display: grid; justify-items: end; gap: 4px; flex: 0 0 auto; }
+.billing-sync .zoho-live-note { margin: 0; }
+@media (max-width: 560px) {
+  .billing-page .sheet-header { flex-wrap: wrap; }
+  .billing-sync { flex: 1 1 100%; grid-auto-flow: column; justify-content: space-between; align-items: center; }
+}
+/* Zoho sync screen: ↻ beside Sync now */
+.acct-row-btns .zoho-recheck { margin-left: 0; }
+.acct-row-btns:has(.zoho-recheck) { display: flex; align-items: center; gap: 6px; }
+/* Billing access: what needs it is hidden for staff without it (the Billing page shows how to ask) */
+body.no-billing .needs-billing { display: none !important; }
+.billing-locked { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 34px 18px 26px; max-width: 520px; margin: 0 auto; }
+.billing-locked-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px;
+                       background: rgba(124, 35, 61, 0.08); color: var(--burgundy, #7c233d); }
+.billing-locked h3 { margin: 4px 0 0; font-size: 1.15rem; }
+.billing-locked p { margin: 0; color: var(--muted, #69575c); font-size: 0.92rem; line-height: 1.5; }
+.billing-locked-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+/* Staff access */
+.staff-view { display: grid; gap: 18px; }
+.staff-section { display: grid; gap: 10px; }
+.staff-section > .acct-section-heading { margin: 0; display: flex; align-items: center; gap: 8px; }
+.staff-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+               background: rgba(124, 35, 61, 0.08); color: var(--burgundy, #7c233d); font-size: 0.72rem; font-weight: 800; letter-spacing: 0; }
+.staff-card { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; border: 1px solid rgba(124, 35, 61, 0.1); }
+.staff-card.has-asks, .staff-card.is-waiting { border-color: rgba(217, 119, 6, 0.4); box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.08); }
+.staff-card.is-removed { background: rgba(255, 255, 255, 0.6); }
+.staff-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.staff-avatar { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+                background: var(--burgundy, #7c233d); color: #fff; font-weight: 800; font-size: 0.82rem; }
+.staff-card.is-removed .staff-avatar { background: #b9aeb1; }
+.staff-person-text { display: grid; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.staff-name { font-weight: 700; color: var(--ink, #272729); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.staff-email { font-size: 0.8rem; color: var(--muted, #69575c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-person-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.staff-note { font-size: 0.76rem; color: var(--muted, #69575c); padding-left: 52px; }
+.staff-perms { display: grid; border-top: 1px solid rgba(39, 39, 41, 0.07); }
+.staff-perm { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; }
+.staff-perm + .staff-perm { border-top: 1px solid rgba(39, 39, 41, 0.05); }
+.staff-perm.is-asked { background: rgba(217, 119, 6, 0.06); margin: 0 -14px; padding-left: 14px; padding-right: 14px; }
+.staff-perm-text { display: grid; gap: 1px; min-width: 0; }
+.staff-perm-label { font-size: 0.88rem; font-weight: 600; color: var(--ink, #272729); }
+.staff-perm-hint { font-size: 0.75rem; color: var(--muted, #69575c); }
+.staff-perm-end { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
+.staff-chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800;
+              letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.staff-chip.is-on { background: rgba(46, 139, 87, 0.1); color: #1f6d43; }
+.staff-chip.is-off { background: rgba(39, 39, 41, 0.06); color: var(--muted, #69575c); }
+.staff-chip.is-ask { background: rgba(217, 119, 6, 0.14); color: #a15c07; }
+.staff-chip.is-owner { background: rgba(124, 35, 61, 0.1); color: var(--burgundy, #7c233d); }
+.staff-mini-btn { padding: 6px 12px !important; font-size: 0.78rem !important; }
+.staff-card-foot { display: flex; justify-content: flex-end; }
+.staff-card-foot .icon-btn { color: #a93226; }
+.staff-removed > summary { cursor: pointer; list-style: none; }
+.staff-removed > summary::-webkit-details-marker { display: none; }
+.staff-removed > summary::after { content: "▾"; margin-left: 2px; font-size: 0.8rem; }
+.staff-removed[open] > summary::after { content: "▴"; }
+@media (max-width: 560px) {
+  .staff-perm:has(.staff-mini-btn) { flex-wrap: wrap; }
+  .staff-perm:has(.staff-mini-btn) .staff-perm-end { flex: 1 1 100%; justify-content: flex-start; }
+  .staff-card.is-waiting .staff-person { flex-wrap: wrap; }
+  .staff-card.is-waiting .staff-person-actions { flex: 1 1 100%; justify-content: flex-end; }
+  .staff-asks { display: none; }
+}

@@ -90,14 +90,17 @@ const I18N = {
     navHub: "Home",
     navNew: "Add client",
     navArchive: "Client records",
+    navBilling: "Billing",
     syncNow: "Sync Now",
     online: "Online",
     offline: "Offline",
-    synced: "All synced",
-    syncing: "Syncing…",
-    syncError: "Sync problem",
+    // The header badge is about this app's own data (clients, measurements) in the cloud database,
+    // not Zoho: Zoho has its own status under My profile → Zoho status.
+    synced: "Saved to cloud",
+    syncing: "Saving to cloud…",
+    syncError: "Cloud save problem",
     localOnly: "Saved on this device",
-    queued: "{n} waiting to sync",
+    queued: "{n} waiting to save",
     kickerTailoring: "Tailoring & fittings",
     quote: "“Every silhouette begins with an exact measure.”",
     hubTitle: "Client measurements",
@@ -513,14 +516,15 @@ const I18N = {
     navHub: "హోమ్",
     navNew: "కస్టమర్‌ను చేర్చండి",
     navArchive: "కస్టమర్ రికార్డులు",
+    navBilling: "బిల్లింగ్",
     syncNow: "ఇప్పుడే సింక్ చేయండి",
     online: "ఆన్‌లైన్",
     offline: "ఆఫ్‌లైన్",
-    synced: "సింక్ పూర్తయింది",
-    syncing: "సింక్ అవుతోంది...",
-    syncError: "సింక్ లోపం",
+    synced: "క్లౌడ్‌లో సేవ్ అయింది",
+    syncing: "క్లౌడ్‌లో సేవ్ అవుతోంది...",
+    syncError: "క్లౌడ్ సేవ్ లోపం",
     localOnly: "ఈ పరికరంలో సేవ్ అయ్యింది",
-    queued: "{n} సింక్ కోసం వేచి ఉన్నాయి",
+    queued: "{n} సేవ్ కోసం వేచి ఉన్నాయి",
     kickerTailoring: "టైలరింగ్ & ఫిట్టింగ్‌లు",
     quote: "“ప్రతి ఆకృతి కచ్చితమైన కొలతతో మొదలవుతుంది.”",
     hubTitle: "కస్టమర్ కొలతలు",
@@ -1651,7 +1655,7 @@ function validateIdentifier(raw) {
   if (val.length > 120) return { ok: false, reason: "Email or username must be 120 characters or fewer." };
 
   if (val.includes("@")) {
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
+    const emailOk = isValidEmail(val);
     return emailOk
       ? { ok: true, normalized: val }
       : { ok: false, reason: "Enter a valid email address (for example, stylist@aaswani.com)." };
@@ -1954,22 +1958,26 @@ function openAccountSettingsFromMenu() {
   loadNotifySettings();
 }
 
-// ---------------- Zoho sync (profile menu) ----------------
+// ---------------- Zoho status (profile menu): is the link to Zoho healthy, with Sync now ----------------
 // Status of the customers → Zoho Invoice sync (supabase/17–19) with a "Sync now" button and a
 // plain explanation of how it works. Any approved staff member can open it.
 function openZohoSync() {
   if (!activeUser) return;
+  if (!cloudCanBill) return openBillingBook();
   const li = (text) => `<li>${escapeHtml(tx(text))}</li>`;
+  clearTimeout(zohoStatusTimer);
+  zohoSyncBoostUntil = 0;
   openEditEntityModal({
-    badgeText: tx("Zoho sync"),
-    title: tx("Zoho Invoice sync"),
-    subtitle: tx("Clients from this app are copied to Zoho Invoice automatically."),
+    badgeText: tx("Zoho status"),
+    title: tx("Zoho Invoice status"),
+    subtitle: tx("Clients and invoices from this app go to Zoho Invoice automatically."),
     bodyHtml: `
       <div class="acct-view">
         <div class="acct-rows" id="acctZoho">
           <div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(tx("Loading…"))}</span></div></div>
         </div>
         <div class="field-hint is-error" id="zohoSyncError" hidden></div>
+        <p class="zoho-live-note" id="zohoLiveNote" aria-live="polite"></p>
         <h4 class="acct-section-heading">${escapeHtml(tx("How it works"))}</h4>
         <ul class="zoho-howto">
           ${li("Clients you add or edit here are sent to Zoho within seconds.")}
@@ -1977,6 +1985,8 @@ function openZohoSync() {
           ${li("Extra emails or phone numbers belong in Zoho as contact persons. The app never changes them.")}
           ${li("An empty field here never clears anything in Zoho.")}
           ${li("Deleting a client here marks them inactive in Zoho. Their invoices are kept.")}
+          ${li("Invoices made here are created in Zoho and emailed to the client's current email.")}
+          ${li("Sync now sends everything waiting and tries again anything that failed (clients and invoices).")}
           ${li("Changes made in Zoho don't come back to this app, so edit main details here.")}
         </ul>
         <div class="modal-actions" style="margin-top:16px;">
@@ -1984,24 +1994,36 @@ function openZohoSync() {
         </div>
       </div>`
   });
+  editModalOnClose = () => clearTimeout(zohoStatusTimer);
   loadZohoStatus();
 }
 
+// The status refreshes by itself while the pop-up is open: every 3 seconds while something is being
+// sent (and for a minute after Sync now), otherwise every 20 seconds. It used to load once (and once
+// more 8 seconds after Sync now), so it could show an old state until it was opened again.
+let zohoStatusTimer = null;
+let zohoSyncBoostUntil = 0;
 async function loadZohoStatus() {
+  clearTimeout(zohoStatusTimer);
   const box = document.getElementById("acctZoho");
   if (!box) return;
   const message = (text) => {
     box.innerHTML = `<div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(text)}</span></div></div>`;
   };
-  if (!supabaseClient || !navigator.onLine) return message(tx("Zoho sync status needs an internet connection."));
+  const again = (ms) => { zohoStatusTimer = setTimeout(() => { if (document.getElementById("acctZoho") === box) loadZohoStatus(); }, ms); };
+  if (!supabaseClient || !navigator.onLine) { message(tx("Zoho status needs an internet connection.")); return again(10000); }
   const { data, error } = await supabaseClient.rpc("fitfolio_zoho_status");
-  if (error || !data) return message(tx("Zoho sync status isn't available yet (database update 19-zoho-status.sql)."));
-  if (!data.ok) return message(tx("Only approved staff can see the Zoho sync status."));
-  if (!data.configured) return message(tx("Zoho sync isn't connected yet."));
+  if (document.getElementById("acctZoho") !== box) return;   // closed while loading
+  if (error || !data) return message(tx("Zoho status isn't available yet (database update 19-zoho-status.sql)."));
+  if (!data.ok) return message(data.reason === "no_billing" ? tx("Zoho status is part of billing: it needs the owner's approval.") : tx("Only approved staff can see the Zoho status."));
+  if (!data.configured) return message(tx("Zoho isn't connected yet."));
 
   const lastRun = data.last_run_at ? new Date(data.last_run_at) : null;
   const stale = !lastRun || Date.now() - lastRun.getTime() > 30 * 60 * 1000;   // runs every 10 minutes
   const failing = Array.isArray(data.failing) ? data.failing : [];
+  const invFailing = Array.isArray(data.invoices_failing) ? data.invoices_failing : [];
+  const invPending = Number(data.invoices_pending) || 0;
+  const busy = data.running || data.pending > 0 || invPending > 0;
   let tone, headline, advice = "";
   if (data.last_problem && /^Zoho sign-in failed/i.test(data.last_problem)) {
     tone = "bad"; headline = tx("Not working: Zoho refused the connection");
@@ -2012,25 +2034,25 @@ async function loadZohoStatus() {
   } else if (stale) {
     tone = "bad"; headline = tx("Not working: the sync hasn't run recently");
     advice = tx("Press Sync now. If it stays red, tell the owner.");
-  } else if (failing.length) {
-    tone = "warn"; headline = tx("Working, but some clients couldn't be sent");
-    advice = tx("Open each client below, fix what Zoho says (often the email address) and save. It's sent again automatically.");
-  } else if (data.pending > 0 || data.running) {
-    tone = "warn"; headline = tx("Sending changes to Zoho…");
+  } else if (failing.length || invFailing.length) {
+    tone = "warn"; headline = tx("Working, but some things couldn't be sent");
+    advice = tx("Fix what Zoho says below (often the client's email address) and save, then press Sync now.");
+  } else if (busy) {
+    tone = "warn"; headline = tx("Sending to Zoho…");
     advice = tx("This usually takes a few seconds.");
   } else {
-    tone = "ok"; headline = tx("Working: all clients are in Zoho");
+    tone = "ok"; headline = tx("Working: everything is in Zoho");
   }
 
-  const row = (label, value, note = "") => `
+  const row = (label, value, note = "", noteClass = "acct-row-note-muted") => `
     <div class="acct-row">
       <div class="acct-row-main">
         <span class="acct-row-label">${escapeHtml(label)}</span>
         <span class="acct-row-value">${value}</span>
-        ${note ? `<span class="acct-row-note acct-row-note-muted">${escapeHtml(note)}</span>` : ""}
+        ${note ? `<span class="acct-row-note ${noteClass}">${escapeHtml(note)}</span>` : ""}
       </div>
     </div>`;
-
+  const running = Boolean(data.running);
   box.innerHTML = `
     <div class="acct-row">
       <div class="acct-row-main">
@@ -2040,15 +2062,27 @@ async function loadZohoStatus() {
         ${data.last_problem ? `<span class="acct-row-note">${escapeHtml(tx("Details:"))} ${escapeHtml(data.last_problem)}</span>` : ""}
       </div>
       <div class="acct-row-btns">
-        <button type="button" class="icon-btn acct-row-btn" id="zohoSyncNowBtn">${escapeHtml(tx("Sync now"))}</button>
+        <button type="button" class="bill-refresh zoho-recheck" id="zohoRecheckBtn" title="${escapeHtml(tx("Check again now"))}" aria-label="${escapeHtml(tx("Check again now"))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+        <button type="button" class="icon-btn acct-row-btn" id="zohoSyncNowBtn"${running ? " disabled" : ""}>${escapeHtml(running ? tx("Sync running…") : tx("Sync now"))}</button>
       </div>
     </div>
     ${row(tx("Clients in Zoho"), `${escapeHtml(String(data.synced))} / ${escapeHtml(String(data.active_customers))}`,
           data.pending > 0 ? `${data.pending} ${tx("waiting to be sent")}` : "")}
-    ${row(tx("Last checked"), escapeHtml(lastRun ? formatDateTime(data.last_run_at) : tx("Never")),
-          tx("Checks every 10 minutes and right after every change."))}
-    ${failing.map(f => row(tx("Couldn't send"), escapeHtml(f.name), f.error || "")).join("")}`;
+    ${row(tx("Invoices"), escapeHtml(invPending > 0 ? `${invPending} ${tx("waiting to be sent")}` : invFailing.length ? tx("Some couldn't be sent") : tx("All sent")))}
+    ${row(tx("Last sync"), escapeHtml(lastRun ? formatDateTime(data.last_run_at) : tx("Never")),
+          tx("Runs every 10 minutes and right after every change."))}
+    ${failing.map(f => row(tx("Client couldn't be sent"), escapeHtml(f.name), f.error || "", "")).join("")}
+    ${invFailing.map(f => row(tx("Invoice couldn't be sent"),
+          `${escapeHtml(f.name)}${f.invoice_number ? ` · ${escapeHtml(f.invoice_number)}` : ""} · <span class="tabular-nums">${escapeHtml(inr(f.total))}</span>`,
+          `${f.error || ""}${f.updated_at ? ` · ${tx("last try")} ${formatDateTime(f.updated_at)}` : ""}`, "")).join("")}`;
 
+  const live = document.getElementById("zohoLiveNote");
+  if (live) live.textContent = `${tx("Updates by itself")} · ${tx("checked")} ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
+
+  document.getElementById("zohoRecheckBtn").addEventListener("click", (e) => {
+    e.currentTarget.classList.add("is-spinning");
+    loadZohoStatus();
+  });
   document.getElementById("zohoSyncNowBtn").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     const err = document.getElementById("zohoSyncError");
@@ -2062,8 +2096,11 @@ async function loadZohoStatus() {
       if (err) { err.textContent = tx("Couldn't start the sync. Please try again."); err.hidden = false; }
       return;
     }
-    setTimeout(() => { if (document.getElementById("acctZoho")) loadZohoStatus(); }, 8000);
+    zohoSyncBoostUntil = Date.now() + 60000;   // watch closely for the next minute
+    again(1500);
   });
+
+  again(busy || Date.now() < zohoSyncBoostUntil ? 3000 : 20000);
 }
 
 // ---------------- Invoices (client details → Invoice) ----------------
@@ -2105,7 +2142,9 @@ let billing = null;          // { customerId, name, summary, appList, tab }
 let billingPdfUrl = null;    // object URL of the PDF being shown (freed when it closes)
 
 function billingReasonText(reason, message) {
+  if (reason === "no_billing" && cloudCanBill) setTimeout(() => setBillingAccess(false, "off"), 0);
   return ({
+    no_billing: tx("Billing needs the owner's approval. Ask for access on the Billing page."),
     offline: tx("Billing needs an internet connection."),
     signed_out: tx("Please sign in again."),
     not_staff: tx("Only approved staff can see billing."),
@@ -2117,7 +2156,11 @@ function billingReasonText(reason, message) {
     bad_amount: tx("Enter an amount above ₹0, e.g. 1500."),
     bad_date: tx("Pick a payment date within the last year."),
     bad_mode: tx("Choose how the payment was made."),
-    invoice_not_open: tx("That invoice is already paid. Pick another, or refresh."),
+    invoice_not_open: tx("One of those invoices is already paid. Refresh and try again."),
+    over_balance: tx("That's more than is due on the invoice. Refresh if it was paid in Zoho."),
+    over_applied: tx("The amounts on invoices add up to more than the amount received."),
+    not_draft: tx("This invoice isn't a draft any more (it was sent or changed in Zoho). Refresh to see it."),
+    no_email: tx("Add a valid email for the client first (Edit profile). The invoice is emailed to it."),
     in_progress: tx("This payment is being recorded. Wait a moment, then refresh."),
     too_many: tx("Too many payments in a few minutes. Please wait a little and try again."),
     zoho_error: message ? `${tx("Zoho said:")} ${message}` : tx("Zoho couldn't do that. Please try again."),
@@ -2160,6 +2203,7 @@ const zohoStatusChip = (status) => {
 const isOpenInvoice = (x) => Number(x.balance) > 0 && !["draft", "void"].includes(x.status);
 
 async function openClientInvoices(customerId, tab = null) {
+  if (!cloudCanBill) return openBillingBook();
   const cust = await db.customers.get(customerId);
   if (!cust) return;
   clearTimeout(invoicePollTimer);
@@ -2261,9 +2305,10 @@ function renderBilling() {
     listBox.innerHTML = pays.length ? pays.map(p => `
       <div class="bill-row">
         <div class="bill-row-main">
-          <span class="bill-row-title">${escapeHtml(tx("Payment"))} ${escapeHtml(p.payment_number)} <span class="bill-row-sub">· ${escapeHtml(formatInvoiceDay(p.date))}</span></span>
-          <span class="bill-row-sub">${escapeHtml(p.mode || "—")}${p.reference ? ` · ${escapeHtml(tx("Ref"))} ${escapeHtml(p.reference)}` : ""}${p.invoice_numbers ? ` · ${escapeHtml(tx("for"))} ${escapeHtml(p.invoice_numbers)}` : ""}</span>
+          <span class="bill-row-title">${escapeHtml(tx("Payment"))} #${escapeHtml(p.payment_number)} <span class="bill-row-sub">· ${escapeHtml(formatInvoiceDay(p.date))}</span> ${paymentStatusChip(p)}</span>
+          <span class="bill-row-sub">${escapeHtml(tx(p.mode || "—"))} · ${paymentInvoicesHtml(paymentInvoicesOf(p, s.invoices || []), b.customerId)}${p.reference ? ` · ${escapeHtml(tx("Ref"))} ${escapeHtml(p.reference)}` : ""}</span>
           ${p.unused > 0 ? `<span class="bill-row-sub is-note">${escapeHtml(inr(p.unused))} ${escapeHtml(tx("unused credit"))}</span>` : ""}
+          ${p.created ? `<span class="bill-row-time">${escapeHtml(tx("Recorded"))} ${escapeHtml(formatZohoTime(p.created))}</span>` : ""}
         </div>
         <div class="bill-row-end"><span class="bill-row-amount tabular-nums">${escapeHtml(inr(p.amount))}</span></div>
       </div>`).join("") : muted(tx("No payments recorded yet."));
@@ -2274,6 +2319,7 @@ function renderBilling() {
         <div class="bill-row-main">
           <span class="bill-row-title">${escapeHtml(x.invoice_number)} ${zohoStatusChip(x.status)}</span>
           <span class="bill-row-sub">${escapeHtml(formatInvoiceDay(x.date))}${x.due_date && isOpenInvoice(x) ? ` · ${escapeHtml(tx("due"))} ${escapeHtml(formatInvoiceDay(x.due_date))}` : ""}</span>
+          ${x.created ? `<span class="bill-row-time">${escapeHtml(tx("Created"))} ${escapeHtml(formatZohoTime(x.created))}</span>` : ""}
         </div>
         <div class="bill-row-end">
           <span class="bill-row-amount tabular-nums">${escapeHtml(inr(x.total))}</span>
@@ -2321,6 +2367,8 @@ async function openBillingInvoice(customerId, invoiceId, backTo = null) {
         ${row(tx("Invoice date"), formatInvoiceDay(v.date))}
         ${v.due_date ? row(tx("Due date"), formatInvoiceDay(v.due_date)) : ""}
         ${v.payment_terms_label ? row(tx("Terms"), v.payment_terms_label) : ""}
+        ${v.created ? row(tx("Created"), formatZohoTime(v.created)) : ""}
+        ${v.updated && v.updated !== v.created ? row(tx("Last updated"), formatZohoTime(v.updated)) : ""}
       </div>
       <div class="bill-lines">
         ${(v.lines || []).map(l => `
@@ -2357,13 +2405,78 @@ async function openBillingInvoice(customerId, invoiceId, backTo = null) {
         </div>`).join("")}</div>` : ""}
     ${v.notes ? `<p class="acct-row-help" style="margin-top:12px;"><b>${escapeHtml(tx("Customer notes"))}:</b> ${escapeHtml(v.notes)}</p>` : ""}
     ${v.terms ? `<p class="acct-row-help"><b>${escapeHtml(tx("Terms and conditions"))}:</b> ${escapeHtml(v.terms)}</p>` : ""}
+    ${v.status === "draft" ? `<p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("This is a draft: it hasn't been sent to the client. Send it now, or delete it if it isn't needed."))}</p>` : ""}
     <div class="field-hint is-error" id="billInvError" role="alert" hidden></div>
     <div class="modal-actions" style="margin-top:16px;">
       <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button>
+      ${v.status === "draft" ? `<button type="button" class="icon-btn bill-danger-btn" id="billDeleteDraftBtn"
+                onclick="deleteDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Delete draft"))}</button>` : ""}
       <button type="button" class="icon-btn" id="billPdfBtn" onclick="openInvoicePdf('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("View PDF"))}</button>
-      ${open ? `<button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
+      ${v.status === "draft" ? `<button type="button" class="btn-couture" id="billSendDraftBtn" style="padding:11px 22px; font-size:0.86rem;"
+                onclick="sendDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Send to client"))}</button>`
+        : open ? `<button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
                 onclick="openRecordPayment('${customerId}', '${escapeHtml(v.invoice_id)}')">${escapeHtml(tx("Record payment"))}</button>` : ""}
     </div>`;
+  setEditModalBack(back);
+  billingInvoiceBack = back;
+}
+
+// Zoho's timestamps ("2026-12-06T15:15:57+0530") as "Dec 06, 2026, 3:15 PM". The offset gets its colon
+// added first: some browsers (Safari) can't read "+0530".
+function formatZohoTime(z) {
+  if (!z) return "—";
+  return formatDateTime(String(z).replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+}
+const zohoTimeValue = (z) => Date.parse(String(z || "").replace(/([+-]\d{2})(\d{2})$/, "$1:$2")) || 0;
+
+// ---- A draft: send it to the client, or delete it (asked first; sent invoices are never deleted)
+let billingInvoiceBack = null;
+async function sendDraftInvoice(customerId, invoiceId, number) {
+  const cust = await db.customers.get(customerId);
+  const email = (cust?.email || "").trim();
+  if (!email) return showDialog({ title: tx("Add the client's email first"), bodyHtml: `<p>${escapeHtml(tx("The invoice is emailed to the client. Add their email in Edit profile, then send it."))}</p>`, badgeType: "warn" });
+  const ok = await showDialog({
+    title: `${tx("Send")} ${number}?`,
+    bodyHtml: `<p>${escapeHtml(tx("Zoho will email this invoice to"))} <b>${escapeHtml(email)}</b>.</p>`,
+    badgeType: "info",
+    buttons: [{ label: tx("Cancel"), value: false }, { label: tx("Send to client"), value: true, primary: true }],
+  });
+  if (!ok) return;
+  await draftAction("send_draft", customerId, invoiceId, "billSendDraftBtn", tx("Sending…"),
+    (r) => `${number} ${tx("sent to")} ${r.sent_to}`);
+}
+async function deleteDraftInvoice(customerId, invoiceId, number) {
+  const ok = await showDialog({
+    title: `${tx("Delete draft")} ${number}?`,
+    bodyHtml: `<p>${escapeHtml(tx("The draft is deleted in Zoho. It was never sent to the client. This can't be undone."))}</p>`,
+    badgeType: "warn",
+    buttons: [{ label: tx("Keep it"), value: false }, { label: tx("Delete draft"), value: true, primary: true }],
+  });
+  if (!ok) return;
+  await draftAction("delete_draft", customerId, invoiceId, "billDeleteDraftBtn", tx("Deleting…"),
+    () => `${number} ${tx("deleted")}`);
+}
+async function draftAction(action, customerId, invoiceId, btnId, busyText, doneText) {
+  const btn = document.getElementById(btnId);
+  const err = document.getElementById("billInvError");
+  const buttons = document.querySelectorAll("#billInvoice .modal-actions button");
+  buttons.forEach(b => { b.disabled = true; });
+  const label = btn?.textContent;
+  if (btn) btn.textContent = busyText;
+  const res = await billingCall(action, { customer_id: customerId, invoice_id: invoiceId });
+  if (!res.ok) {
+    buttons.forEach(b => { b.disabled = false; });
+    if (btn) btn.textContent = label;
+    if (err) { err.textContent = billingReasonText(res.reason, res.message); err.hidden = false; }
+    return;
+  }
+  showAppToast(doneText(res), "info", 5000);
+  // Back where it was opened from (a client's Billing or All invoices), with fresh figures
+  if (billing && billing.customerId === customerId) billing.summary = null;
+  if (allInvoices) allInvoices.data = null;
+  const back = billingInvoiceBack;
+  billingInvoiceBack = null;
+  if (typeof back === "function") back(); else openClientInvoices(customerId);
 }
 
 // ---- Zoho's PDF of an invoice, shown in the app
@@ -2470,21 +2583,24 @@ async function renderPdfPages(blob, box, title, pageUrls) {
 // ---- Record a payment received
 let paymentDraft = null;   // { customerId, requestId }
 
-function paymentPlan(open, amount, applyTo) {
-  if (!(amount > 0) || applyTo === "none") return { applied: [], unused: amount > 0 ? amount : 0 };
-  const list = applyTo === "oldest"
-    ? [...open].sort((a, b) => (a.date + a.invoice_number).localeCompare(b.date + b.invoice_number))
-    : open.filter(x => x.invoice_id === applyTo);
-  const applied = [];
-  let left = round2(amount);
-  for (const x of list) {
-    if (left <= 0) break;
-    const take = round2(Math.min(left, Number(x.balance)));
-    if (take > 0) { applied.push({ invoice_number: x.invoice_number, amount: take }); left = round2(left - take); }
+// Split a payment over invoices: oldest first (an invoice opened from its own card comes first).
+// Used to fill the Payment boxes when the amount received is typed, as Zoho does.
+function paymentSpread(open, amount, firstId = "") {
+  const order = [...open].sort((a, b) => ((b.invoice_id === firstId) - (a.invoice_id === firstId))
+    || (a.date + a.invoice_number).localeCompare(b.date + b.invoice_number));
+  const out = {};
+  let left = round2(amount > 0 ? amount : 0);
+  for (const x of order) {
+    const take = round2(Math.min(left, Number(x.balance) || 0));
+    out[x.invoice_id] = take > 0 ? take : 0;
+    left = round2(left - out[x.invoice_id]);
   }
-  return { applied, unused: left };
+  return out;
 }
 
+// Record payment works like Zoho's: the amount received, then every unpaid invoice with its own
+// Payment box (filled oldest first as the amount is typed, and changeable one by one, e.g. pay
+// invoices 1 and 3 and leave 2). What isn't put on an invoice is kept as the client's credit.
 async function openRecordPayment(customerId, invoiceId = "") {
   if (!(billing && billing.customerId === customerId && billing.summary?.ok)) {
     const cust = await db.customers.get(customerId);
@@ -2495,11 +2611,24 @@ async function openRecordPayment(customerId, invoiceId = "") {
   }
   const b = billing;
   const s = b.summary;
-  paymentDraft = { customerId, requestId: crypto.randomUUID() };
-  const open = (s.invoices || []).filter(isOpenInvoice);
-  const preset = open.find(x => x.invoice_id === invoiceId);
-  const amount = preset ? preset.balance : (s.totals?.outstanding || "");
+  const open = (s.invoices || []).filter(isOpenInvoice)
+    .sort((a, x) => (a.date + a.invoice_number).localeCompare(x.date + x.invoice_number));
+  const totalDue = round2(open.reduce((sum, x) => sum + (Number(x.balance) || 0), 0));
+  paymentDraft = { customerId, requestId: crypto.randomUUID(), open };
   const today = isoDay(new Date());
+  const rowsHtml = open.map(x => `
+    <div class="pay-inv" data-inv="${escapeHtml(x.invoice_id)}">
+      <div class="pay-inv-info">
+        <span class="pay-inv-no">${escapeHtml(x.invoice_number)}</span>
+        <span class="pay-inv-sub">${escapeHtml(formatInvoiceDay(x.date))}${x.due_date ? ` · ${escapeHtml(tx("due"))} ${escapeHtml(formatInvoiceDay(x.due_date))}` : ""}</span>
+        <span class="pay-inv-sub tabular-nums">${escapeHtml(tx("Amount"))} ${escapeHtml(inr(x.total))} · <b>${escapeHtml(tx("Due"))} ${escapeHtml(inr(x.balance))}</b></span>
+      </div>
+      <div class="pay-inv-pay">
+        <input class="lux-input tabular-nums pay-inv-input" data-amount="2" inputmode="decimal" autocomplete="off" placeholder="0.00"
+               aria-label="${escapeHtml(`${tx("Payment for")} ${x.invoice_number}`)}" />
+        <button type="button" class="pay-inv-full">${escapeHtml(tx("Pay in full"))}</button>
+      </div>
+    </div>`).join("");
   openEditEntityModal({
     badgeText: tx("Record payment"),
     title: b.name,
@@ -2510,7 +2639,8 @@ async function openRecordPayment(customerId, invoiceId = "") {
         <div class="inv-meta">
           <div class="floating-field">
             <label for="payAmount">${escapeHtml(tx("Amount received (₹)"))}</label>
-            <input id="payAmount" class="lux-input tabular-nums" data-amount="2" inputmode="decimal" autocomplete="off" value="${escapeHtml(amount ? String(amount) : "")}" placeholder="0.00" />
+            <input id="payAmount" class="lux-input tabular-nums" data-amount="2" inputmode="decimal" autocomplete="off" placeholder="0.00" />
+            ${totalDue > 0 ? `<label class="pay-full" for="payFull"><input type="checkbox" id="payFull" /> <span>${escapeHtml(`${tx("Received full amount")} (${inr(totalDue)})`)}</span></label>` : ""}
           </div>
           <div class="floating-field">
             <label for="payDate">${escapeHtml(tx("Payment date"))}</label>
@@ -2521,22 +2651,20 @@ async function openRecordPayment(customerId, invoiceId = "") {
             <select id="payMode" class="lux-input">${PAYMENT_MODES.map(m => `<option value="${m}">${escapeHtml(tx(m))}</option>`).join("")}</select>
           </div>
           <div class="floating-field">
-            <label for="payApply">${escapeHtml(tx("Apply to"))}</label>
-            <select id="payApply" class="lux-input">
-              ${open.length ? `<option value="oldest"${preset ? "" : " selected"}>${escapeHtml(tx("Oldest unpaid first"))}</option>` : ""}
-              ${open.map(x => `<option value="${escapeHtml(x.invoice_id)}"${preset && preset.invoice_id === x.invoice_id ? " selected" : ""}>${escapeHtml(`${x.invoice_number} · ${tx("due")} ${inr(x.balance)}`)}</option>`).join("")}
-              <option value="none"${open.length ? "" : " selected"}>${escapeHtml(tx("Keep as credit (advance)"))}</option>
-            </select>
-          </div>
-          <div class="floating-field">
             <label for="payRef">${escapeHtml(tx("Reference (optional)"))}</label>
             <input id="payRef" class="lux-input" maxlength="50" autocomplete="off" placeholder="${escapeHtml(tx("e.g. UPI transaction ID"))}" />
           </div>
-          <div class="floating-field">
+          <div class="floating-field pay-notes-field">
             <label for="payNotes">${escapeHtml(tx("Notes (optional)"))}</label>
             <input id="payNotes" class="lux-input" maxlength="500" autocomplete="off" />
           </div>
         </div>
+        ${open.length ? `
+        <div class="pay-invs-head">
+          <h4 class="acct-section-heading" style="margin:0;">${escapeHtml(tx("Unpaid invoices"))}</h4>
+          <button type="button" class="pay-clear" id="payClear">${escapeHtml(tx("Clear applied amount"))}</button>
+        </div>
+        <div class="pay-invs" id="payInvs">${rowsHtml}</div>` : ""}
         <div class="bill-plan" id="payPlan" aria-live="polite"></div>
         <div class="field-hint is-error" id="payError" role="alert" hidden></div>
         <div class="modal-actions" style="margin-top:12px;">
@@ -2546,23 +2674,58 @@ async function openRecordPayment(customerId, invoiceId = "") {
       </form>`,
   });
   setEditModalBack(() => invoiceId ? openBillingInvoice(customerId, invoiceId) : openClientInvoices(customerId));
-  const update = () => {
-    const amt = parseInvoiceAmount(document.getElementById("payAmount").value);
-    const plan = paymentPlan(open, amt ?? 0, document.getElementById("payApply").value);
-    const box = document.getElementById("payPlan");
-    if (!box) return;
-    if (!(amt > 0)) { box.innerHTML = ""; return; }
-    box.innerHTML = `
-      ${plan.applied.map(a => `<div class="bill-kv"><span>${escapeHtml(tx("Pays"))} ${escapeHtml(a.invoice_number)}</span><span class="tabular-nums">${escapeHtml(inr(a.amount))}</span></div>`).join("")}
-      ${plan.unused > 0 ? `<div class="bill-kv"><span>${escapeHtml(tx("Kept as credit"))}</span><span class="tabular-nums">${escapeHtml(inr(plan.unused))}</span></div>` : ""}`;
+
+  const amountEl = document.getElementById("payAmount");
+  const fullEl = document.getElementById("payFull");
+  const rowInput = (id) => document.querySelector(`.pay-inv[data-inv="${CSS.escape(id)}"] .pay-inv-input`);
+  const fmt = (n) => (n > 0 ? String(round2(n)) : "");
+  const spreadInto = (amt) => {
+    const plan = paymentSpread(open, amt, invoiceId);
+    open.forEach(x => { rowInput(x.invoice_id).value = fmt(plan[x.invoice_id]); });
   };
-  ["payAmount", "payApply"].forEach(id => {
-    const el = document.getElementById(id);
-    el.addEventListener("input", update);
-    el.addEventListener("change", update);
+  const update = () => {
+    const amt = parseInvoiceAmount(amountEl.value) ?? 0;
+    if (fullEl) fullEl.checked = amt > 0 && amt === totalDue;
+    const used = round2(open.reduce((sum, x) => sum + (parseInvoiceAmount(rowInput(x.invoice_id).value) ?? 0), 0));
+    open.forEach(x => {
+      const v = parseInvoiceAmount(rowInput(x.invoice_id).value) ?? 0;
+      rowInput(x.invoice_id).classList.toggle("field-error", v > Number(x.balance));
+    });
+    const over = round2(used - amt);
+    const box = document.getElementById("payPlan");
+    if (!(amt > 0) && !(used > 0)) { box.innerHTML = ""; return; }
+    box.innerHTML = `
+      <div class="bill-kv"><span>${escapeHtml(tx("Amount received"))}</span><span class="tabular-nums">${escapeHtml(inr(amt))}</span></div>
+      ${open.length ? `<div class="bill-kv"><span>${escapeHtml(tx("Used for invoices"))}</span><span class="tabular-nums">${escapeHtml(inr(used))}</span></div>` : ""}
+      ${over > 0
+        ? `<div class="bill-kv is-bad"><span>${escapeHtml(tx("More than received by"))}</span><span class="tabular-nums">${escapeHtml(inr(over))}</span></div>`
+        : round2(amt - used) > 0 ? `<div class="bill-kv"><span>${escapeHtml(tx("Kept as credit (advance)"))}</span><span class="tabular-nums">${escapeHtml(inr(round2(amt - used)))}</span></div>` : ""}`;
+  };
+  amountEl.addEventListener("input", () => { spreadInto(parseInvoiceAmount(amountEl.value) ?? 0); update(); });
+  fullEl?.addEventListener("change", () => {
+    amountEl.value = fullEl.checked ? String(totalDue) : "";
+    spreadInto(fullEl.checked ? totalDue : 0);
+    update();
   });
+  document.getElementById("payInvs")?.addEventListener("input", update);
+  document.getElementById("payInvs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".pay-inv-full");
+    if (!btn) return;
+    const id = btn.closest(".pay-inv").dataset.inv;
+    const inv = open.find(x => x.invoice_id === id);
+    rowInput(id).value = String(round2(Number(inv.balance)));
+    // Like Zoho: the amount received grows to cover what is now put on invoices
+    const used = round2(open.reduce((sum, x) => sum + (parseInvoiceAmount(rowInput(x.invoice_id).value) ?? 0), 0));
+    if (used > (parseInvoiceAmount(amountEl.value) ?? 0)) amountEl.value = String(used);
+    update();
+  });
+  document.getElementById("payClear")?.addEventListener("click", () => {
+    open.forEach(x => { rowInput(x.invoice_id).value = ""; });
+    update();
+  });
+  // Opened from an invoice's card: that invoice is marked (and filled first), nothing is filled in by itself
+  if (invoiceId && open.some(x => x.invoice_id === invoiceId)) rowInput(invoiceId).closest(".pay-inv").classList.add("is-focus");
   update();
-  requestAnimationFrame(() => document.getElementById("payAmount")?.select());
 }
 
 async function savePayment(e) {
@@ -2577,13 +2740,24 @@ async function savePayment(e) {
   const today = isoDay(new Date());
   if (amount === null || amount <= 0 || amount > 100000000) return fail(billingReasonText("bad_amount"));
   if (!date || date > today || date < addDays(today, -365)) return fail(billingReasonText("bad_date"));
+  const allocations = [];
+  for (const x of d.open) {
+    const input = document.querySelector(`.pay-inv[data-inv="${CSS.escape(x.invoice_id)}"] .pay-inv-input`);
+    const text = input ? input.value.trim() : "";
+    if (!text) continue;
+    const v = parseInvoiceAmount(text);
+    if (v === null) { input.focus(); return fail(billingReasonText("bad_amount")); }
+    if (v > Number(x.balance)) { input.focus(); return fail(`${x.invoice_number}: ${billingReasonText("over_balance")}`); }
+    if (v > 0) allocations.push({ invoice_id: x.invoice_id, amount: v });
+  }
+  if (round2(allocations.reduce((sum, a) => sum + a.amount, 0)) > amount) return fail(billingReasonText("over_applied"));
   err.hidden = true;
   btn.disabled = true;
   btn.textContent = tx("Recording…");
   const res = await billingCall("record_payment", {
     customer_id: d.customerId, request_id: d.requestId, amount, date,
     mode: document.getElementById("payMode").value,
-    apply_to: document.getElementById("payApply").value,
+    allocations,
     reference: document.getElementById("payRef").value.trim(),
     notes: document.getElementById("payNotes").value.trim(),
   });
@@ -2625,24 +2799,30 @@ async function loadClientInvoices(customerId, polls) {
     const giveUp = inv.status === "failed" || inv.stuck;
     let tone = "warn";
     let state = inv.status === "created" ? tx("In Zoho, emailing…") : inv.send_email === false ? tx("Saving draft in Zoho…") : tx("Creating in Zoho…");
-    let note = inv.error ? `${tx("Retrying:")} ${inv.error}` : tx("This usually takes under a minute.");
+    let note = inv.error ? `${tx("Retrying by itself:")} ${inv.error}` : tx("This usually takes under a minute.");
     if (giveUp) {
       tone = "bad"; state = tx("Couldn't send"); note = inv.error || "";
+    }
+    if (inv.error && inv.in_zoho) note += ` · ${tx("It's in Zoho as a draft: Try again sends it to the client's current email, or open it in the list below to delete it.")}`;
+    if (giveUp) {
+      // shown above
     } else if (inv.client_error === "waiting") {
       note = tx("Waiting for this client to be added to Zoho first.");
     } else if (inv.client_error) {
       tone = "bad";
       note = `${tx("This client couldn't be added to Zoho, so the invoice is waiting. Fix the client's details and save:")} ${inv.client_error}`;
     }
-    const btns = giveUp ? `
+    // "Try again" is there as soon as something went wrong (not only after it stopped retrying by
+    // itself); Cancel only for one that never reached Zoho
+    const btns = giveUp || inv.error ? `
       <div class="acct-row-btns">
         <button type="button" class="icon-btn acct-row-btn" onclick="retryInvoice('${escapeHtml(inv.id)}', '${customerId}', this)">${escapeHtml(tx("Try again"))}</button>
-        ${!inv.in_zoho ? `<button type="button" class="icon-btn acct-row-btn" onclick="cancelInvoice('${escapeHtml(inv.id)}', '${customerId}', this)">${escapeHtml(tx("Cancel"))}</button>` : ""}
+        ${!inv.in_zoho && giveUp ? `<button type="button" class="icon-btn acct-row-btn" onclick="cancelInvoice('${escapeHtml(inv.id)}', '${customerId}', this)">${escapeHtml(tx("Cancel"))}</button>` : ""}
       </div>` : "";
     return `
       <div class="acct-row">
         <div class="acct-row-main">
-          <span class="acct-row-label">${escapeHtml(inv.invoice_number || tx("New invoice"))} · ${escapeHtml(inv.invoice_date ? formatInvoiceDay(inv.invoice_date) : formatDateOnly(inv.created_at))}</span>
+          <span class="acct-row-label">${escapeHtml(inv.invoice_number || tx("New invoice"))} · ${escapeHtml(inv.invoice_date ? formatInvoiceDay(inv.invoice_date) : formatDateOnly(inv.created_at))} · ${escapeHtml(tx("made"))} ${escapeHtml(formatDateTime(inv.created_at))}</span>
           <span class="acct-row-value"><span class="zoho-dot is-${tone}" aria-hidden="true"></span><span class="tabular-nums">${escapeHtml(inr(inv.total))}</span> · ${escapeHtml(state)}</span>
           ${what ? `<span class="acct-row-note acct-row-note-muted">${escapeHtml(what)}</span>` : ""}
           ${note ? `<span class="acct-row-note">${escapeHtml(note)}</span>` : ""}
@@ -2656,26 +2836,137 @@ async function loadClientInvoices(customerId, polls) {
 }
 
 
-// ---- All invoices (menu → All invoices): every client's invoices, like Zoho's All Invoices
+// ---- Billing (header → Billing, or the Billing card on Home): a page of its own, like Client records,
+// with every client's invoices and payments live from Zoho as two tabs. The last tab used opens next
+// time (on this device). An invoice, a client's Billing or Record payment still open as pop-ups over
+// it; their Back closes the pop-up and returns here.
+const BILLING_TAB_KEY = "fitfolio_billing_tab";
+const savedBillingTab = () => { try { return localStorage.getItem(BILLING_TAB_KEY) === "payments" ? "payments" : "invoices"; } catch (_) { return "invoices"; } };
+function openBillingBook(tab) {
+  if (!activeUser) return;
+  if (!cloudCanBill && supabaseClient && navigator.onLine) cloudIsApprovedStaff();
+  if (tab === "invoices" || tab === "payments") { try { localStorage.setItem(BILLING_TAB_KEY, tab); } catch (_) { /* private mode */ } }
+  const go = () => (currentViewId === "billingView" ? mountBillingBook() : switchView("billingView"));
+  if (isEditModalOpen()) {
+    closeEditEntityModal();
+    // The pop-up's history entry is being removed: change page once that step back is done
+    if (modalPopPending) { afterModalPop.push(go); return; }
+  }
+  go();
+}
+// Draws the chosen tab into the page (switchView calls this when the Billing page is shown)
+function mountBillingBook() {
+  document.getElementById("billingSyncBtn")?.toggleAttribute("hidden", !cloudCanBill);
+  if (!cloudCanBill) return mountBillingLocked();
+  return savedBillingTab() === "payments" ? mountAllPayments() : mountAllInvoices();
+}
+// No billing access yet: ask the owner (or see that the request is waiting)
+function mountBillingLocked() {
+  const page = document.getElementById("billingViewBody");
+  if (!page) return;
+  const asked = cloudBillStatus === "requested";
+  page.innerHTML = `
+    <div class="billing-locked">
+      <div class="billing-locked-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </div>
+      <h3>${escapeHtml(asked ? tx("Waiting for the owner's approval") : tx("Billing needs the owner's approval"))}</h3>
+      <p>${escapeHtml(asked
+        ? tx("You asked for billing access. It opens here as soon as the owner approves it in Staff access.")
+        : tx("Invoices, payments and balances are only for staff the owner allows. Ask, and the owner gets a notification to approve it."))}</p>
+      <div class="billing-locked-actions">
+        ${asked
+          ? `<button type="button" class="icon-btn" onclick="requestBillingAccess(false, this)">${escapeHtml(tx("Cancel request"))}</button>
+             <button type="button" class="icon-btn" onclick="recheckBillingAccess(this)">${escapeHtml(tx("Check again"))}</button>`
+          : `<button type="button" class="btn-couture" onclick="requestBillingAccess(true, this)">${escapeHtml(tx("Ask for access"))}</button>`}
+      </div>
+      <div class="field-hint is-error" id="billingLockedError" role="alert" hidden></div>
+    </div>`;
+}
+async function requestBillingAccess(on, btn) {
+  const err = document.getElementById("billingLockedError");
+  if (err) err.hidden = true;
+  if (!supabaseClient || !navigator.onLine) { if (err) { err.textContent = tx("This needs an internet connection."); err.hidden = false; } return; }
+  if (btn) btn.disabled = true;
+  const { data, error } = await supabaseClient.rpc("fitfolio_request_billing", { p_on: on });
+  if (error || !data?.ok) {
+    if (btn) btn.disabled = false;
+    if (err) {
+      err.textContent = /fitfolio_request_billing|function|schema cache/i.test(error?.message || "")
+        ? tx("Billing access isn't set up yet (database update 28-billing-permission.sql).")
+        : tx("Couldn't send this. Please try again.");
+      err.hidden = false;
+    }
+    return;
+  }
+  if (on && data.bill_status === "requested") showAppToast(tx("Request sent. The owner will approve it in Staff access."), "info", 5000);
+  setBillingAccess(data.bill_status === "on", data.bill_status);
+}
+async function recheckBillingAccess(btn) {
+  if (btn) btn.disabled = true;
+  await cloudIsApprovedStaff();
+  if (btn && btn.isConnected) btn.disabled = false;
+  if (!cloudCanBill) showAppToast(tx("Not approved yet."), "info", 3000);
+}
+function openAllInvoices() { openBillingBook("invoices"); }
+// "Updated 1:58 PM" under the page's Sync now: when Zoho was last read
+function setBillingUpdated() {
+  const el = document.getElementById("billingUpdated");
+  if (el) el.textContent = `${tx("Live from Zoho")} · ${tx("updated")} ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+}
+// Billing → Sync now: sends anything waiting to Zoho (clients, invoices made here), then reads
+// invoices and payments again. Money itself always comes from Zoho; this just makes it fresh now.
+async function syncBilling(btn) {
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = tx("Syncing…");
+  try {
+    if (supabaseClient && navigator.onLine) {
+      const { data } = await supabaseClient.rpc("fitfolio_zoho_sync_now");
+      // Give anything waiting a moment to reach Zoho before reading it back
+      if (data?.ok) await new Promise(r => setTimeout(r, 2500));
+    }
+    if (allInvoices) allInvoices.at = 0;
+    if (allPayments) allPayments.at = 0;
+    homeBillingAt = 0;
+    await (savedBillingTab() === "payments" ? loadAllPayments() : loadAllInvoices());
+  } finally {
+    btn.disabled = false;
+    btn.textContent = tx("Sync now");
+  }
+}
+function openAllPayments() { openBillingBook("payments"); }
+function billingBookTabs(active) {
+  try { localStorage.setItem(BILLING_TAB_KEY, active); } catch (_) { /* private mode */ }
+  const tab = (key, label) => `<button type="button" role="tab" class="${key === active ? "is-on" : ""}" aria-selected="${key === active}"
+      ${key === active ? "" : `onclick="openBillingBook('${key}')"`}>${escapeHtml(tx(label))}</button>`;
+  return `<div class="bill-tabs billbook-tabs" role="tablist" aria-label="${escapeHtml(tx("Billing"))}">${tab("invoices", "Invoices")}${tab("payments", "Payments")}</div>`;
+}
+
+// ---- Billing → Invoices: every client's invoices, like Zoho's All Invoices
 let allInvoices = null;    // { data, filter, query }
 const ALL_INV_FILTERS = [
   ["all", "All"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["draft", "Draft"],
 ];
 const daysBetween = (fromIso, toIso) => Math.round((Date.parse(`${toIso}T12:00:00`) - Date.parse(`${fromIso}T12:00:00`)) / 86400000);
 
-// Sort orders for All invoices (the choice is remembered on this device). Ties keep the newest
-// invoice number first, so the order never jumps around between refreshes.
+// Sort orders for All invoices (the choice is remembered on this device). The invoice date is only a
+// day, so invoices made the same day (often all of them) tied and every date sort looked the same;
+// Zoho's exact creation time (then the invoice number) settles ties, in the same direction as the sort.
 const ALL_INV_SORT_KEY = "fitfolio_allinv_sort";
 const invNo = (x) => Number(String(x.invoice_number).replace(/\D+/g, "")) || 0;
+const newestFirst = (a, b) => (zohoTimeValue(b.created) - zohoTimeValue(a.created)) || (invNo(b) - invNo(a));
+const oldestFirst = (a, b) => -newestFirst(a, b);
 const ALL_INV_SORTS = {
-  date_desc:    { label: "Date: newest first",      cmp: (a, b) => b.date.localeCompare(a.date) },
-  date_asc:     { label: "Date: oldest first",      cmp: (a, b) => a.date.localeCompare(b.date) },
+  date_desc:    { label: "Date: newest first",      cmp: (a, b) => b.date.localeCompare(a.date) || newestFirst(a, b) },
+  date_asc:     { label: "Date: oldest first",      cmp: (a, b) => a.date.localeCompare(b.date) || oldestFirst(a, b) },
+  // Unpaid first, earliest due date first; same due date: the one made first
   due_asc:      { label: "Due date: soonest first", cmp: (a, b) =>
-                    (isOpenInvoice(b) - isOpenInvoice(a)) || (a.due_date || "9999").localeCompare(b.due_date || "9999") },
-  amount_desc:  { label: "Amount: high to low",     cmp: (a, b) => b.total - a.total },
-  amount_asc:   { label: "Amount: low to high",     cmp: (a, b) => a.total - b.total },
-  balance_desc: { label: "Balance due: highest first", cmp: (a, b) => b.balance - a.balance },
-  client_asc:   { label: "Client name: A–Z",        cmp: (a, b) => (a.customer_name || "").localeCompare(b.customer_name || "", undefined, { sensitivity: "base" }) },
+                    (isOpenInvoice(b) - isOpenInvoice(a)) || (a.due_date || "9999").localeCompare(b.due_date || "9999") || oldestFirst(a, b) },
+  amount_desc:  { label: "Amount: high to low",     cmp: (a, b) => (b.total - a.total) || newestFirst(a, b) },
+  amount_asc:   { label: "Amount: low to high",     cmp: (a, b) => (a.total - b.total) || newestFirst(a, b) },
+  balance_desc: { label: "Balance due: highest first", cmp: (a, b) => (b.balance - a.balance) || newestFirst(a, b) },
+  client_asc:   { label: "Client name: A–Z",        cmp: (a, b) => (a.customer_name || "").localeCompare(b.customer_name || "", undefined, { sensitivity: "base" }) || newestFirst(a, b) },
   number_desc:  { label: "Invoice #: newest first", cmp: (a, b) => invNo(b) - invNo(a) },
 };
 function savedAllInvSort() {
@@ -2696,15 +2987,13 @@ function invoiceStatusChip(x, today) {
   return zohoStatusChip(x.status);
 }
 
-async function openAllInvoices() {
-  if (!activeUser) return;
-  allInvoices = { data: allInvoices?.data || null, filter: allInvoices?.filter || "all", query: "", sort: savedAllInvSort() };
-  openEditEntityModal({
-    badgeText: tx("All invoices"),
-    title: tx("All invoices"),
-    subtitle: tx("Every client's invoices, live from Zoho Invoice."),
-    bodyHtml: `
+function mountAllInvoices() {
+  const page = document.getElementById("billingViewBody");
+  if (!page) return;
+  allInvoices = { data: allInvoices?.data || null, at: allInvoices?.at || 0, filter: allInvoices?.filter || "all", query: "", sort: savedAllInvSort() };
+  page.innerHTML = `
       <div class="bill-view" id="allInvView">
+        ${billingBookTabs("invoices")}
         <div class="bill-totals is-two" id="allInvTotals"></div>
         <div class="allinv-tools">
           <div class="allinv-filters" role="tablist" aria-label="${escapeHtml(tx("Filter invoices"))}">
@@ -2723,11 +3012,7 @@ async function openAllInvoices() {
           </button>
         </div>
         <div class="bill-list" id="allInvList" role="tabpanel"></div>
-        <div class="modal-actions" style="margin-top:16px;">
-          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
-        </div>
-      </div>`,
-  });
+      </div>`;
   document.querySelectorAll("#allInvView [data-filter]").forEach(b => b.addEventListener("click", () => {
     allInvoices.filter = b.dataset.filter;
     renderAllInvoices();
@@ -2744,7 +3029,8 @@ async function openAllInvoices() {
   });
   document.getElementById("allInvRefresh").addEventListener("click", () => loadAllInvoices());
   renderAllInvoices();
-  loadAllInvoices();
+  // Coming back from an invoice within a minute: no need to ask Zoho again (Refresh always does)
+  if (!allInvoices.data?.ok || Date.now() - allInvoices.at > 60000) loadAllInvoices();
 }
 
 async function loadAllInvoices() {
@@ -2755,6 +3041,8 @@ async function loadAllInvoices() {
   if (allInvoices !== state) return;
   btn?.classList.remove("is-spinning");
   state.data = data;
+  state.at = Date.now();
+  if (data?.ok) { setHomeBilling(data); setBillingUpdated(); }
   renderAllInvoices();
 }
 
@@ -2798,7 +3086,7 @@ function renderAllInvoices() {
     return !q || x.customer_name.toLowerCase().includes(q) || x.invoice_number.toLowerCase().includes(q);
   });
   const order = (ALL_INV_SORTS[st.sort] || ALL_INV_SORTS.date_desc).cmp;
-  rows.sort((a, b) => order(a, b) || invNo(b) - invNo(a));
+  rows.sort(order);
   list.innerHTML = rows.length ? rows.map(x => {
     const due = invoiceDueText(x, today);
     const inner = `
@@ -2806,6 +3094,7 @@ function renderAllInvoices() {
         <span class="bill-row-title">${escapeHtml(x.customer_name || "—")} ${invoiceStatusChip(x, today)}</span>
         <span class="bill-row-sub">${escapeHtml(x.invoice_number)} · ${escapeHtml(formatInvoiceDay(x.date))}${due ? ` · <span class="${x.status === "overdue" ? "is-bad" : ""}">${escapeHtml(due)}</span>` : ""}</span>
         ${x.app_customer_id ? "" : `<span class="bill-row-sub is-note">${escapeHtml(tx("Not a client in this app"))}</span>`}
+        ${x.created ? `<span class="bill-row-time">${escapeHtml(tx("Created"))} ${escapeHtml(formatZohoTime(x.created))}</span>` : ""}
       </div>
       <div class="bill-row-end">
         <span class="bill-row-amount tabular-nums">${escapeHtml(inr(x.total))}</span>
@@ -2816,6 +3105,171 @@ function renderAllInvoices() {
            <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`
       : `<div class="bill-row">${inner}</div>`;
   }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" ? tx("No invoices match.") : tx("No invoices in Zoho yet."))}</p>`;
+  if (d.more) list.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Showing the latest 200. Older ones are in Zoho."))}</p>`);
+}
+
+// ---- Billing → Payments: every payment received, like Zoho's All Received Payments.
+// Filters are the payment modes that actually appear (Cash, UPI…), plus payments with unused credit.
+let allPayments = null;    // { data, filter, query, sort }
+const ALL_PAY_SORT_KEY = "fitfolio_allpay_sort";
+const payNo = (x) => Number(String(x.payment_number).replace(/\D+/g, "")) || 0;
+const payNewest = (a, b) => (zohoTimeValue(b.created) - zohoTimeValue(a.created)) || (payNo(b) - payNo(a));
+const ALL_PAY_SORTS = {
+  date_desc:   { label: "Date: newest first",      cmp: (a, b) => b.date.localeCompare(a.date) || payNewest(a, b) },
+  date_asc:    { label: "Date: oldest first",      cmp: (a, b) => a.date.localeCompare(b.date) || -payNewest(a, b) },
+  amount_desc: { label: "Amount: high to low",     cmp: (a, b) => (b.amount - a.amount) || payNewest(a, b) },
+  amount_asc:  { label: "Amount: low to high",     cmp: (a, b) => (a.amount - b.amount) || payNewest(a, b) },
+  client_asc:  { label: "Client name: A–Z",        cmp: (a, b) => (a.customer_name || "").localeCompare(b.customer_name || "", undefined, { sensitivity: "base" }) || payNewest(a, b) },
+  number_desc: { label: "Payment #: newest first", cmp: (a, b) => payNo(b) - payNo(a) },
+};
+function savedAllPaySort() {
+  try { const v = localStorage.getItem(ALL_PAY_SORT_KEY); return ALL_PAY_SORTS[v] ? v : "date_desc"; } catch (_) { return "date_desc"; }
+}
+// A payment's status chip: Zoho marks payments Paid or Draft
+const paymentStatusChip = (p) => (p.status && p.status !== "paid" ? zohoStatusChip(p.status) : "");
+// "For INV-000014, INV-000015": each invoice a link to its card (when the client is in the app and the
+// invoice is known). backFn: the name of the screen Back returns to (default: the client's Billing).
+function paymentInvoicesHtml(invoices, customerId, backFn = "") {
+  if (!invoices.length) return escapeHtml(tx("Not applied to an invoice"));
+  return `${escapeHtml(tx("For"))} ${invoices.map(x => customerId && x.invoice_id
+    ? `<button type="button" class="bill-inv-link" onclick="event.stopPropagation(); openBillingInvoice('${escapeJsSingle(customerId)}', '${escapeHtml(x.invoice_id)}'${backFn ? `, ${backFn}` : ""})"
+         aria-label="${escapeHtml(`${tx("Open invoice")} ${x.invoice_number}`)}">${escapeHtml(x.invoice_number)}</button>`
+    : escapeHtml(x.invoice_number)).join(", ")}`;
+}
+// A client's payment: its invoice numbers matched to the client's invoices
+const paymentInvoicesOf = (p, invoices) => String(p.invoice_numbers || "").split(",").map(n => n.trim()).filter(Boolean)
+  .map(n => ({ invoice_number: n, invoice_id: (invoices.find(x => x.invoice_number === n) || {}).invoice_id || null }));
+
+function mountAllPayments() {
+  const page = document.getElementById("billingViewBody");
+  if (!page) return;
+  allPayments = { data: allPayments?.data || null, at: allPayments?.at || 0, filter: allPayments?.filter || "all", query: "", sort: savedAllPaySort() };
+  page.innerHTML = `
+      <div class="bill-view" id="allPayView">
+        ${billingBookTabs("payments")}
+        <div class="bill-totals is-two" id="allPayTotals"></div>
+        <div class="allinv-tools">
+          <div class="allinv-filters" id="allPayFilters" role="tablist" aria-label="${escapeHtml(tx("Filter payments"))}"></div>
+          <input type="search" id="allPaySearch" class="lux-input allinv-search" autocomplete="off"
+                 placeholder="${escapeHtml(tx("Search client, payment #, invoice # or reference"))}" aria-label="${escapeHtml(tx("Search payments"))}" />
+          <div class="allinv-sort">
+            <label for="allPaySort">${escapeHtml(tx("Sort"))}</label>
+            <select id="allPaySort" class="lux-input">
+              ${Object.entries(ALL_PAY_SORTS).map(([k, o]) => `<option value="${k}"${k === allPayments.sort ? " selected" : ""}>${escapeHtml(tx(o.label))}</option>`).join("")}
+            </select>
+          </div>
+          <button type="button" class="bill-refresh" id="allPayRefresh" title="${escapeHtml(tx("Refresh"))}" aria-label="${escapeHtml(tx("Refresh"))}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+        <div class="bill-list" id="allPayList" role="tabpanel"></div>
+      </div>`;
+  document.getElementById("allPayFilters").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-filter]");
+    if (!b) return;
+    allPayments.filter = b.dataset.filter;
+    renderAllPayments();
+  });
+  document.getElementById("allPaySearch").addEventListener("input", (e) => {
+    allPayments.query = e.target.value;
+    renderAllPayments();
+  });
+  document.getElementById("allPaySort").addEventListener("change", (e) => {
+    if (!ALL_PAY_SORTS[e.target.value]) return;
+    allPayments.sort = e.target.value;
+    try { localStorage.setItem(ALL_PAY_SORT_KEY, e.target.value); } catch (_) { /* private mode: just this time */ }
+    renderAllPayments();
+  });
+  document.getElementById("allPayRefresh").addEventListener("click", () => loadAllPayments());
+  renderAllPayments();
+  if (!allPayments.data?.ok || Date.now() - allPayments.at > 60000) loadAllPayments();
+}
+
+async function loadAllPayments() {
+  const state = allPayments;
+  const btn = document.getElementById("allPayRefresh");
+  btn?.classList.add("is-spinning");
+  const data = await billingCall("all_payments");
+  if (allPayments !== state) return;
+  btn?.classList.remove("is-spinning");
+  state.data = data;
+  state.at = Date.now();
+  if (data?.ok) setBillingUpdated();
+  renderAllPayments();
+}
+
+// From All payments to the client's own Billing (Payments tab); Back returns here
+async function openPaymentClient(customerId) {
+  await openClientInvoices(customerId, "payments");
+  setEditModalBack(openAllPayments);
+}
+
+function renderAllPayments() {
+  const st = allPayments;
+  const list = document.getElementById("allPayList");
+  const totals = document.getElementById("allPayTotals");
+  const filters = document.getElementById("allPayFilters");
+  if (!st || !list || !totals || !filters) return;
+  const d = st.data;
+  if (!d) {
+    totals.innerHTML = `<div class="bill-total is-loading"></div><div class="bill-total is-loading"></div>`;
+    list.innerHTML = `<p class="bill-empty">${escapeHtml(tx("Loading from Zoho…"))}</p>`;
+    return;
+  }
+  if (!d.ok) {
+    totals.innerHTML = "";
+    filters.innerHTML = "";
+    list.innerHTML = `<div class="bill-problem">${escapeHtml(billingReasonText(d.reason, d.message))}</div>`;
+    return;
+  }
+  const pays = d.payments || [];
+  totals.innerHTML = `
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Received"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.received))}</span>
+      <span class="bill-total-note">${escapeHtml(`${pays.length} ${pays.length === 1 ? tx("payment") : tx("payments")}`)}</span>
+    </div>
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Unused credit"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.unused))}</span>
+    </div>`;
+  // Filter chips: All, each payment mode in use, then the ones with credit left / drafts (if any)
+  const modes = [...new Set(pays.map(p => p.mode).filter(Boolean))].sort((a, b) =>
+    (PAYMENT_MODES.indexOf(a) + 1 || 99) - (PAYMENT_MODES.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  const chips = [["all", tx("All")], ...modes.map(m => [`mode:${m}`, tx(m)])];
+  if (pays.some(p => p.unused > 0)) chips.push(["unused", tx("Unused credit")]);
+  if (pays.some(p => p.status === "draft")) chips.push(["draft", tx("Draft")]);
+  if (!chips.some(([k]) => k === st.filter)) st.filter = "all";
+  filters.innerHTML = chips.map(([k, label]) => `<button type="button" role="tab" data-filter="${escapeHtml(k)}"
+      class="${k === st.filter ? "is-on" : ""}" aria-selected="${k === st.filter}">${escapeHtml(label)}</button>`).join("");
+
+  const q = st.query.trim().toLowerCase();
+  const rows = pays.filter(p => {
+    if (st.filter.startsWith("mode:") && p.mode !== st.filter.slice(5)) return false;
+    if (st.filter === "unused" && !(p.unused > 0)) return false;
+    if (st.filter === "draft" && p.status !== "draft") return false;
+    return !q || [p.customer_name, p.payment_number, p.invoice_numbers, p.reference].some(v => String(v || "").toLowerCase().includes(q));
+  }).sort((ALL_PAY_SORTS[st.sort] || ALL_PAY_SORTS.date_desc).cmp);
+
+  list.innerHTML = rows.length ? rows.map(p => {
+    const inner = `
+      <div class="bill-row-main">
+        <span class="bill-row-title">${escapeHtml(p.customer_name || "—")} ${paymentStatusChip(p)}</span>
+        <span class="bill-row-sub">${escapeHtml(tx("Payment"))} #${escapeHtml(p.payment_number)} · ${escapeHtml(formatInvoiceDay(p.date))} · ${escapeHtml(tx(p.mode || "—"))}</span>
+        <span class="bill-row-sub">${paymentInvoicesHtml(Array.isArray(p.invoices) ? p.invoices : paymentInvoicesOf(p, []), p.app_customer_id, "openAllPayments")}${p.reference ? ` · ${escapeHtml(tx("Ref"))} ${escapeHtml(p.reference)}` : ""}</span>
+        ${p.app_customer_id ? "" : `<span class="bill-row-sub is-note">${escapeHtml(tx("Not a client in this app"))}</span>`}
+        ${p.created ? `<span class="bill-row-time">${escapeHtml(tx("Recorded"))} ${escapeHtml(formatZohoTime(p.created))}</span>` : ""}
+      </div>
+      <div class="bill-row-end">
+        <span class="bill-row-amount tabular-nums">${escapeHtml(inr(p.amount))}</span>
+        ${p.unused > 0 ? `<span class="bill-row-credit tabular-nums">${escapeHtml(inr(p.unused))} ${escapeHtml(tx("unused"))}</span>` : ""}
+      </div>`;
+    return p.app_customer_id
+      ? `<div class="bill-row is-link" role="button" tabindex="0" onclick="openPaymentClient('${escapeJsSingle(p.app_customer_id)}')"
+             onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); this.click(); }">${inner}
+           <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>`
+      : `<div class="bill-row">${inner}</div>`;
+  }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" ? tx("No payments match.") : tx("No payments recorded yet."))}</p>`;
   if (d.more) list.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Showing the latest 200. Older ones are in Zoho."))}</p>`);
 }
 
@@ -2987,6 +3441,7 @@ function syncInvoiceDue() {
 function renderInvoiceLines() {
   const box = document.getElementById("invLines");
   if (!box || !invoiceDraft) return;
+  closeItemSuggest();
   const many = invoiceDraft.lines.length > 1;
   // One row per line, like Zoho's item table. On narrow screens each row becomes a small card
   // and the per-field labels (hidden in the table, where the header row names the columns) show.
@@ -3040,6 +3495,7 @@ function renderInvoiceLines() {
     invoiceDraft.lines[i][e.target.dataset.k] = e.target.value;
     updateInvoiceTotal();
   }));
+  box.querySelectorAll(".inv-name").forEach(attachItemSuggest);
   box.querySelectorAll(".inv-dtype").forEach(wrap => {
     const btn = wrap.querySelector(".inv-dtype-btn");
     const menu = wrap.querySelector(".inv-dtype-menu");
@@ -3086,6 +3542,151 @@ window.addEventListener("keydown", (e) => {             // window: runs before t
   setInvoiceDtypeMenu(null);
   btn.focus();
 }, true);
+
+// ---- Item name suggestions: the shop's usual items, while still letting any new name be typed.
+// Shown when the item box is tapped and narrowed as you type (names starting with what you type
+// first). ↑/↓ and Enter pick one, Escape closes only the list.
+const INVOICE_ITEM_SUGGESTIONS = [
+  "Lehanga", "Crop top", "Dress", "Chudidhar", "Saree", "Blouse", "Work blouse", "Maggam work",
+  "Dress alteration", "Blouse alteration",
+  "Lehanga stitching", "Crop top stitching", "Dress stitching", "Chudidhar stitching", "Saree stitching",
+  "Blouse stitching", "Work blouse stitching",
+  "Saree petty coat", "Saree petty coat stitching", "Saree fall", "Saree fall stitching",
+  "Accessories", "Lace", "Hangings", "Belt",
+];
+let itemSuggest = null;   // { input, panel, items, active }
+
+function itemSuggestMatches(text) {
+  const q = text.trim().toLowerCase();
+  if (!q) return INVOICE_ITEM_SUGGESTIONS.map(name => ({ name, at: -1 }));
+  const rank = (name) => {
+    const n = name.toLowerCase();
+    if (n === q) return -1;                                  // already typed exactly: not suggested
+    if (n.startsWith(q)) return 0;
+    if (n.split(/\s+/).some(w => w.startsWith(q))) return 1;
+    return n.includes(q) ? 2 : -1;
+  };
+  return INVOICE_ITEM_SUGGESTIONS
+    .map((name, i) => ({ name, i, r: rank(name), at: name.toLowerCase().indexOf(q) }))
+    .filter(x => x.r >= 0)
+    .sort((a, b) => a.r - b.r || a.i - b.i);
+}
+
+function closeItemSuggest() {
+  if (!itemSuggest) return;
+  itemSuggest.panel.remove();
+  itemSuggest.input.setAttribute("aria-expanded", "false");
+  itemSuggest.input.removeAttribute("aria-activedescendant");
+  itemSuggest = null;
+}
+
+function placeItemSuggest() {
+  if (!itemSuggest) return;
+  const { input, panel } = itemSuggest;
+  if (!input.isConnected) return closeItemSuggest();      // the pop-up closed
+  const r = input.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return closeItemSuggest();
+  const EDGE = 16;
+  const w = Math.min(Math.max(r.width, 230), innerWidth - EDGE * 2);
+  panel.style.width = `${w}px`;
+  panel.style.left = `${Math.max(EDGE, Math.min(r.left, innerWidth - w - EDGE))}px`;
+  const below = innerHeight - r.bottom - 6 - EDGE, above = r.top - 6 - EDGE;
+  const up = below < Math.min(panel.scrollHeight, 260) && above > below;
+  panel.style.maxHeight = `${Math.max(120, Math.min(260, up ? above : below))}px`;
+  if (up) { panel.style.top = ""; panel.style.bottom = `${innerHeight - r.top + 6}px`; }
+  else { panel.style.bottom = ""; panel.style.top = `${r.bottom + 6}px`; }
+}
+
+function showItemSuggest(input) {
+  const list = itemSuggestMatches(input.value);
+  if (!list.length) return closeItemSuggest();
+  if (!itemSuggest || itemSuggest.input !== input) {
+    closeItemSuggest();
+    const panel = document.createElement("div");
+    panel.className = "cselect-panel item-suggest";
+    panel.id = "itemSuggestList";
+    panel.setAttribute("role", "listbox");
+    panel.setAttribute("aria-label", tx("Suggested items"));
+    // pointerdown, not click: picks before the box loses focus (which closes the list)
+    panel.addEventListener("pointerdown", (e) => {
+      const opt = e.target.closest("[data-name]");
+      e.preventDefault();
+      if (opt) pickItemSuggest(opt.dataset.name);
+    });
+    document.body.appendChild(panel);
+    itemSuggest = { input, panel, items: [], active: -1 };
+    input.setAttribute("aria-expanded", "true");
+  }
+  const s = itemSuggest;
+  s.items = list.map(x => x.name);
+  s.active = -1;
+  const q = input.value.trim();
+  s.panel.innerHTML = list.map((x, i) => {
+    const name = escapeHtml(x.name);
+    const label = x.at >= 0 && q
+      ? `${escapeHtml(x.name.slice(0, x.at))}<b>${escapeHtml(x.name.slice(x.at, x.at + q.length))}</b>${escapeHtml(x.name.slice(x.at + q.length))}`
+      : name;
+    return `<div class="cselect-option" role="option" id="itemSug${i}" aria-selected="false" data-name="${name}"><span>${label}</span></div>`;
+  }).join("");
+  input.removeAttribute("aria-activedescendant");
+  placeItemSuggest();
+}
+
+function moveItemSuggest(step) {
+  const s = itemSuggest;
+  if (!s || !s.items.length) return;
+  s.active = (s.active + step + s.items.length) % s.items.length;
+  s.panel.querySelectorAll(".cselect-option").forEach((o, i) => {
+    o.classList.toggle("is-active", i === s.active);
+    o.setAttribute("aria-selected", String(i === s.active));
+  });
+  const el = s.panel.querySelector(`#itemSug${s.active}`);
+  el?.scrollIntoView({ block: "nearest" });
+  s.input.setAttribute("aria-activedescendant", `itemSug${s.active}`);
+}
+
+function pickItemSuggest(name) {
+  const s = itemSuggest;
+  if (!s) return;
+  const input = s.input;
+  closeItemSuggest();
+  input.value = name;
+  input.dispatchEvent(new Event("input", { bubbles: true }));   // saves it in the invoice line
+  // On to the next box of the same line (Qty is 1 already, so Rate)
+  input.closest(".inv-line")?.querySelector('[data-k="rate"]')?.focus();
+}
+
+function attachItemSuggest(input) {
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", "itemSuggestList");
+  input.setAttribute("aria-expanded", "false");
+  input.addEventListener("focus", () => showItemSuggest(input));
+  input.addEventListener("input", () => showItemSuggest(input));
+  input.addEventListener("blur", () => { if (itemSuggest?.input === input) closeItemSuggest(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!itemSuggest) showItemSuggest(input);
+      e.preventDefault();
+      moveItemSuggest(e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.key === "Enter" && itemSuggest && itemSuggest.active >= 0) {
+      e.preventDefault();                                    // pick, don't send the form
+      pickItemSuggest(itemSuggest.items[itemSuggest.active]);
+    } else if (e.key === "Tab") {
+      closeItemSuggest();
+    }
+  });
+}
+window.addEventListener("keydown", (e) => {             // window: runs before the pop-up's own Escape
+  if (e.key !== "Escape" || !itemSuggest) return;
+  e.stopPropagation();                                   // close the list, not the pop-up
+  closeItemSuggest();
+}, true);
+document.addEventListener("pointerdown", (e) => {
+  if (itemSuggest && e.target !== itemSuggest.input && !itemSuggest.panel.contains(e.target)) closeItemSuggest();
+}, true);
+window.addEventListener("scroll", placeItemSuggest, true);
+window.addEventListener("resize", placeItemSuggest);
 
 function addInvoiceLine() {
   if (!invoiceDraft || invoiceDraft.lines.length >= INVOICE_MAX_LINES) return;
@@ -3626,7 +4227,7 @@ async function saveAccountRow(field) {
       if (phone !== (activeUser.phone || "")) await saveUser({ phone });
     } else if (field === "email") {
       const newEmail = document.getElementById("acctNewEmail").value.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) { btn.disabled = false; return showErr(tx("Please enter a valid email address.")); }
+      if (!isValidEmail(newEmail)) { btn.disabled = false; return showErr(tx("Please enter a valid email address.")); }
       if (newEmail === email) { btn.disabled = false; return showErr(tx("That's already your sign-in email.")); }
       if (!online) { btn.disabled = false; return showErr(tx("Changing your sign-in email needs an internet connection.")); }
       const { error } = await supabaseClient.auth.updateUser({ email: newEmail }, { emailRedirectTo: appBaseUrl() });
@@ -3931,11 +4532,32 @@ async function getCloudSession() {
 // Registers this account with the boutique (first time) and reports its access.
 // Anyone may create an account, but only staff the owner approved can see client data.
 let cloudIsOwner = false;
+// Billing (invoices, payments, Zoho status): the owner, and staff whose request the owner approved
+// (database update 28). Before that update the server sends no can_bill: every approved staff
+// member keeps billing, as before. Remembered for offline starts; the server always has the last word.
+const CAN_BILL_KEY = "fitfolio_can_bill";
+let cloudCanBill = (() => { try { return localStorage.getItem(CAN_BILL_KEY) !== "0"; } catch (_) { return true; } })();
+let cloudBillStatus = cloudCanBill ? "on" : "off";      // 'on' | 'requested' | 'off'
+function setBillingAccess(canBill, status) {
+  cloudCanBill = Boolean(canBill);
+  cloudBillStatus = cloudCanBill ? "on" : (status === "requested" ? "requested" : "off");
+  try { localStorage.setItem(CAN_BILL_KEY, cloudCanBill ? "1" : "0"); } catch (_) { /* private mode */ }
+  applyBillingAccess();
+}
+// Hides what needs billing access: the Home card, a client's Billing button, Zoho status in the menu.
+// The Billing page stays in the menu: there, staff without access can ask for it.
+function applyBillingAccess() {
+  document.body.classList.toggle("no-billing", !cloudCanBill);
+  if (currentViewId === "billingView") mountBillingBook();
+}
 async function cloudIsApprovedStaff(displayName = "") {
   try {
     const { data, error } = await supabaseClient.rpc("fitfolio_request_access", { p_display_name: displayName || "" });
     if (error) return { ok: false, reason: error.message };
     cloudIsOwner = !!data?.is_owner;
+    if (data?.status === "approved") {
+      setBillingAccess(data.can_bill === undefined ? true : data.can_bill, data.bill_status);
+    }
     return { ok: data?.status === "approved", status: data?.status || "unknown", isOwner: cloudIsOwner };
   } catch (err) {
     return { ok: false, reason: err.message };
@@ -4256,6 +4878,9 @@ async function handleForgotPasswordSubmit(e) {
   await completeSignIn(userRecord, rememberDevice);
 }
 
+// Staff access (owner only): who can sign in, and what each person gets on top of clients and
+// measurements: billing (invoices and payments), the daily email and phone notifications. Staff ask
+// for these themselves; the owner approves, declines or turns them off here.
 async function openStaffAccess() {
   if (!supabaseClient || !navigator.onLine) {
     await showAuthError("<p>Managing staff needs an internet connection.</p>");
@@ -4283,58 +4908,143 @@ async function openStaffAccess() {
     const { data: nd, error: ne } = await supabaseClient.rpc("fitfolio_list_notify");
     if (!ne && Array.isArray(nd)) nd.forEach(n => notify.set(n.user_id, n));
   } catch { /* not set up yet */ }
-  const updatesHtml = (st) => {
-    const n = notify.get(st.user_id);
-    if (!n || st.status !== "approved") return "";
-    const part = (kind, label, status) => {
-      const uid = escapeJsSingle(st.user_id);
-      const text = status === "on" ? tx("On") : status === "requested" ? tx("Asked") : tx("Off");
-      const btns = status === "requested"
-        ? `<button type="button" class="btn-couture staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','on')">${escapeHtml(tx("Approve"))}</button>
-           <button type="button" class="icon-btn staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','off')">${escapeHtml(tx("Decline"))}</button>`
-        : status === "on" ? `<button type="button" class="icon-btn staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','off')">${escapeHtml(tx("Turn off"))}</button>`
-        : (st.is_owner ? `<button type="button" class="icon-btn staff-upd-btn" onclick="setNotifyFor('${uid}','${kind}','on')">${escapeHtml(tx("Turn on"))}</button>` : "");
-      return `<span class="staff-upd${status === "requested" ? " is-asked" : ""}"><span>${escapeHtml(tx(label))}: <b>${escapeHtml(text)}</b></span>${btns}</span>`;
-    };
-    return `<div class="staff-upd-row">${part("email", "Daily email", n.email_status)}${part("push", "Phone notifications", n.push_status)}</div>`;
+
+  const people = data || [];
+  const waiting = people.filter(p => p.status === "pending");
+  const team = people.filter(p => p.status === "approved");
+  const removed = people.filter(p => p.status !== "pending" && p.status !== "approved");
+  const billingReady = people.some(p => p.bill_status !== undefined);
+  const initials = (p) => (String(p.display_name || p.email || "?").trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2)
+    .map(w => w[0]).join("") || "?").toUpperCase();
+  const uidOf = (p) => escapeJsSingle(p.user_id);
+  const btn = (label, onclick, primary = false) =>
+    `<button type="button" class="${primary ? "btn-couture" : "icon-btn"} staff-mini-btn" onclick="${onclick}">${escapeHtml(tx(label))}</button>`;
+  const chip = (text, tone) => `<span class="staff-chip is-${tone}">${escapeHtml(tx(text))}</span>`;
+
+  // One permission line: what it is, its state, and the owner's choices
+  const permRow = (label, hint, state, actions) => `
+    <div class="staff-perm${state.tone === "ask" ? " is-asked" : ""}">
+      <div class="staff-perm-text"><span class="staff-perm-label">${escapeHtml(tx(label))}</span>${hint ? `<span class="staff-perm-hint">${escapeHtml(tx(hint))}</span>` : ""}</div>
+      <div class="staff-perm-end">${chip(state.text, state.tone)}${actions}</div>
+    </div>`;
+  const stateOf = (s) => s === "on" ? { text: "On", tone: "on" } : s === "requested" ? { text: "Asked", tone: "ask" } : { text: "Off", tone: "off" };
+
+  const billingRow = (p) => {
+    if (p.is_owner) return permRow("Billing", "Invoices, payments, Zoho status", { text: "Always", tone: "on" }, "");
+    if (!billingReady) return permRow("Billing", "Every approved staff member until database update 28 is run", { text: "On", tone: "on" }, "");
+    const st = stateOf(p.bill_status);
+    const acts = p.bill_status === "requested"
+      ? btn("Approve", `setStaffBilling('${uidOf(p)}','on')`, true) + btn("Decline", `setStaffBilling('${uidOf(p)}','off')`)
+      : p.bill_status === "on" ? btn("Turn off", `setStaffBilling('${uidOf(p)}','off')`) : "";
+    return permRow("Billing", p.bill_status === "off" ? "They can ask on the Billing page" : "Invoices, payments, Zoho status", st, acts);
   };
-  const rows = (data || []).map(st => {
-    const label = st.is_owner ? "Owner" : st.status === "approved" ? "Approved" : st.status === "revoked" ? "Removed" : "Waiting";
-    const btn = st.is_owner ? "" : st.status === "approved"
-      ? `<button type="button" class="icon-btn" style="padding:6px 10px;font-size:0.78rem;" onclick="setStaffAccess('${escapeJsSingle(st.user_id)}','revoked')">Remove</button>`
-      : `<button type="button" class="btn-couture" style="padding:6px 10px;font-size:0.78rem;" onclick="setStaffAccess('${escapeJsSingle(st.user_id)}','approved')">Approve</button>`;
-    return `<div style="padding:8px 0;border-bottom:1px solid #eee;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <div><strong>${escapeHtml(st.display_name || st.email)}</strong><br><span style="font-size:0.8rem;color:var(--muted);">${escapeHtml(st.email)} · ${label}</span></div>${btn}</div>
-      ${updatesHtml(st)}</div>`;
-  }).join("");
-  await showDialog({
-    title: "Staff Access",
-    bodyHtml: rows || "<p>No staff accounts yet.</p>",
-    badgeType: "info"
+  const notifyRow = (p, kind, label, hint) => {
+    const n = notify.get(p.user_id);
+    if (!n) return "";
+    const status = kind === "email" ? n.email_status : n.push_status;
+    const st = stateOf(status);
+    const acts = status === "requested"
+      ? btn("Approve", `setNotifyFor('${uidOf(p)}','${kind}','on')`, true) + btn("Decline", `setNotifyFor('${uidOf(p)}','${kind}','off')`)
+      : status === "on" ? btn("Turn off", `setNotifyFor('${uidOf(p)}','${kind}','off')`)
+      : p.is_owner ? btn("Turn on", `setNotifyFor('${uidOf(p)}','${kind}','on')`) : "";
+    return permRow(label, status === "off" && !p.is_owner ? "They can ask in My profile" : hint, st, acts);
+  };
+  const person = (p, extra = "") => `
+    <div class="staff-person">
+      <span class="staff-avatar" aria-hidden="true">${escapeHtml(initials(p))}</span>
+      <div class="staff-person-text">
+        <span class="staff-name">${escapeHtml(p.display_name || p.email)}${p.is_owner ? ` ${chip("Owner", "owner")}` : ""}</span>
+        <span class="staff-email">${escapeHtml(p.email)}</span>
+      </div>
+      ${extra}
+    </div>`;
+  const asks = (p) => (p.bill_status === "requested" ? 1 : 0)
+    + (notify.get(p.user_id)?.email_status === "requested" ? 1 : 0) + (notify.get(p.user_id)?.push_status === "requested" ? 1 : 0);
+
+  const waitingHtml = waiting.length ? `
+    <section class="staff-section">
+      <h4 class="acct-section-heading">${escapeHtml(tx("Waiting to join"))} <span class="staff-count">${waiting.length}</span></h4>
+      ${waiting.map(p => `<div class="staff-card is-waiting">${person(p, `<div class="staff-person-actions">
+          ${btn("Decline", `setStaffAccess('${uidOf(p)}','revoked')`)}${btn("Approve", `setStaffAccess('${uidOf(p)}','approved')`, true)}</div>`)}
+        <span class="staff-note">${escapeHtml(tx("Asked"))} ${escapeHtml(formatDateTime(p.requested_at))}</span></div>`).join("")}
+    </section>` : "";
+
+  const teamHtml = `
+    <section class="staff-section">
+      <h4 class="acct-section-heading">${escapeHtml(tx("Team"))} <span class="staff-count">${team.length}</span></h4>
+      ${team.map(p => `
+        <div class="staff-card${asks(p) ? " has-asks" : ""}">
+          ${person(p, asks(p) ? `<span class="staff-chip is-ask staff-asks">${asks(p)} ${escapeHtml(asks(p) === 1 ? tx("request") : tx("requests"))}</span>` : "")}
+          <div class="staff-perms">
+            ${permRow("Clients and measurements", "", { text: p.is_owner ? "Always" : "On", tone: "on" }, "")}
+            ${billingRow(p)}
+            ${notifyRow(p, "email", "Daily email", "8 pm summary of the day")}
+            ${notifyRow(p, "push", "Phone notifications", "New measurements, requests and notes")}
+          </div>
+          ${p.is_owner ? "" : `<div class="staff-card-foot">${btn("Remove from staff", `removeStaff('${uidOf(p)}', '${escapeHtml(escapeJsSingle(p.display_name || p.email))}')`)}</div>`}
+        </div>`).join("") || `<p class="bill-empty">${escapeHtml(tx("No staff yet."))}</p>`}
+    </section>`;
+
+  const removedHtml = removed.length ? `
+    <details class="staff-section staff-removed">
+      <summary class="acct-section-heading">${escapeHtml(tx("Removed"))} <span class="staff-count">${removed.length}</span></summary>
+      ${removed.map(p => `<div class="staff-card is-removed">${person(p, `<div class="staff-person-actions">${btn("Restore", `setStaffAccess('${uidOf(p)}','approved')`)}</div>`)}</div>`).join("")}
+    </details>` : "";
+
+  openEditEntityModal({
+    badgeText: tx("Staff access"),
+    title: tx("Staff access"),
+    subtitle: tx("Who can sign in, and what each person can see. Staff ask for billing and updates; you decide here."),
+    bodyHtml: `
+      <div class="staff-view">
+        ${waitingHtml}${teamHtml}${removedHtml}
+        <div class="field-hint is-error" id="staffError" role="alert" hidden></div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(t("btnClose"))}</button>
+        </div>
+      </div>`,
   });
+}
+
+function staffActionFailed(text) {
+  const err = document.getElementById("staffError");
+  if (err) { err.textContent = text; err.hidden = false; err.scrollIntoView({ block: "nearest" }); }
+  else showAuthError(`<p>${escapeHtml(text)}</p>`);
 }
 
 // Owner: approve / decline / turn off someone's daily email or phone notifications
 async function setNotifyFor(userId, kind, status) {
   const { data, error } = await supabaseClient.rpc("fitfolio_set_notify", { p_user_id: userId, p_kind: kind, p_status: status });
-  closeDialog(false);
-  if (error || !data?.ok) {
-    await showAuthError(`<p>${escapeHtml(error?.message || tx("Couldn't change this. Please try again."))}</p>`);
-    return;
-  }
+  if (error || !data?.ok) return staffActionFailed(error?.message || tx("Couldn't change this. Please try again."));
   if (typeof window.refreshNotifications === "function") window.refreshNotifications();
-  setTimeout(openStaffAccess, 300);
+  openStaffAccess();
+}
+
+// Owner: approve a billing request, or decline it / turn billing off
+async function setStaffBilling(userId, status) {
+  const { data, error } = await supabaseClient.rpc("fitfolio_set_staff_billing", { p_user_id: userId, p_status: status });
+  if (error || !data?.ok) {
+    return staffActionFailed(data?.reason === "not_requested"
+      ? tx("They need to ask first (on their Billing page).")
+      : error?.message || tx("Couldn't change this. Please try again."));
+  }
+  openStaffAccess();
 }
 
 async function setStaffAccess(userId, status) {
   const { error } = await supabaseClient.rpc("fitfolio_set_staff_status", { p_user_id: userId, p_status: status });
-  closeDialog(false);
-  if (error) {
-    await showAuthError(`<p>${escapeHtml(error.message)}</p>`);
-    return;
-  }
-  setTimeout(openStaffAccess, 300);
+  if (error) return staffActionFailed(error.message);
+  openStaffAccess();
+}
+
+async function removeStaff(userId, name) {
+  const ok = await showDialog({
+    title: tx("Remove from staff?"),
+    bodyHtml: `<p><b>${escapeHtml(name)}</b> ${escapeHtml(tx("won't be able to see clients, measurements or billing any more. You can restore them later."))}</p>`,
+    badgeType: "warn",
+    buttons: [{ label: tx("Keep"), value: false }, { label: tx("Remove"), value: true, primary: true }],
+  });
+  if (ok) setStaffAccess(userId, "revoked");
 }
 
 // Stay signed in across reloads: reopen the app for the signed-in user when the cloud
@@ -4528,6 +5238,7 @@ async function switchView(viewId, options = {}) {
 
   if (viewId === "hubView") await refreshHubStats();
   if (viewId === "archiveView") await renderArchiveDirectory();
+  if (viewId === "billingView") mountBillingBook();
   applyLanguage();
   await updateQueueStatus();
   triggerImmediateSync();
@@ -4588,7 +5299,41 @@ async function getAllRecordsForCustomer(customerId) {
   return [...normalizedStandard, ...normalizedCustom];
 }
 
+// ---- Home: a slim Billing card (outstanding and overdue from Zoho; Invoices / Payments buttons).
+// Read at most every 3 minutes (and whenever Billing → Invoices loads), so Home stays quick.
+let homeBillingAt = 0;
+let homeBillingBusy = false;
+function setHomeBilling(d) {
+  homeBillingAt = Date.now();
+  const box = document.getElementById("homeBillingFigures");
+  if (!box) return;
+  const out = Number(d.totals?.outstanding) || 0;
+  const over = Number(d.totals?.overdue) || 0;
+  box.innerHTML = `
+    <span class="home-billing-value tabular-nums${out > 0 ? " is-due" : ""}">${escapeHtml(inr(out))}</span>
+    <span class="home-billing-note">${escapeHtml(out > 0 ? tx("outstanding") : tx("Nothing outstanding"))}${over > 0
+      ? ` · <span class="is-bad">${escapeHtml(inr(over))} ${escapeHtml(tx("overdue"))}</span>` : ""}</span>`;
+}
+async function refreshHomeBilling() {
+  const card = document.getElementById("homeBilling");
+  if (!card) return;
+  card.hidden = !activeUser;
+  if (!activeUser || !cloudCanBill || homeBillingBusy || Date.now() - homeBillingAt < 180000 || !supabaseClient || !navigator.onLine) return;
+  homeBillingBusy = true;
+  try {
+    const d = await billingCall("all_invoices");
+    if (d?.ok) {
+      setHomeBilling(d);
+      if (allInvoices && !allInvoices.data) allInvoices.data = d;
+    } else {
+      const box = document.getElementById("homeBillingFigures");
+      if (box && !homeBillingAt) box.innerHTML = `<span class="home-billing-note">${escapeHtml(tx("Invoices and payments from Zoho"))}</span>`;
+    }
+  } finally { homeBillingBusy = false; }
+}
+
 async function refreshHubStats() {
+  refreshHomeBilling();
   const customers = await getActiveCustomers();
   const activeIds = new Set(customers.map(c => c.id));
   const allMeasurements = (await db.measurements.toArray()).filter(m => !m.deletedAt);
@@ -4937,6 +5682,16 @@ async function removeCustomerLink(linkId, currentCustomerId, otherCustomerName) 
   await renderClientDetail(currentCustomerId);
   scheduleBackgroundSync(100);
 }
+
+// ================= EMAIL CHECK =================
+// One check for every email box (client forms, the client's own form, staff accounts). Stricter than
+// "something@something.something": a trailing dot ("name@gmail.com."), double dots or odd characters
+// passed before, and Zoho then refused to send the invoice ("Invalid value passed for to_mail_ids").
+const EMAIL_PATTERN = /^(?!\.)(?!.*\.\.)(?!.*\.@)[A-Za-z0-9._%+'-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+function isValidEmail(value) {
+  return EMAIL_PATTERN.test(String(value || "").trim());
+}
+window.isValidEmail = isValidEmail;
 
 // ================= NUMERIC & UNIT HELPERS =================
 // Money and quantity boxes (<input data-amount>, e.g. invoice rate, discount, quantity, payment):
@@ -6611,7 +7366,7 @@ async function handleSaveFitting(e) {
   }
 
   // Optional, but if given it must be a real address (Zoho Invoice rejects malformed ones)
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+  if (email && !isValidEmail(email)) {
     emailInput.classList.add("field-error");
     if (document.getElementById("newView")?.classList.contains("is-adding-to-client")) {
       expandFittingClientDetails();
@@ -7998,7 +8753,7 @@ async function renderClientDetail(customerId, { force = false } = {}) {
       <div class="detail-actions-row">
         <button type="button" class="icon-btn" onclick="startEditClientProfile('${cust.id}')">${escapeHtml(t("editProfile"))}</button>
         <button type="button" class="icon-btn" onclick="downloadClientProfilePdf('${cust.id}', this)">${escapeHtml(t("btnDownloadProfile"))}</button>
-        <button type="button" class="icon-btn" onclick="openClientInvoices('${cust.id}')">${escapeHtml(tx("Billing"))}</button>
+        <button type="button" class="icon-btn needs-billing" onclick="openClientInvoices('${cust.id}')">${escapeHtml(tx("Billing"))}</button>
       </div>
     </div>
 
@@ -8521,7 +9276,7 @@ async function saveModalClientProfile(e, customerId) {
   }
 
   // Optional, but if given it must be a real address (Zoho Invoice rejects malformed ones)
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+  if (email && !isValidEmail(email)) {
     const emailEl = document.getElementById("modalEditEmail");
     emailEl.classList.add("field-error");
     emailEl.addEventListener("input", () => emailEl.classList.remove("field-error"), { once: true });
@@ -9639,7 +10394,7 @@ if (navigator.storage && navigator.storage.persist) {
   await updateQueueStatus();
   applyRememberedAutofillOnLoad();
   // Remember which screen this tab was on, so a reload comes back to the same place.
-  const resumeView = (window.location.hash.match(/^#(hubView|newView|archiveView)$/) || [])[1] || "";
+  const resumeView = (window.location.hash.match(/^#(hubView|newView|archiveView|billingView)$/) || [])[1] || "";
   const resumeCustomerId = (window.history.state && window.history.state.customerId) || null;
   const savedAuthMode = sessionStorage.getItem("fitfolio_auth_mode");
   setAuthMode(savedAuthMode === "register" || savedAuthMode === "forgot" ? savedAuthMode : "signin");
