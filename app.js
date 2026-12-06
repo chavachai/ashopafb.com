@@ -126,7 +126,7 @@ const I18N = {
     noClientsYet: "No clients yet. Tap Add client to add your first client.",
     formSubheading: "Save the client's details, then add their measurements.",
     btnBackHub: "← Back",
-    btnBackToClient: "← Back to {name}",
+    btnBackToClient: "← Back",
     draftTitle: "Continue where you left off?",
     draftBody: "This fitting wasn't saved. You can pick up where you stopped, or start a new one.",
     draftLastChanged: "Last changed {when}",
@@ -543,7 +543,7 @@ const I18N = {
     noClientsYet: "ఇంకా కస్టమర్లు లేరు. మీ మొదటి కస్టమర్‌ను చేర్చడానికి “కస్టమర్‌ను చేర్చండి” నొక్కండి.",
     formSubheading: "కస్టమర్ వివరాలు సేవ్ చేసి, తర్వాత కొలతలు చేర్చండి.",
     btnBackHub: "← వెనక్కి",
-    btnBackToClient: "← {name} వద్దకు వెనక్కి",
+    btnBackToClient: "← వెనక్కి",
     draftTitle: "ఆపిన చోట నుండి కొనసాగించాలా?",
     draftBody: "ఈ ఫిట్టింగ్ సేవ్ కాలేదు. ఆపిన చోట నుండి కొనసాగించవచ్చు లేదా కొత్తది మొదలుపెట్టవచ్చు.",
     draftLastChanged: "చివరి మార్పు {when}",
@@ -4496,28 +4496,44 @@ function garmentNotesFieldHtml(id, value) {
 const readNotesField = id => (document.getElementById(id)?.value || "").trim();
 
 // ================= POPUP SHEET FOR CHOOSING A FITTING OPTION =================
+// The add-measurements page edits one saved record only when it was opened for that record
+// ("Edit measurements"). Opening a saved garment from the cards switches to that record for the
+// sheet; if the sheet is closed WITHOUT saving, switch back, or the card lost its "Saved" state and
+// the next garment opened empty (it was treated as part of the abandoned edit).
+function garmentEditingBase() {
+  const m = fittingViewContext.mode === "editMeasurement" ? fittingViewContext.measurement : null;
+  return { record: m || null, id: m?.id || null, isCustom: Boolean(m?.isCustomRecord) };
+}
+async function restoreGarmentEditingBase() {
+  const base = garmentEditingBase();
+  if (editingMeasurementId === base.id && editingIsCustomRecord === base.isCustom) return;
+  editingMeasurementId = base.id;
+  editingIsCustomRecord = base.isCustom;
+  await refreshGarmentCardBadges(editingCustomerId, base.record);
+}
+
 async function selectGarment(garment, presetData = {}, checkExistingDuplicate = true) {
   if (checkExistingDuplicate && garment !== "Custom" && editingCustomerId && !editingMeasurementId) {
     const existingForType = await findLatestMeasurementForType(editingCustomerId, garment);
 
     if (existingForType) {
-      await showDialog({
-        title: t("dialogWarnBadge"),
-        bodyHtml: escapeHtml(t("switchedToEdit", {
-          garment: garmentName(garment),
-          stamp: formatDateTime(existingForType.updatedAt || existingForType.createdAt)
-        })),
-        badgeType: "warn"
-      });
+      // Already saved for this client: open it with its values to edit (the sheet's subtitle says
+      // so). No confirmation pop-up first. Closing without saving puts everything back.
       editingMeasurementId = existingForType.id;
       editingIsCustomRecord = false;
       await refreshGarmentCardBadges(editingCustomerId, existingForType);
-      return selectGarment(garment, { ...parseMeasurementMap(existingForType.values), __notes: existingForType.notes || "" }, false);
+      return selectGarment(garment, {
+        ...parseMeasurementMap(existingForType.values),
+        __notes: existingForType.notes || "",
+        __savedAt: existingForType.updatedAt || existingForType.createdAt
+      }, false);
     }
   }
 
   document.getElementById("selectedGarment").value = garment;
   const clientLabel = getClientDraftNameForPopup();
+  // Closing this sheet without saving must leave the page exactly as it was (see restoreGarmentEditingBase)
+  queueMicrotask(() => { if (isEditModalOpen()) editModalOnClose = restoreGarmentEditingBase; });
   const stagedExisting = stagedFittingRecords[garment];
   const popupUnit = stagedExisting?.unit || (typeof presetData === "object" && presetData?.unit) || currentUnit || "in";
 
@@ -4587,7 +4603,9 @@ async function selectGarment(garment, presetData = {}, checkExistingDuplicate = 
   openEditEntityModal({
     badgeText: garmentName(garment),
     title: `${garmentName(garment)} — ${clientLabel}`,
-    subtitle: t("sheetSub"),
+    subtitle: presetData && !Array.isArray(presetData) && presetData.__savedAt
+      ? tx("Already saved (last updated {stamp}). Your changes will update it.").replace("{stamp}", formatDateTime(presetData.__savedAt))
+      : t("sheetSub"),
     bodyHtml: `
       <form id="popupStandardFittingForm" onsubmit="savePopupStandardFitting(event, '${escapeJsSingle(garment)}', '${escapeJsSingle(popupUnit)}')">
         <div class="sheet-head-controls" style="justify-content:space-between; margin-bottom:16px;">
@@ -4753,6 +4771,7 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
     emptyConfirmed: true // asked above (if needed): the final save won't ask again
   };
   document.getElementById("selectedGarment").value = garmentType;
+  editModalOnClose = null; // saving, not abandoning: keep the record being edited
   closeEditEntityModal();
   if (await commitQuickAddIfDirect()) return;
   await refreshGarmentCardBadges(editingCustomerId, null);
@@ -4763,12 +4782,13 @@ async function savePopupStandardFitting(e, garmentType, fallbackUnit = "in") {
 // Adding garments to a client who is already saved (from their page, or right after creating
 // them): the pop-up's Save is the save. No second "Save measurements" step, no second question,
 // and "Done for now" afterwards has nothing unsaved to warn about.
-// On the "add measurements" page (e.g. right after creating the client) the page stays open
-// for the next garment; from a client's page ("+ garment" chip) it goes back to the client.
+// On the "add measurements" page the page always stays open after a garment is saved (also
+// "Save anyway" and edits of an already-saved garment), so the next one can be added or edited;
+// "Back" / "Done" leave it. (Before, a page opened from a "+ garment" chip went back to the client.)
 async function commitQuickAddIfDirect() {
   if (fittingViewContext.mode !== "addToClient" || !editingCustomerId) return false;
   quickAddCommitting = true;
-  quickAddStay = !fittingViewContext.forced;
+  quickAddStay = true;
   try { await handleSaveFitting({ preventDefault() {} }); }
   finally { quickAddCommitting = false; quickAddStay = false; }
   return true;
@@ -4875,6 +4895,7 @@ async function savePopupCustomFitting(e) {
     emptyConfirmed: true
   };
   document.getElementById("selectedGarment").value = "Custom";
+  editModalOnClose = null; // saving, not abandoning
   closeEditEntityModal();
   if (await commitQuickAddIfDirect()) return;
   await refreshGarmentCardBadges(editingCustomerId, null);
@@ -6540,9 +6561,22 @@ function syncPopupScrollLock() {
     else restorePageScroll(y);
   }
 }
-// Scroll gestures over a pop-up scroll the pop-up (or whatever list is under the finger), never the page
+// Scroll gestures over a pop-up scroll the pop-up (or whatever list is under the finger), never the page.
+// A tap is left alone: an Apple Pencil (and sometimes a finger) moves a pixel or two while tapping,
+// and cancelling that tiny touchmove made iPad Safari drop the tap — buttons in pop-ups did nothing
+// with the Pencil. Only movement past a small tap distance counts as a scroll gesture.
+const TAP_SLOP_PX = 10;
+let touchStartPoint = null;
+document.addEventListener("touchstart", (e) => {
+  const t = e.touches[0];
+  touchStartPoint = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+}, { passive: true, capture: true });
 function blockPageScrollUnderPopup(e) {
   if (popupLockY === null) return;
+  if (e.type === "touchmove" && touchStartPoint && e.touches.length === 1) {
+    const t = e.touches[0];
+    if (Math.abs(t.clientX - touchStartPoint.x) < TAP_SLOP_PX && Math.abs(t.clientY - touchStartPoint.y) < TAP_SLOP_PX) return; // still a tap
+  }
   for (let el = e.target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
     const cs = getComputedStyle(el);
     const oy = cs.overflowY, ox = cs.overflowX;
@@ -6610,6 +6644,7 @@ function dismissEditModal() {
 
 function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bodyHtml = "" }) {
   editModalBack = null;
+  editModalOnClose = null; // a new pop-up replaces the old one's close action
   if (modalCloseTimer) {
     clearTimeout(modalCloseTimer);
     modalCloseTimer = null;
@@ -6638,8 +6673,14 @@ function openEditEntityModal({ badgeText = "Edit", title = "", subtitle = "", bo
 // Set when cloud changes arrived while a pop-up was open, so the list is redrawn once it closes.
 let archiveRedrawPending = false;
 
+// Runs once when the pop-up closes (by any route: ✕, Close, Back, Escape, tapping outside).
+// Set right after opening; cleared by a save that closes the pop-up itself.
+let editModalOnClose = null;
 function closeEditEntityModal() {
   editModalBack = null;
+  const onClose = editModalOnClose;
+  editModalOnClose = null;
+  if (onClose) { try { onClose(); } catch (err) { console.warn(err); } }
   const backdrop = document.getElementById("editEntityModalBackdrop");
   backdrop.classList.remove("open");
   dropModalHistoryEntry();

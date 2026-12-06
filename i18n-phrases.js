@@ -23,6 +23,7 @@
     "Install app": "యాప్ ఇన్‌స్టాల్ చేయండి",
     "Sort garments": "దుస్తులను క్రమపరచండి",
     "See all family members": "కుటుంబ సభ్యులందరినీ చూడండి",
+    "Already saved (last updated {stamp}). Your changes will update it.": "ఇప్పటికే సేవ్ చేయబడింది (చివరి అప్‌డేట్ {stamp}). మీ మార్పులు దీనిని అప్‌డేట్ చేస్తాయి.",
     "1 family member": "1 కుటుంబ సభ్యుడు",
     "{n} family members": "{n} కుటుంబ సభ్యులు",
     "A–Z": "అ–హ",
