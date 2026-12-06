@@ -2260,7 +2260,7 @@ async function saveAccountRow(field) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) { btn.disabled = false; return showErr(tx("Please enter a valid email address.")); }
       if (newEmail === email) { btn.disabled = false; return showErr(tx("That's already your sign-in email.")); }
       if (!online) { btn.disabled = false; return showErr(tx("Changing your sign-in email needs an internet connection.")); }
-      const { error } = await supabaseClient.auth.updateUser({ email: newEmail }, { emailRedirectTo: window.location.origin + window.location.pathname });
+      const { error } = await supabaseClient.auth.updateUser({ email: newEmail }, { emailRedirectTo: appBaseUrl() });
       if (error) { btn.disabled = false; return showErr(error.message); }
       acctPendingEmail = newEmail;
       showAppToast(tx("Check your new email for a confirmation link."), "info", 6000);
@@ -2537,8 +2537,16 @@ function storeBrowserCredential(email, password, name = "") {
   } catch (_) {}
 }
 
+// Where links in sign-up / password-reset / email-change emails send people back to.
+// When the app runs on this computer (Live Server, localhost) those links would point at
+// 127.0.0.1, which doesn't open on a phone or once the local server stops, so they go to the
+// live site instead. (The live address must be in Supabase → Authentication → URL Configuration.)
+const APP_PUBLIC_URL = "https://fitfolio-afb.netlify.app/";
 function appBaseUrl() {
-  return window.location.origin + window.location.pathname;
+  const host = window.location.hostname;
+  const isLocal = window.location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" ||
+    host === "[::1]" || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host);
+  return isLocal ? APP_PUBLIC_URL : window.location.origin + window.location.pathname;
 }
 
 async function getCloudSession() {
