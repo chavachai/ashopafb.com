@@ -2778,7 +2778,7 @@ html.popup-scroll-hold { scroll-behavior: auto !important; }
 
 /* Narrow (phones, split screens), sized by the form's own width: details one per row, and each
    line becomes a small card — name and description, quantity | rate, discount | amount */
-@container invform (max-width: 600px) {
+@container invform (max-width: 700px) {   /* 700: the quantity box carries its unit too */
   .inv-head { display: none; }
   .inv-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 12px 14px 14px; }
   .inv-line .inv-cell-label, .inv-line .inv-line-no { position: static; width: auto; height: auto; clip: auto; overflow: visible; }
@@ -3135,3 +3135,67 @@ body.no-billing .needs-billing { display: none !important; }
 /* The client's name, larger: on their profile pop-up and at the top of their details */
 .modal-title.is-client-name { font-size: clamp(1.75rem, 3.6vw, 2.25rem); line-height: 1.12; letter-spacing: -0.01em; }
 .detail-hero-text h3 { font-size: clamp(1.6rem, 3vw, 1.95rem); line-height: 1.15; letter-spacing: -0.01em; }
+/* Billing page: Back, and the tab's main action (+ New invoice / + Record payment) at the end of the tab row */
+.billing-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 6px -4px; padding: 4px 8px; border: 0; border-radius: 10px;
+                background: none; font: inherit; font-size: 0.86rem; font-weight: 700; color: var(--burgundy, #7c233d); cursor: pointer; }
+.billing-back:hover { background: rgba(124, 35, 61, 0.06); }
+.billing-back span { font-size: 1.2rem; line-height: 1; }
+.billbook-tabs { align-items: center; }
+.billbook-action { margin-left: auto; padding: 8px 16px !important; font-size: 0.84rem !important; margin-bottom: 6px; white-space: nowrap; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 420px) {
+  .billbook-tabs [role=tab] { padding-left: 10px; padding-right: 10px; }
+  .billbook-action { padding: 7px 12px !important; font-size: 0.8rem !important; }
+}
+/* Item suggestions: scroll with a finger (the list stays open while scrolled) */
+.item-suggest { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+/* Home Billing card: as present as the cards above it, and one tap opens Billing */
+.home-billing { position: relative; gap: 18px; margin-top: 22px; padding: 22px 24px; border-radius: 24px; cursor: pointer;
+                background: linear-gradient(135deg, #fffaf8 0%, #f7e9ec 100%);
+                border: 1px solid rgba(124, 35, 61, 0.18);
+                box-shadow: 0 18px 40px -24px rgba(124, 35, 61, 0.45);
+                transition: transform var(--dur-fast, 0.15s) ease, box-shadow var(--dur-med, 0.25s) ease, border-color 0.2s ease; }
+@media (hover: hover) {
+  .home-billing:hover { transform: translateY(-2px); border-color: rgba(124, 35, 61, 0.35); box-shadow: 0 24px 48px -24px rgba(124, 35, 61, 0.55); }
+}
+.home-billing:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4); outline-offset: 3px; }
+.home-billing-icon { flex: 0 0 auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px;
+                     background: linear-gradient(135deg, #a65864, #7c233d); color: #fff; font-size: 1.6rem; font-weight: 800;
+                     box-shadow: 0 10px 22px -10px rgba(124, 35, 61, 0.7); }
+.home-billing-main { flex: 1 1 auto; gap: 4px; }
+.home-billing-label { font-size: 0.74rem; letter-spacing: 0.12em; }
+.home-billing-figures { gap: 10px; }
+.home-billing-value { font-size: clamp(1.6rem, 3.4vw, 2.1rem); letter-spacing: -0.01em; line-height: 1.1; }
+.home-billing-note { font-size: 0.9rem; }
+.home-billing-actions { align-items: center; }
+.home-billing-actions .icon-btn { background: rgba(255, 255, 255, 0.85); }
+.home-billing-go { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; margin-left: 4px;
+                   background: var(--burgundy, #7c233d); color: #fff; font-size: 1.1rem; font-weight: 700; transition: transform 0.2s ease; }
+@media (hover: hover) { .home-billing:hover .home-billing-go { transform: translateX(3px); } }
+@media (max-width: 560px) {
+  .home-billing { padding: 18px; gap: 14px; }
+  .home-billing-icon { width: 48px; height: 48px; font-size: 1.35rem; border-radius: 15px; }
+  .home-billing-actions { flex: 1 1 100%; }
+  .home-billing-go { display: none; }
+}
+.home-billing { flex-wrap: nowrap; }
+.home-billing-main { flex: 1 1 0; min-width: 0; }
+.home-billing-actions { flex: 0 0 auto; }
+@media (max-width: 560px) {
+  .home-billing { flex-wrap: wrap; }
+  .home-billing-main { flex: 1 1 0; min-width: 0; }
+  .home-billing-actions { flex: 1 1 100%; }
+}
+/* Quantity with its unit (pcs / m) in one box, like the discount's % / ₹ */
+@container invform (min-width: 701px) {
+  .inv-head, .inv-line { grid-template-columns: minmax(0, 1fr) 118px 108px 124px 96px 32px; }
+}
+.inv-qty input { text-align: center; padding-left: 6px; }
+.inv-unit .inv-dtype-btn { padding: 0 8px; font-size: 0.82rem; font-weight: 700; }
+.inv-unit-menu { min-width: 140px; }
+.inv-unit-menu button { padding: 0 10px; text-align: left; white-space: nowrap; }
+/* Number boxes with a switch (qty + unit, discount + %/₹) must shrink to their cell: an input's
+   built-in width made them spill over the next cell on phones */
+.inv-line > * { min-width: 0; }
+.inv-disc { min-width: 0; }
+.inv-disc input { width: 0; flex: 1 1 0; }

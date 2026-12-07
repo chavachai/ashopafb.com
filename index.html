@@ -2452,15 +2452,18 @@
           </div>
         </div>
 
-        <!-- Billing: slim, so measurements stay the main thing on Home (filled by refreshHomeBilling) -->
-        <div class="home-billing needs-billing" id="homeBilling" hidden>
+        <!-- Billing (filled by refreshHomeBilling): the whole card opens Billing; the buttons open a tab -->
+        <div class="home-billing needs-billing" id="homeBilling" hidden role="button" tabindex="0"
+             onclick="openBillingBook()" onkeydown="activateOnKey(event, () => openBillingBook())">
+          <span class="home-billing-icon" aria-hidden="true">₹</span>
           <div class="home-billing-main">
             <span class="home-billing-label">Billing</span>
             <div class="home-billing-figures" id="homeBillingFigures"><span class="home-billing-note">Loading from Zoho…</span></div>
           </div>
           <div class="home-billing-actions">
-            <button type="button" class="icon-btn" onclick="openBillingBook('invoices')">Invoices</button>
-            <button type="button" class="icon-btn" onclick="openBillingBook('payments')">Payments</button>
+            <button type="button" class="icon-btn" onclick="event.stopPropagation(); openBillingBook('invoices')">Invoices</button>
+            <button type="button" class="icon-btn" onclick="event.stopPropagation(); openBillingBook('payments')">Payments</button>
+            <span class="home-billing-go" aria-hidden="true">→</span>
           </div>
         </div>
 
@@ -2479,10 +2482,10 @@
       <div class="sheet-card">
         <div class="sheet-header">
           <div>
+            <button type="button" class="billing-back page-back" id="fittingBackBtn" onclick="leaveFittingView()">← Back</button>
             <h2 id="formHeading">Add client</h2>
             <p id="formSubheading">Name and phone number are required. You can add or change measurements any time.</p>
           </div>
-          <button type="button" class="icon-btn" id="fittingBackBtn" onclick="leaveFittingView()">← Back</button>
         </div>
 
         <form id="fittingForm" novalidate onsubmit="handleSaveFitting(event)">
@@ -2820,6 +2823,7 @@
       <div class="sheet-card billing-page">
         <div class="sheet-header">
           <div>
+            <button type="button" class="billing-back" onclick="pageBack()"><span aria-hidden="true">‹</span> Back</button>
             <h2 data-i18n="navBilling">Billing</h2>
             <p>Every client's invoices and payments, live from Zoho Invoice.</p>
           </div>
@@ -2837,6 +2841,7 @@
       <div class="sheet-card">
         <div class="sheet-header">
           <div>
+            <button type="button" class="billing-back page-back" onclick="pageBack()"><span aria-hidden="true">‹</span> Back</button>
             <h2 data-i18n="archiveHeading">Client records</h2>
             <p data-i18n="archiveSub">Search by first name, last name, preferred name, or phone number.</p>
           </div>

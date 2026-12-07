@@ -2332,8 +2332,11 @@ function renderBilling() {
 }
 
 // ---- One invoice as a card
+// customerId "" = someone in Zoho who isn't a client in the app: the invoice and its PDF can be
+// viewed; changes (payments, drafts) are made in Zoho, where that contact lives.
 async function openBillingInvoice(customerId, invoiceId, backTo = null) {
-  const back = typeof backTo === "function" ? backTo : () => openClientInvoices(customerId);
+  const inApp = Boolean(customerId);
+  const back = typeof backTo === "function" ? backTo : inApp ? () => openClientInvoices(customerId) : openAllInvoices;
   openEditEntityModal({
     badgeText: tx("Invoice"), title: tx("Loading…"), subtitle: "",
     bodyHtml: `<div class="bill-view" id="billInvoice"><p class="bill-empty">${escapeHtml(tx("Loading from Zoho…"))}</p></div>`,
@@ -2349,7 +2352,7 @@ async function openBillingInvoice(customerId, invoiceId, backTo = null) {
   }
   const v = res.invoice;
   document.getElementById("editEntityModalTitle").textContent = v.invoice_number;
-  document.getElementById("editEntityModalSub").textContent = billing?.customerId === customerId ? billing.name : "";
+  document.getElementById("editEntityModalSub").textContent = inApp && billing?.customerId === customerId ? billing.name : (v.customer_name || "");
   const row = (label, value, cls = "") => `<div class="bill-kv${cls}"><span>${escapeHtml(label)}</span><span class="tabular-nums">${escapeHtml(value)}</span></div>`;
   const discountText = (l) => {
     if (!l.discount_amount && !l.discount) return "";
@@ -2376,7 +2379,7 @@ async function openBillingInvoice(customerId, invoiceId, backTo = null) {
             <div class="bill-line-main">
               <span class="bill-line-name">${escapeHtml(l.name)}</span>
               ${l.description ? `<span class="bill-row-sub">${escapeHtml(l.description)}</span>` : ""}
-              <span class="bill-row-sub tabular-nums">${escapeHtml(String(l.quantity))} × ${escapeHtml(inr(l.rate))}${escapeHtml(discountText(l))}</span>
+              <span class="bill-row-sub tabular-nums">${escapeHtml(String(l.quantity))}${l.unit ? ` ${escapeHtml(l.unit)}` : ""} × ${escapeHtml(inr(l.rate))}${escapeHtml(discountText(l))}</span>
             </div>
             <span class="bill-line-amount tabular-nums">${escapeHtml(inr(l.amount))}</span>
           </div>`).join("")}
@@ -2405,14 +2408,15 @@ async function openBillingInvoice(customerId, invoiceId, backTo = null) {
         </div>`).join("")}</div>` : ""}
     ${v.notes ? `<p class="acct-row-help" style="margin-top:12px;"><b>${escapeHtml(tx("Customer notes"))}:</b> ${escapeHtml(v.notes)}</p>` : ""}
     ${v.terms ? `<p class="acct-row-help"><b>${escapeHtml(tx("Terms and conditions"))}:</b> ${escapeHtml(v.terms)}</p>` : ""}
-    ${v.status === "draft" ? `<p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("This is a draft: it hasn't been sent to the client. Send it now, or delete it if it isn't needed."))}</p>` : ""}
+    ${!inApp ? `<p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("Not a client in this app: to record a payment or change this invoice, open it in Zoho."))}</p>`
+      : v.status === "draft" ? `<p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("This is a draft: it hasn't been sent to the client. Send it now, or delete it if it isn't needed."))}</p>` : ""}
     <div class="field-hint is-error" id="billInvError" role="alert" hidden></div>
     <div class="modal-actions" style="margin-top:16px;">
       <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button>
-      ${v.status === "draft" ? `<button type="button" class="icon-btn bill-danger-btn" id="billDeleteDraftBtn"
+      ${inApp && v.status === "draft" ? `<button type="button" class="icon-btn bill-danger-btn" id="billDeleteDraftBtn"
                 onclick="deleteDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Delete draft"))}</button>` : ""}
       <button type="button" class="icon-btn" id="billPdfBtn" onclick="openInvoicePdf('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("View PDF"))}</button>
-      ${v.status === "draft" ? `<button type="button" class="btn-couture" id="billSendDraftBtn" style="padding:11px 22px; font-size:0.86rem;"
+      ${!inApp ? "" : v.status === "draft" ? `<button type="button" class="btn-couture" id="billSendDraftBtn" style="padding:11px 22px; font-size:0.86rem;"
                 onclick="sendDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Send to client"))}</button>`
         : open ? `<button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
                 onclick="openRecordPayment('${customerId}', '${escapeHtml(v.invoice_id)}')">${escapeHtml(tx("Record payment"))}</button>` : ""}
@@ -2909,6 +2913,54 @@ async function recheckBillingAccess(btn) {
   if (!cloudCanBill) showAppToast(tx("Not approved yet."), "info", 3000);
 }
 function openAllInvoices() { openBillingBook("invoices"); }
+
+// Billing → New invoice / Record payment: pick the client (searchable), then the usual form opens.
+// Back from the form (or from this list) returns to the Billing page.
+async function chooseBillingClient(kind) {
+  if (!cloudCanBill) return openBillingBook();
+  const clients = await getActiveCustomers();
+  const forPayment = kind === "payment";
+  const optionsHtml = `<option value="" selected></option>` + clients.map(c => {
+    const pref = c.preferredName ? ` (${c.preferredName})` : "";
+    return `<option value="${escapeHtml(c.id)}" ${clientOptionData(c)}>${escapeHtml(`${c.firstName || ""} ${c.lastName || ""}`.trim())}${escapeHtml(pref)} — ${escapeHtml(c.phone || "")}</option>`;
+  }).join("");
+  openEditEntityModal({
+    badgeText: tx(forPayment ? "Record payment" : "New invoice"),
+    title: tx(forPayment ? "Who paid?" : "Who is the invoice for?"),
+    subtitle: tx("Search by name or phone."),
+    bodyHtml: `
+      <div class="floating-field">
+        <label for="billPickClient" class="visually-hidden">${escapeHtml(tx("Client"))}</label>
+        <select id="billPickClient" class="lux-input">${optionsHtml}</select>
+      </div>
+      ${clients.length ? "" : `<p class="bill-empty">${escapeHtml(tx("No clients yet. Add a client first."))}</p>`}
+      <div class="modal-actions" style="margin-top:14px;">
+        <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button>
+      </div>`,
+  });
+  const sel = document.getElementById("billPickClient");
+  if (typeof enhanceClientSelect === "function") enhanceClientSelect(sel, { inline: true });
+  sel.addEventListener("change", async () => {
+    const id = sel.value;
+    if (!id) return;
+    if (forPayment) await openRecordPayment(id); else await openNewInvoice(id);
+    setEditModalBack(() => chooseBillingClient(kind));
+  });
+  setTimeout(() => document.querySelector("#editEntityModalBody .cpick-search")?.focus(), 60);
+}
+
+// Back on a page (Billing, Client records, Add client): the page you came from, Home if none.
+// A small history of pages visited; Back steps through it instead of bouncing between two pages.
+const pageTrail = [];
+function pageBack() {
+  let target = "hubView";
+  while (pageTrail.length) {
+    const v = pageTrail.pop();
+    if (v && v !== currentViewId && v !== "loginView") { target = v; break; }
+  }
+  return switchView(target, { fromBack: true });
+}
+const billingPageBack = pageBack;
 // "Updated 1:58 PM" under the page's Sync now: when Zoho was last read
 function setBillingUpdated() {
   const el = document.getElementById("billingUpdated");
@@ -2940,7 +2992,11 @@ function billingBookTabs(active) {
   try { localStorage.setItem(BILLING_TAB_KEY, active); } catch (_) { /* private mode */ }
   const tab = (key, label) => `<button type="button" role="tab" class="${key === active ? "is-on" : ""}" aria-selected="${key === active}"
       ${key === active ? "" : `onclick="openBillingBook('${key}')"`}>${escapeHtml(tx(label))}</button>`;
-  return `<div class="bill-tabs billbook-tabs" role="tablist" aria-label="${escapeHtml(tx("Billing"))}">${tab("invoices", "Invoices")}${tab("payments", "Payments")}</div>`;
+  // The tab's main action at the end of the row: a new invoice, or a payment received (choose the client first)
+  const action = active === "payments"
+    ? `<button type="button" class="btn-couture billbook-action" onclick="chooseBillingClient('payment')">+ ${escapeHtml(tx("Record payment"))}</button>`
+    : `<button type="button" class="btn-couture billbook-action" onclick="chooseBillingClient('invoice')">+ ${escapeHtml(tx("New invoice"))}</button>`;
+  return `<div class="bill-tabs billbook-tabs" role="tablist" aria-label="${escapeHtml(tx("Billing"))}">${tab("invoices", "Invoices")}${tab("payments", "Payments")}${action}</div>`;
 }
 
 // ---- Billing → Invoices: every client's invoices, like Zoho's All Invoices
@@ -3100,10 +3156,8 @@ function renderAllInvoices() {
         <span class="bill-row-amount tabular-nums">${escapeHtml(inr(x.total))}</span>
         ${isOpenInvoice(x) ? `<span class="bill-row-due tabular-nums">${escapeHtml(tx("Due"))} ${escapeHtml(inr(x.balance))}</span>` : ""}
       </div>`;
-    return x.app_customer_id
-      ? `<button type="button" class="bill-row is-link" onclick="openBillingInvoice('${escapeJsSingle(x.app_customer_id)}', '${escapeHtml(x.invoice_id)}', openAllInvoices)">${inner}
-           <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`
-      : `<div class="bill-row">${inner}</div>`;
+    return `<button type="button" class="bill-row is-link" onclick="openBillingInvoice('${escapeJsSingle(x.app_customer_id || "")}', '${escapeHtml(x.invoice_id)}', openAllInvoices)">${inner}
+           <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
   }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" ? tx("No invoices match.") : tx("No invoices in Zoho yet."))}</p>`;
   if (d.more) list.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Showing the latest 200. Older ones are in Zoho."))}</p>`);
 }
@@ -3131,8 +3185,8 @@ const paymentStatusChip = (p) => (p.status && p.status !== "paid" ? zohoStatusCh
 // invoice is known). backFn: the name of the screen Back returns to (default: the client's Billing).
 function paymentInvoicesHtml(invoices, customerId, backFn = "") {
   if (!invoices.length) return escapeHtml(tx("Not applied to an invoice"));
-  return `${escapeHtml(tx("For"))} ${invoices.map(x => customerId && x.invoice_id
-    ? `<button type="button" class="bill-inv-link" onclick="event.stopPropagation(); openBillingInvoice('${escapeJsSingle(customerId)}', '${escapeHtml(x.invoice_id)}'${backFn ? `, ${backFn}` : ""})"
+  return `${escapeHtml(tx("For"))} ${invoices.map(x => x.invoice_id
+    ? `<button type="button" class="bill-inv-link" onclick="event.stopPropagation(); openBillingInvoice('${escapeJsSingle(customerId || "")}', '${escapeHtml(x.invoice_id)}'${backFn ? `, ${backFn}` : ""})"
          aria-label="${escapeHtml(`${tx("Open invoice")} ${x.invoice_number}`)}">${escapeHtml(x.invoice_number)}</button>`
     : escapeHtml(x.invoice_number)).join(", ")}`;
 }
@@ -3310,7 +3364,12 @@ const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d
 // A calendar day (yyyy-mm-dd) shown as that same day. new Date("2026-12-06") is midnight UTC, which
 // is still 5 Dec in timezones west of UTC; read it as local midday instead.
 const formatInvoiceDay = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? formatDateOnly(`${iso}T12:00:00`) : formatDateOnly(iso));
-const blankInvoiceLine = () => ({ name: "", description: "", quantity: "1", rate: "", discount: "", discountType: "percent" });
+const blankInvoiceLine = () => ({ name: "", description: "", quantity: "1", unit: "pcs", rate: "", discount: "", discountType: "percent" });
+// Quantity unit of a line: pieces, or metres (material, lace…). Zoho prints it after the quantity.
+const INVOICE_UNITS = { pcs: { short: "pcs", label: "Pieces (pcs)" }, m: { short: "m", label: "Metres (m)" } };
+const unitShort = (u) => tx((INVOICE_UNITS[u] || INVOICE_UNITS.pcs).short);
+// Items usually sold by the metre start in metres (can be switched back)
+const METRE_ITEMS = new Set(["Material"]);
 
 function newInvoiceDraft(customerId) {
   return {
@@ -3456,7 +3515,19 @@ function renderInvoiceLines() {
       </div>
       <div class="inv-c inv-c-qty">
         <label class="inv-cell-label" for="invQty${i}">${escapeHtml(tx("Qty"))}</label>
-        <input id="invQty${i}" class="lux-input tabular-nums" data-k="quantity" data-amount="2" inputmode="decimal" autocomplete="off" value="${escapeHtml(l.quantity)}" />
+        <div class="inv-disc inv-qty">
+          <input id="invQty${i}" class="tabular-nums" data-k="quantity" data-amount="2" inputmode="decimal" autocomplete="off" value="${escapeHtml(l.quantity)}" />
+          <div class="inv-dtype inv-unit">
+            <button type="button" class="inv-dtype-btn" aria-haspopup="listbox" aria-expanded="false"
+                    aria-label="${escapeHtml(tx("Unit"))}: ${escapeHtml(tx((INVOICE_UNITS[l.unit] || INVOICE_UNITS.pcs).label))}">
+              <span>${escapeHtml(unitShort(l.unit))}</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="inv-dtype-menu inv-unit-menu" role="listbox" aria-label="${escapeHtml(tx("Unit"))}" hidden>
+              ${Object.entries(INVOICE_UNITS).map(([k, u]) => `<button type="button" role="option" data-unit="${k}" aria-selected="${(l.unit || "pcs") === k}">${escapeHtml(tx(u.label))}</button>`).join("")}
+            </div>
+          </div>
+        </div>
       </div>
       <div class="inv-c inv-c-rate">
         <label class="inv-cell-label" for="invRate${i}">${escapeHtml(tx("Rate"))}</label>
@@ -3496,7 +3567,19 @@ function renderInvoiceLines() {
     updateInvoiceTotal();
   }));
   box.querySelectorAll(".inv-name").forEach(attachItemSuggest);
-  box.querySelectorAll(".inv-dtype").forEach(wrap => {
+  box.querySelectorAll(".inv-unit").forEach(wrap => {
+    const btn = wrap.querySelector(".inv-dtype-btn");
+    const menu = wrap.querySelector(".inv-dtype-menu");
+    btn.addEventListener("click", () => setInvoiceDtypeMenu(menu.hidden ? wrap : null));
+    menu.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-unit]");
+      if (!opt) return;
+      setInvoiceLineUnit(wrap, opt.dataset.unit);
+      setInvoiceDtypeMenu(null);
+      btn.focus();
+    });
+  });
+  box.querySelectorAll(".inv-dtype:not(.inv-unit)").forEach(wrap => {
     const btn = wrap.querySelector(".inv-dtype-btn");
     const menu = wrap.querySelector(".inv-dtype-menu");
     btn.addEventListener("click", () => setInvoiceDtypeMenu(menu.hidden ? wrap : null));
@@ -3521,6 +3604,18 @@ function renderInvoiceLines() {
 }
 
 let invoiceDtypeOpen = null;
+// A line's unit (pcs / m): saved in the draft and shown on the switch
+function setInvoiceLineUnit(wrap, unit) {
+  const u = INVOICE_UNITS[unit] ? unit : "pcs";
+  const line = wrap.closest(".inv-line");
+  if (!line || !invoiceDraft) return;
+  invoiceDraft.lines[Number(line.dataset.i)].unit = u;
+  const btn = wrap.querySelector(".inv-dtype-btn");
+  btn.querySelector("span").textContent = unitShort(u);
+  btn.setAttribute("aria-label", `${tx("Unit")}: ${tx(INVOICE_UNITS[u].label)}`);
+  wrap.querySelectorAll("[data-unit]").forEach(o => o.setAttribute("aria-selected", String(o.dataset.unit === u)));
+}
+
 function setInvoiceDtypeMenu(wrap) {
   if (invoiceDtypeOpen && invoiceDtypeOpen !== wrap) {
     invoiceDtypeOpen.querySelector(".inv-dtype-menu").hidden = true;
@@ -3547,12 +3642,21 @@ window.addEventListener("keydown", (e) => {             // window: runs before t
 // Shown when the item box is tapped and narrowed as you type (names starting with what you type
 // first). ↑/↓ and Enter pick one, Escape closes only the list.
 const INVOICE_ITEM_SUGGESTIONS = [
-  "Lehanga", "Crop top", "Dress", "Chudidhar", "Saree", "Blouse", "Work blouse", "Maggam work",
-  "Dress alteration", "Blouse alteration",
-  "Lehanga stitching", "Crop top stitching", "Dress stitching", "Chudidhar stitching", "Saree stitching",
-  "Blouse stitching", "Work blouse stitching",
-  "Saree petty coat", "Saree petty coat stitching", "Saree fall", "Saree fall stitching",
-  "Accessories", "Lace", "Hangings", "Belt",
+  // General
+  "Stitching", "Material", "Alteration", "Accessories", "Lace", "Hangings", "Tassels", "Belt",
+  // Women
+  "Blouse", "Blouse stitching", "Designer blouse", "Bridal blouse", "Work blouse", "Work blouse stitching", "Blouse alteration",
+  "Saree", "Saree stitching", "Saree fall", "Saree fall stitching", "Saree pico", "Saree pre-pleating",
+  "Saree petty coat", "Saree petty coat stitching",
+  "Lehanga", "Lehanga stitching", "Half saree (Langa voni)", "Half saree stitching", "Pattu langa", "Pattu langa stitching",
+  "Chudidhar", "Chudidhar stitching", "Salwar suit", "Salwar suit stitching", "Anarkali", "Anarkali stitching",
+  "Kurti", "Kurti stitching", "Palazzo set", "Palazzo set stitching", "Sharara set", "Sharara set stitching",
+  "Gown", "Gown stitching", "Dress", "Dress stitching", "Dress alteration", "Crop top", "Crop top stitching",
+  "Dupatta", "Dupatta stitching", "Frock", "Frock stitching",
+  "Maggam work", "Aari work", "Embroidery",
+  // Men
+  "Kurta", "Kurta stitching", "Kurta pyjama", "Kurta pyjama stitching", "Pancha", "Pancha set", "Pancha stitching",
+  "Sherwani", "Sherwani stitching",
 ];
 let itemSuggest = null;   // { input, panel, items, active }
 
@@ -3607,10 +3711,14 @@ function showItemSuggest(input) {
     panel.id = "itemSuggestList";
     panel.setAttribute("role", "listbox");
     panel.setAttribute("aria-label", tx("Suggested items"));
-    // pointerdown, not click: picks before the box loses focus (which closes the list)
+    // The list can be scrolled (finger, wheel or scrollbar): touching it only marks it as in use, so the
+    // box losing focus doesn't close it; a tap (click) picks. A mouse press keeps the box focused.
     panel.addEventListener("pointerdown", (e) => {
+      if (itemSuggest) itemSuggest.inUse = true;
+      if (e.pointerType === "mouse" && e.target.closest("[data-name]")) e.preventDefault();
+    });
+    panel.addEventListener("click", (e) => {
       const opt = e.target.closest("[data-name]");
-      e.preventDefault();
       if (opt) pickItemSuggest(opt.dataset.name);
     });
     document.body.appendChild(panel);
@@ -3652,6 +3760,8 @@ function pickItemSuggest(name) {
   closeItemSuggest();
   input.value = name;
   input.dispatchEvent(new Event("input", { bubbles: true }));   // saves it in the invoice line
+  const unitWrap = input.closest(".inv-line")?.querySelector(".inv-unit");
+  if (unitWrap && METRE_ITEMS.has(name)) setInvoiceLineUnit(unitWrap, "m");
   // On to the next box of the same line (Qty is 1 already, so Rate)
   input.closest(".inv-line")?.querySelector('[data-k="rate"]')?.focus();
 }
@@ -3663,7 +3773,8 @@ function attachItemSuggest(input) {
   input.setAttribute("aria-expanded", "false");
   input.addEventListener("focus", () => showItemSuggest(input));
   input.addEventListener("input", () => showItemSuggest(input));
-  input.addEventListener("blur", () => { if (itemSuggest?.input === input) closeItemSuggest(); });
+  // Closes when the box loses focus, unless the list itself is being scrolled or tapped
+  input.addEventListener("blur", () => { setTimeout(() => { if (itemSuggest?.input === input && !itemSuggest.inUse) closeItemSuggest(); }, 0); });
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!itemSuggest) showItemSuggest(input);
@@ -3736,7 +3847,7 @@ function checkedInvoice() {
     const m = invoiceLineMoney(quantity, rate, disc, l.discountType);
     if (l.discountType === "percent" && disc > 100) return { error: `${l.name}: ${tx("a discount can't be more than 100%.")}` };
     if (l.discountType === "amount" && disc > m.gross) return { error: `${l.name}: ${tx("the discount is more than the line's price.")}` };
-    out.push({ name: l.name, description: l.description, quantity, rate, discount: disc, discount_type: l.discountType, amount: m.amount, off: m.off });
+    out.push({ name: l.name, description: l.description, quantity, unit: INVOICE_UNITS[l.unit] ? l.unit : "pcs", rate, discount: disc, discount_type: l.discountType, amount: m.amount, off: m.off });
     subtotal += m.gross; discount += m.off;
   }
   const total = round2(subtotal - discount);
@@ -3802,7 +3913,7 @@ async function reviewInvoice(e, customerId) {
               <div class="acct-row-main">
                 <span class="acct-row-value">${escapeHtml(l.name)}</span>
                 ${l.description ? `<span class="acct-row-note acct-row-note-muted">${escapeHtml(l.description)}</span>` : ""}
-                <span class="acct-row-note acct-row-note-muted tabular-nums">${escapeHtml(String(l.quantity))} × ${escapeHtml(inr(l.rate))}${l.discount > 0
+                <span class="acct-row-note acct-row-note-muted tabular-nums">${escapeHtml(String(l.quantity))} ${escapeHtml(unitShort(l.unit))} × ${escapeHtml(inr(l.rate))}${l.discount > 0
                   ? ` · ${escapeHtml(tx("discount"))} ${escapeHtml(l.discount_type === "percent" ? `${l.discount}%` : inr(l.discount))}` : ""}</span>
               </div>
               <span class="acct-row-value tabular-nums">${escapeHtml(inr(l.amount))}</span>
@@ -3813,14 +3924,14 @@ async function reviewInvoice(e, customerId) {
         </div>
         ${d.notes.trim() ? `<p class="acct-row-help" style="margin-top:12px;"><b>${escapeHtml(tx("Customer notes"))}:</b> ${escapeHtml(d.notes.trim())}</p>` : ""}
         ${d.tc.trim() ? `<p class="acct-row-help"><b>${escapeHtml(tx("Terms and conditions"))}:</b> ${escapeHtml(d.tc.trim())}</p>` : ""}
-        <p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("Create and email: Zoho emails this invoice to"))} <b>${escapeHtml(email)}</b>. ${escapeHtml(tx("Save as draft: it's created in Zoho but not emailed, so you can finish and send it from Zoho."))}</p>
+        <p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("Send invoice: Zoho creates it and emails it to"))} <b>${escapeHtml(email)}</b>. ${escapeHtml(tx("Save as draft: it's saved in Zoho without emailing, so you can send it later from Billing."))}</p>
         <div class="field-hint is-error" id="invSendError" role="alert" hidden></div>
         <div class="modal-actions" style="margin-top:12px;">
           <button type="button" class="icon-btn" onclick="openNewInvoice('${cust.id}')">${escapeHtml(tx("Back to edit"))}</button>
           <button type="button" class="icon-btn" id="invDraftBtn" onclick="sendInvoice('${cust.id}', true)"
-                  title="${escapeHtml(tx("Created in Zoho as a draft, not emailed. Send it from Zoho when ready."))}">${escapeHtml(tx("Save as draft"))}</button>
+                  title="${escapeHtml(tx("Saved in Zoho without emailing. Send it later from Billing."))}">${escapeHtml(tx("Save as draft"))}</button>
           <button type="button" class="btn-couture" id="invSendBtn" style="padding:11px 22px; font-size:0.86rem;"
-                  onclick="sendInvoice('${cust.id}')">${escapeHtml(tx("Create and email"))}</button>
+                  onclick="sendInvoice('${cust.id}')">${escapeHtml(tx("Send invoice"))}</button>
         </div>
       </div>`
   });
@@ -3848,7 +3959,7 @@ async function sendInvoice(customerId, asDraft = false) {
     p_request_id: d.requestId,
     p_customer_id: customerId,
     p_invoice: {
-      items: c.lines.map(l => ({ name: l.name, description: l.description, quantity: l.quantity, rate: l.rate,
+      items: c.lines.map(l => ({ name: l.name, description: l.description, quantity: l.quantity, unit: l.unit, rate: l.rate,
                                  discount: l.discount, discount_type: l.discount_type })),
       invoice_date: d.invoiceDate,
       payment_terms: d.terms === "usual" || d.terms === "custom" ? null : Number(d.terms),
@@ -5210,7 +5321,11 @@ window.addEventListener("popstate", async (event) => {
 });
 
 async function switchView(viewId, options = {}) {
-  const { fromPopstate = false, replaceHistory = false } = options;
+  const { fromPopstate = false, replaceHistory = false, fromBack = false } = options;
+  if (!fromBack && currentViewId && currentViewId !== viewId && currentViewId !== "loginView" && viewId !== "loginView") {
+    pageTrail.push(currentViewId);
+    if (pageTrail.length > 20) pageTrail.shift();
+  }
 
   if (viewId !== "loginView" && !activeUser) {
     viewId = "loginView";
@@ -6379,7 +6494,7 @@ async function leaveFittingView() {
   if (fittingReturnsToClient()) {
     await jumpToCustomer(fittingViewContext.customer.id);
   } else {
-    await switchView("hubView");
+    await pageBack();
   }
 }
 
