@@ -3347,3 +3347,7 @@ body.logged-out .sync-all-btn { display: none; }
 .home-billing-main { flex: 1 1 200px; }
 .home-billing-actions { flex: 0 0 auto; margin-left: auto; }
 .profile-sync-text { white-space: nowrap; }
+/* Profile menu: wide enough for "Saved to cloud · Save now" on one line */
+.profile-dropdown { min-width: 252px; }
+.profile-menu-item.profile-sync-row { gap: 8px; }
+.profile-sync-text, .profile-sync-hint { white-space: nowrap; }

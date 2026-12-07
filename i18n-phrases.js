@@ -18,6 +18,7 @@
     "Cloud save status. Tap to save now.": "క్లౌడ్ సేవ్ స్థితి. ఇప్పుడే సేవ్ చేయడానికి నొక్కండి.",
     "Save to cloud now": "ఇప్పుడే క్లౌడ్‌లో సేవ్ చేయండి",
     "Paid in full": "పూర్తిగా చెల్లించారు",
+    "Set by Zoho · tap to choose": "Zoho నిర్ణయిస్తుంది · ఎంచుకోవడానికి నొక్కండి",
     "It was sent before: this emails the same invoice again.": "ఇది ముందే పంపారు: అదే ఇన్వాయిస్‌ను మళ్లీ ఈమెయిల్ చేస్తుంది.",
     "This invoice was voided in Zoho, so it can't be emailed.": "ఈ ఇన్వాయిస్ Zohoలో రద్దైంది, కాబట్టి ఈమెయిల్ చేయలేము.",
     "marked as sent": "పంపినట్లు గుర్తించాం",

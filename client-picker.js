@@ -350,7 +350,7 @@
     const allowed = (d) => { const { min, max } = bounds(); return (!min || d >= min) && (!max || d <= max); };
     const sync = () => {
       const v = parse(valueDesc.get.call(input));
-      const text = v ? v.toLocaleDateString(lang(), { day: "numeric", month: "short", year: "numeric" }) : tr("Pick a date");
+      const text = v ? v.toLocaleDateString(lang(), { day: "numeric", month: "short", year: "numeric" }) : (input.dataset.placeholder || tr("Pick a date"));
       trigger.innerHTML = `<span class="cdate-value${v ? "" : " is-placeholder"}">${text}</span>${CAL}`;
       trigger.hidden = input.hidden;
       const locked = input.readOnly || input.disabled;
@@ -462,7 +462,7 @@
     }, true);
 
     // Keep in step with code that sets the value, limits, read-only, hidden or the error highlight
-    new MutationObserver(sync).observe(input, { attributes: true, attributeFilter: ["hidden", "readonly", "disabled", "class", "min", "max", "value", "aria-label"] });
+    new MutationObserver(sync).observe(input, { attributes: true, attributeFilter: ["hidden", "readonly", "disabled", "class", "min", "max", "value", "aria-label", "data-placeholder"] });
     input.addEventListener("change", sync);
     let last = valueDesc.get.call(input), lastRO = input.readOnly, lastHidden = input.hidden;
     const watch = setInterval(() => {

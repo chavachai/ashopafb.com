@@ -3875,7 +3875,16 @@ async function openNewInvoice(customerId) {
     if (d.terms === "custom" && !d.dueDate) d.dueDate = d.invoiceDate;
     syncInvoiceDue();
   });
-  dueEl.addEventListener("change", () => { if (d.terms === "custom") d.dueDate = dueEl.value; });
+  // The due date can always be picked: a date of its own makes the terms Custom; clearing it goes
+  // back to the client's usual terms (Zoho works the date out)
+  dueEl.addEventListener("change", () => {
+    const v = dueEl.value;
+    if (!v) { d.terms = "usual"; d.dueDate = ""; }
+    else if (v !== invoiceDueDate(d)) { d.terms = "custom"; d.dueDate = v; }
+    termsEl.value = d.terms;
+    termsEl.dispatchEvent(new Event("input", { bubbles: true }));   // the Terms dropdown shows it
+    syncInvoiceDue();
+  });
   document.getElementById("invNotes").addEventListener("input", (e) => { d.notes = e.target.value; });
   document.getElementById("invTc").addEventListener("input", (e) => { d.tc = e.target.value; });
   syncInvoiceDue();
@@ -3883,17 +3892,19 @@ async function openNewInvoice(customerId) {
   requestAnimationFrame(() => document.querySelector("#invLines input")?.focus());
 }
 
-// Due date box: hidden for the client's usual terms, worked out for Net terms, editable for Custom
+// Due date box: always editable. Net terms fill it in; the client's usual terms leave it to Zoho
+// ("Set by Zoho · tap to choose"); picking a date makes the terms Custom.
 function syncInvoiceDue() {
   const d = invoiceDraft;
   const dueEl = document.getElementById("invDue");
   const autoEl = document.getElementById("invDueAuto");
   if (!d || !dueEl) return;
   const usual = d.terms === "usual";
-  dueEl.hidden = usual;
-  autoEl.hidden = !usual;
-  dueEl.readOnly = d.terms !== "custom";
-  dueEl.classList.toggle("readonly-box", d.terms !== "custom");
+  dueEl.hidden = false;
+  if (autoEl) autoEl.hidden = true;
+  dueEl.readOnly = false;
+  dueEl.classList.remove("readonly-box");
+  dueEl.dataset.placeholder = usual ? tx("Set by Zoho · tap to choose") : "";
   dueEl.min = d.invoiceDate || "";
   dueEl.value = invoiceDueDate(d);
 }
