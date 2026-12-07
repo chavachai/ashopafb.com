@@ -18,6 +18,52 @@
     "Cloud save status. Tap to save now.": "క్లౌడ్ సేవ్ స్థితి. ఇప్పుడే సేవ్ చేయడానికి నొక్కండి.",
     "Save to cloud now": "ఇప్పుడే క్లౌడ్‌లో సేవ్ చేయండి",
     "Paid in full": "పూర్తిగా చెల్లించారు",
+    "Pick a date": "తేదీ ఎంచుకోండి",
+    "Previous month": "గత నెల",
+    "Next month": "తర్వాతి నెల",
+    "Today": "ఈరోజు",
+    "All dates": "అన్ని తేదీలు",
+    "Last month": "గత నెల",
+    "From – to": "నుండి – వరకు",
+    "Dates": "తేదీలు",
+    "From": "నుండి",
+    "To": "వరకు",
+    "Period": "కాలం",
+    "Pick a From date on or before the To date.": "వరకు తేదీ కంటే ముందు లేదా అదే రోజు నుండి తేదీ ఎంచుకోండి.",
+    "Pick a period of at most 2 years.": "గరిష్ఠంగా 2 సంవత్సరాల కాలం ఎంచుకోండి.",
+    "Overview": "సారాంశం",
+    "Total receivables": "మొత్తం రావాల్సినవి",
+    "unpaid invoice": "చెల్లించని ఇన్వాయిస్",
+    "unpaid invoices": "చెల్లించని ఇన్వాయిస్‌లు",
+    "Nothing outstanding: every invoice is paid.": "బాకీ ఏమీ లేదు: అన్ని ఇన్వాయిస్‌లు చెల్లించారు.",
+    "Current": "ప్రస్తుతం",
+    "1–15 days": "1–15 రోజులు",
+    "16–30 days": "16–30 రోజులు",
+    "31–45 days": "31–45 రోజులు",
+    "Over 45 days": "45 రోజులకు పైగా",
+    "Sales and receipts": "అమ్మకాలు, వసూళ్లు",
+    "Financial year": "ఆర్థిక సంవత్సరం",
+    "This financial year": "ఈ ఆర్థిక సంవత్సరం",
+    "Last financial year": "గత ఆర్థిక సంవత్సరం",
+    "Total sales": "మొత్తం అమ్మకాలు",
+    "Total receipts": "మొత్తం వసూళ్లు",
+    "Sales": "అమ్మకాలు",
+    "Receipts": "వసూళ్లు",
+    "This month": "ఈ నెల",
+    "sales": "అమ్మకాలు",
+    "received": "అందినది",
+    "Month": "నెల",
+    "Show as table": "పట్టికగా చూపించు",
+    "Show as chart": "చార్ట్‌గా చూపించు",
+    "Sales: invoice totals, without drafts or void invoices. Receipts: payments received.": "అమ్మకాలు: డ్రాఫ్ట్‌లు, రద్దైనవి కాకుండా ఇన్వాయిస్ మొత్తాలు. వసూళ్లు: అందిన చెల్లింపులు.",
+    "A very busy year: only the latest 2,000 invoices or payments are counted. Zoho has the full figures.": "చాలా రద్దీ సంవత్సరం: తాజా 2,000 ఇన్వాయిస్‌లు లేదా చెల్లింపులు మాత్రమే లెక్కించాం. పూర్తి లెక్కలు Zohoలో ఉన్నాయి.",
+    "Expenses aren't shown: the app's Zoho connection can't read expenses.": "ఖర్చులు చూపించడం లేదు: యాప్ Zoho కనెక్షన్ ఖర్చులను చదవలేదు.",
+    "Sales and receipts by month": "నెలవారీ అమ్మకాలు, వసూళ్లు",
+    "for the": "చూపిన",
+    "invoice shown": "ఇన్వాయిస్‌కు",
+    "invoices shown": "ఇన్వాయిస్‌లకు",
+    "as filtered": "ఫిల్టర్ ప్రకారం",
+    "Couldn't load from Zoho just now. Trying again…": "ఇప్పుడు Zoho నుండి లోడ్ కాలేదు. మళ్లీ ప్రయత్నిస్తోంది…",
     "Unit": "యూనిట్",
     "Pieces (pcs)": "ముక్కలు (pcs)",
     "Metres (m)": "మీటర్లు (m)",
@@ -712,10 +758,13 @@
       if (current && node.nodeValue === current.te) return;
       const en = current ? current.en : node.nodeValue;
       const te = translate(en);
-      if (te == null) return;
+      // Same in both languages (e.g. "UPI"): nothing to change, and nothing to remember. Remembering it
+      // made switching back to English write the same text over and over (each write is a change the
+      // observer reacts to), which froze the page.
+      if (te == null || te === en) return;
       textOrig.set(node, { en, te });
       node.nodeValue = te;
-    } else if (current && node.nodeValue === current.te) {
+    } else if (current && node.nodeValue === current.te && current.en !== current.te) {
       node.nodeValue = current.en;
     }
   }
@@ -732,11 +781,11 @@
         if (cur && val === cur.te) continue;
         const en = cur ? cur.en : val;
         const te = translate(en);
-        if (te == null) continue;
+        if (te == null || te === en) continue;          // same in both languages: leave it
         if (!rec) { rec = {}; attrOrig.set(el, rec); }
         rec[a] = { en, te };
         el.setAttribute(a, te);
-      } else if (cur && val === cur.te) {
+      } else if (cur && val === cur.te && cur.en !== cur.te) {
         el.setAttribute(a, cur.en);
       }
     }

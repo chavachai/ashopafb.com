@@ -806,6 +806,7 @@ button.detail-view-hint:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4
     max-height: calc(100dvh - var(--site-header-h, 120px) - 32px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     -ms-overflow-style: none;
     /* Room inside the scroll box for the cards' glow and hover nudge, which it would
@@ -832,23 +833,6 @@ button.detail-view-hint:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.4
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent);
             mask-image: linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent);
   }
-}
-
-/* Client list position marker: hidden at rest, shown while scrolling or hovering.
-   (The list is position: sticky on two-pane screens, which already anchors the marker;
-   don't set position: relative on it, or its sticky "top" turns into a downward shift.) */
-.dir-scroll-thumb {
-  position: absolute; top: 0; right: 3px;
-  width: 4px; border-radius: 999px;
-  background: var(--burgundy, #7c233d);
-  opacity: 0; pointer-events: none;
-  transition: opacity 0.35s ease;
-  display: none;
-}
-@media (min-width: 720px) and (min-height: 501px) {
-  .client-directory.can-scroll .dir-scroll-thumb { display: block; }
-  .client-directory.can-scroll:hover .dir-scroll-thumb { opacity: 0.25; }
-  .client-directory.can-scroll.is-scrolling .dir-scroll-thumb { opacity: 0.55; transition-duration: 0.1s; }
 }
 
 /* ---------- Phones: client details open full screen over the list ----------
@@ -3199,3 +3183,132 @@ body.no-billing .needs-billing { display: none !important; }
 .inv-line > * { min-width: 0; }
 .inv-disc { min-width: 0; }
 .inv-disc input { width: 0; flex: 1 1 0; }
+/* Billing card sits in the same stack as Add client and Client records: the same gap between them */
+.studio-grid > .home-billing { margin-top: 0; }
+/* Billing → Overview (like Zoho's dashboard): receivables by age, and sales vs receipts by month */
+.ov-card { display: grid; gap: 12px; padding: 18px; border-radius: 18px; background: #fff; border: 1px solid rgba(124, 35, 61, 0.1); }
+#billOverviewBody { display: grid; gap: 14px; }
+.ov-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ov-title { margin: 0; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #69575c); }
+.ov-hero { font-size: clamp(1.7rem, 4vw, 2.2rem); font-weight: 800; color: var(--ink, #272729); letter-spacing: -0.01em; line-height: 1.1; }
+.ov-hero.is-due { color: #a93226; }
+.ov-muted { margin: 0; font-size: 0.8rem; color: var(--muted, #69575c); }
+.ov-link { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 0.84rem; font-weight: 700; color: var(--burgundy, #7c233d); cursor: pointer; }
+.ov-link:hover { text-decoration: underline; }
+.ov-ageing { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-top: 1px solid rgba(39, 39, 41, 0.07); padding-top: 12px; }
+.ov-age { position: relative; display: grid; gap: 2px; padding: 4px 10px; border-left: 1px solid rgba(39, 39, 41, 0.07); }
+.ov-age:first-child { border-left: 0; padding-left: 0; }
+.ov-age-group { position: absolute; top: -26px; left: 10px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #a15c07; }
+.ov-age-value { font-size: 1rem; font-weight: 800; color: var(--ink, #272729); }
+.ov-age.is-late .ov-age-value { color: #a93226; }
+.ov-age-label { font-size: 0.74rem; color: var(--muted, #69575c); }
+.ov-ageing { margin-top: 18px; }
+.ov-fy { width: auto; min-width: 0; padding: 8px 12px; font-size: 0.86rem; }
+.ov-totals { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.ov-total { display: grid; gap: 2px; }
+.ov-total-label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted, #69575c); font-weight: 600; }
+.ov-total-value { font-size: 1.35rem; font-weight: 800; color: var(--ink, #272729); }
+.ov-total-sub { font-size: 0.92rem; font-weight: 700; color: var(--ink, #272729); padding-top: 4px; }
+.ov-key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.ov-chart-wrap { position: relative; }
+.ov-legend { display: flex; gap: 16px; font-size: 0.8rem; color: var(--ink, #272729); margin-bottom: 4px; }
+.ov-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ov-chart { width: 100%; overflow: hidden; }
+.ov-chart svg { display: block; }
+.ov-grid { stroke: rgba(39, 39, 41, 0.08); stroke-width: 1; }
+.ov-grid.is-base { stroke: rgba(39, 39, 41, 0.28); }
+.ov-axis { fill: var(--muted, #69575c); font-size: 11px; font-family: inherit; }
+.ov-hit { fill: transparent; cursor: default; outline: none; }
+.ov-hit.is-on, .ov-hit:focus-visible { fill: rgba(124, 35, 61, 0.05); }
+.ov-tip { position: absolute; top: 26px; z-index: 5; min-width: 150px; padding: 8px 10px; border-radius: 10px; background: #fff; pointer-events: none;
+          border: 1px solid rgba(124, 35, 61, 0.14); box-shadow: 0 10px 24px -10px rgba(39, 39, 41, 0.35); font-size: 0.82rem; }
+.ov-tip-head { font-weight: 700; color: var(--muted, #69575c); margin-bottom: 4px; }
+.ov-tip-row { display: flex; align-items: center; gap: 8px; }
+.ov-tip-row strong { color: var(--ink, #272729); }
+.ov-tip-row span { color: var(--muted, #69575c); }
+.ov-tip-key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; }
+.ov-table-wrap { overflow-x: auto; }
+.ov-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.ov-table th { text-align: left; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted, #69575c); padding: 6px 8px; border-bottom: 1px solid rgba(39, 39, 41, 0.1); }
+.ov-table td { padding: 7px 8px; border-bottom: 1px solid rgba(39, 39, 41, 0.05); }
+.ov-table th:not(:first-child), .ov-table td:not(:first-child) { text-align: right; }
+.ov-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .ov-ageing { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 0; margin-top: 12px; }
+  .ov-age { border-left: 0; padding-left: 0; }
+  .ov-age-group { position: static; }
+  .ov-age:nth-child(2) { grid-column: 1 / -1; }
+}
+/* Home card: this month's sales and receipts under the amount owed */
+.home-billing-figures { flex-wrap: wrap; }
+.home-billing-month { flex: 1 1 100%; font-size: 0.84rem; font-weight: 600; color: var(--ink, #272729); opacity: 0.8; }
+/* Overview: the year picker sits at the right of its heading, as wide as its text */
+.ov-card-head .cselect-trigger { width: auto; min-width: 0; padding: 8px 12px; font-size: 0.86rem; flex: 0 0 auto; }
+/* Phones: Current on its own row, then the four overdue ages two by two */
+@media (max-width: 560px) {
+  .ov-age:nth-child(2) { grid-column: auto; }
+  .ov-age:first-child { grid-column: 1 / -1; padding-bottom: 4px; }
+  .ov-age-group { position: absolute; top: -18px; left: 0; }
+  .ov-age:nth-child(2), .ov-age:nth-child(3) { margin-top: 18px; }
+}
+/* Narrow phones: the tab row's action becomes a round "+" so all three tabs fit */
+@media (max-width: 480px) {
+  .billbook-action-text { display: none; }
+  .billbook-action { width: 36px; height: 36px; padding: 0 !important; border-radius: 50%; font-size: 1.2rem !important; line-height: 1; }
+  .billbook-tabs [role=tab] { padding-left: 8px; padding-right: 8px; }
+}
+/* Billing date range: a period picker, with From – To dates when chosen */
+.bill-range, .ov-period { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bill-range .cselect-trigger, .ov-period .cselect-trigger { width: auto; min-width: 0; padding: 8px 12px; font-size: 0.86rem; }
+.bill-range-custom { display: inline-flex; align-items: center; gap: 6px; }
+.bill-range-custom[hidden] { display: none; }
+.bill-range-custom input[type=date] { width: auto; padding: 7px 10px; font-size: 0.86rem; }
+.allinv-tools .bill-range { flex: 0 1 auto; }
+@media (max-width: 560px) {
+  .allinv-tools .bill-range { flex: 1 1 100%; }
+  .bill-range-custom { flex: 1 1 100%; }
+  .bill-range-custom input[type=date] { flex: 1 1 0; min-width: 0; }
+}
+/* App-styled date picker (replaces the browser's calendar everywhere; client-picker.js) */
+.cdate-native { display: none !important; }
+.cdate-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; cursor: pointer; font: inherit; }
+.cdate-trigger svg { flex: 0 0 auto; color: var(--muted, #69575c); }
+.cdate-trigger .is-placeholder { color: var(--muted, #69575c); }
+.cdate-trigger.is-locked { cursor: default; opacity: 0.85; }
+.cdate-trigger.is-locked svg { opacity: 0.4; }
+.cdate-trigger.is-open { border-color: var(--burgundy, #7c233d); box-shadow: var(--glow-focus, 0 0 0 3px rgba(124, 35, 61, 0.15)); }
+.cdate-panel { position: fixed; z-index: 170; padding: 12px; border-radius: 16px; background: #fff;
+               border: 1px solid rgba(124, 35, 61, 0.14); box-shadow: 0 18px 40px -14px rgba(39, 39, 41, 0.4);
+               animation: detailSwap 0.16s var(--ease-smooth, ease); }
+.cdate-panel[hidden] { display: none; }
+.cdate-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cdate-month { font-weight: 800; color: var(--ink, #272729); }
+.cdate-nav { width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; font-size: 1.3rem; line-height: 1; color: var(--burgundy, #7c233d); cursor: pointer; }
+.cdate-nav:hover:not(:disabled) { background: rgba(124, 35, 61, 0.07); }
+.cdate-nav:disabled { opacity: 0.3; cursor: default; }
+.cdate-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cdate-wk { text-align: center; font-size: 0.72rem; font-weight: 800; color: var(--muted, #69575c); padding: 4px 0; }
+.cdate-day { aspect-ratio: 1; min-height: 34px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 0.88rem;
+             color: var(--ink, #272729); cursor: pointer; font-variant-numeric: tabular-nums; }
+.cdate-day:hover:not(:disabled) { background: rgba(124, 35, 61, 0.07); }
+.cdate-day:focus-visible { outline: 2px solid var(--burgundy, #7c233d); outline-offset: -2px; }
+.cdate-day.is-out { color: rgba(39, 39, 41, 0.35); }
+.cdate-day.is-today { box-shadow: inset 0 0 0 1.5px rgba(124, 35, 61, 0.45); font-weight: 700; }
+.cdate-day.is-selected { background: var(--burgundy, #7c233d); color: #fff; font-weight: 800; box-shadow: none; }
+.cdate-day:disabled { color: rgba(39, 39, 41, 0.2); cursor: default; }
+.cdate-foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(39, 39, 41, 0.07); }
+.cdate-link { border: 0; background: none; padding: 4px 6px; font: inherit; font-size: 0.84rem; font-weight: 700; color: var(--burgundy, #7c233d); cursor: pointer; border-radius: 8px; }
+.cdate-link:hover:not(:disabled) { background: rgba(124, 35, 61, 0.07); }
+.cdate-link:disabled { opacity: 0.35; cursor: default; }
+/* Date range boxes: as wide as the date */
+.bill-range-custom .cdate-trigger, .ov-period .cdate-trigger { width: auto; padding: 7px 10px; font-size: 0.86rem; }
+@media (max-width: 560px) { .bill-range-custom .cdate-trigger { flex: 1 1 0; min-width: 0; } }
+/* Search boxes: no browser "×" (it looked different in every browser; clear with backspace) */
+input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+/* Scrollbars in the app's colours (thin, burgundy-tinted) instead of the browser's grey ones.
+   Lists that hide their scrollbar (client list, photo viewer, filter chips) keep hiding it. */
+* { scrollbar-width: thin; scrollbar-color: rgba(124, 35, 61, 0.28) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(124, 35, 61, 0.25); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: rgba(124, 35, 61, 0.45); }

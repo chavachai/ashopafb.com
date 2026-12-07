@@ -2145,6 +2145,8 @@ function billingReasonText(reason, message) {
   if (reason === "no_billing" && cloudCanBill) setTimeout(() => setBillingAccess(false, "off"), 0);
   return ({
     no_billing: tx("Billing needs the owner's approval. Ask for access on the Billing page."),
+    bad_range: tx("Pick a From date on or before the To date."),
+    range_too_long: tx("Pick a period of at most 2 years."),
     offline: tx("Billing needs an internet connection."),
     signed_out: tx("Please sign in again."),
     not_staff: tx("Only approved staff can see billing."),
@@ -2477,7 +2479,7 @@ async function draftAction(action, customerId, invoiceId, btnId, busyText, doneT
   showAppToast(doneText(res), "info", 5000);
   // Back where it was opened from (a client's Billing or All invoices), with fresh figures
   if (billing && billing.customerId === customerId) billing.summary = null;
-  if (allInvoices) allInvoices.data = null;
+  billingChanged();
   const back = billingInvoiceBack;
   billingInvoiceBack = null;
   if (typeof back === "function") back(); else openClientInvoices(customerId);
@@ -2582,6 +2584,16 @@ async function renderPdfPages(blob, box, title, pageUrls) {
     box.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Only the first 30 pages are shown. Download the PDF to see all of it."))}</p>`);
   }
   doc.destroy();
+}
+
+// Something changed in Zoho from the app (payment, invoice, draft sent or deleted): the Billing page
+// and the Home card read Zoho again the next time they are shown, instead of keeping figures for a
+// minute (Billing) or three (Home). The screen the action returns to always reloads straight away.
+function billingChanged() {
+  if (allInvoices) allInvoices.at = 0;
+  if (allPayments) allPayments.at = 0;
+  if (billOverview) billOverview.at = 0;
+  homeBillingAt = 0;
 }
 
 // ---- Record a payment received
@@ -2770,6 +2782,7 @@ async function savePayment(e) {
   if (!res.ok) return fail(billingReasonText(res.reason, res.message));
   paymentDraft = null;
   if (billing && billing.customerId === d.customerId) billing.summary = null;
+  billingChanged();
   await openClientInvoices(d.customerId, "payments");
   const pend = document.getElementById("invListError");
   if (pend) {
@@ -2796,7 +2809,7 @@ async function loadClientInvoices(customerId, polls) {
   box.dataset.pending = list.length ? "1" : "";
   box.hidden = !list.length;
   // Something just reached Zoho: show it in the Zoho list
-  if (wasPending && !list.length && polls > 0) { loadBilling(); return; }
+  if (wasPending && !list.length && polls > 0) { billingChanged(); loadBilling(); return; }
   box.innerHTML = list.map(inv => {
     const lines = Array.isArray(inv.items) ? inv.items : [];
     const what = lines.map(l => l.name).join(", ");
@@ -2845,11 +2858,12 @@ async function loadClientInvoices(customerId, polls) {
 // time (on this device). An invoice, a client's Billing or Record payment still open as pop-ups over
 // it; their Back closes the pop-up and returns here.
 const BILLING_TAB_KEY = "fitfolio_billing_tab";
-const savedBillingTab = () => { try { return localStorage.getItem(BILLING_TAB_KEY) === "payments" ? "payments" : "invoices"; } catch (_) { return "invoices"; } };
+const BILLING_TABS = ["overview", "invoices", "payments"];
+const savedBillingTab = () => { try { const v = localStorage.getItem(BILLING_TAB_KEY); return BILLING_TABS.includes(v) ? v : "overview"; } catch (_) { return "overview"; } };
 function openBillingBook(tab) {
   if (!activeUser) return;
   if (!cloudCanBill && supabaseClient && navigator.onLine) cloudIsApprovedStaff();
-  if (tab === "invoices" || tab === "payments") { try { localStorage.setItem(BILLING_TAB_KEY, tab); } catch (_) { /* private mode */ } }
+  if (BILLING_TABS.includes(tab)) { try { localStorage.setItem(BILLING_TAB_KEY, tab); } catch (_) { /* private mode */ } }
   const go = () => (currentViewId === "billingView" ? mountBillingBook() : switchView("billingView"));
   if (isEditModalOpen()) {
     closeEditEntityModal();
@@ -2862,7 +2876,8 @@ function openBillingBook(tab) {
 function mountBillingBook() {
   document.getElementById("billingSyncBtn")?.toggleAttribute("hidden", !cloudCanBill);
   if (!cloudCanBill) return mountBillingLocked();
-  return savedBillingTab() === "payments" ? mountAllPayments() : mountAllInvoices();
+  const t = savedBillingTab();
+  return t === "payments" ? mountAllPayments() : t === "invoices" ? mountAllInvoices() : mountBillingOverview();
 }
 // No billing access yet: ask the owner (or see that the request is waiting)
 function mountBillingLocked() {
@@ -2980,8 +2995,10 @@ async function syncBilling(btn) {
     }
     if (allInvoices) allInvoices.at = 0;
     if (allPayments) allPayments.at = 0;
+    if (billOverview) billOverview.at = 0;
     homeBillingAt = 0;
-    await (savedBillingTab() === "payments" ? loadAllPayments() : loadAllInvoices());
+    const t = savedBillingTab();
+    await (t === "payments" ? loadAllPayments() : t === "invoices" ? loadAllInvoices() : loadBillingOverview());
   } finally {
     btn.disabled = false;
     btn.textContent = tx("Sync now");
@@ -2994,10 +3011,282 @@ function billingBookTabs(active) {
       ${key === active ? "" : `onclick="openBillingBook('${key}')"`}>${escapeHtml(tx(label))}</button>`;
   // The tab's main action at the end of the row: a new invoice, or a payment received (choose the client first)
   const action = active === "payments"
-    ? `<button type="button" class="btn-couture billbook-action" onclick="chooseBillingClient('payment')">+ ${escapeHtml(tx("Record payment"))}</button>`
-    : `<button type="button" class="btn-couture billbook-action" onclick="chooseBillingClient('invoice')">+ ${escapeHtml(tx("New invoice"))}</button>`;
-  return `<div class="bill-tabs billbook-tabs" role="tablist" aria-label="${escapeHtml(tx("Billing"))}">${tab("invoices", "Invoices")}${tab("payments", "Payments")}${action}</div>`;
+    ? `<button type="button" class="btn-couture billbook-action" onclick="chooseBillingClient('payment')" title="${escapeHtml(tx("Record payment"))}" aria-label="${escapeHtml(tx("Record payment"))}">+<span class="billbook-action-text"> ${escapeHtml(tx("Record payment"))}</span></button>`
+    : `<button type="button" class="btn-couture billbook-action" onclick="chooseBillingClient('invoice')" title="${escapeHtml(tx("New invoice"))}" aria-label="${escapeHtml(tx("New invoice"))}">+<span class="billbook-action-text"> ${escapeHtml(tx("New invoice"))}</span></button>`;
+  return `<div class="bill-tabs billbook-tabs" role="tablist" aria-label="${escapeHtml(tx("Billing"))}">${tab("overview", "Overview")}${tab("invoices", "Invoices")}${tab("payments", "Payments")}${action}</div>`;
 }
+
+// ---- Billing date ranges (Invoices and Payments lists): All dates, this or last month, this or
+// last financial year (April–March), or from–to. Lists hold Zoho's latest 200 of each, so an old
+// range may show only part of it (the list says so).
+const BILL_RANGES = [
+  ["all", "All dates"], ["this_month", "This month"], ["last_month", "Last month"],
+  ["this_fy", "This financial year"], ["last_fy", "Last financial year"], ["custom", "From – to"],
+];
+const blankBillRange = () => ({ kind: "all", from: "", to: "" });
+function billRangeBounds(r) {
+  if (!r || r.kind === "all") return null;
+  const today = isoDay(new Date());
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  const pad = (n) => String(n).padStart(2, "0");
+  const monthEnd = (yy, mm) => isoDay(new Date(yy, mm, 0));
+  if (r.kind === "this_month") return { from: `${y}-${pad(m)}-01`, to: monthEnd(y, m) };
+  if (r.kind === "last_month") { const ly = m === 1 ? y - 1 : y, lm = m === 1 ? 12 : m - 1; return { from: `${ly}-${pad(lm)}-01`, to: monthEnd(ly, lm) }; }
+  const fyStart = m >= 4 ? y : y - 1;
+  if (r.kind === "this_fy") return { from: `${fyStart}-04-01`, to: `${fyStart + 1}-03-31` };
+  if (r.kind === "last_fy") return { from: `${fyStart - 1}-04-01`, to: `${fyStart}-03-31` };
+  if (r.kind === "custom") return (r.from || r.to) ? { from: r.from || "", to: r.to || "" } : null;
+  return null;
+}
+const inBillRange = (date, b) => !b || ((!b.from || String(date) >= b.from) && (!b.to || String(date) <= b.to));
+function billRangeHtml(id, r) {
+  const custom = r.kind === "custom";
+  return `<div class="bill-range" id="${id}">
+      <label class="visually-hidden" for="${id}Pick">${escapeHtml(tx("Dates"))}</label>
+      <select id="${id}Pick" class="lux-input bill-range-pick">
+        ${BILL_RANGES.map(([k, label]) => `<option value="${k}"${k === r.kind ? " selected" : ""}>${escapeHtml(tx(label))}</option>`).join("")}
+      </select>
+      <span class="bill-range-custom"${custom ? "" : " hidden"}>
+        <input type="date" class="lux-input" data-k="from" value="${escapeHtml(r.from || "")}" aria-label="${escapeHtml(tx("From"))}" />
+        <span aria-hidden="true">–</span>
+        <input type="date" class="lux-input" data-k="to" value="${escapeHtml(r.to || "")}" aria-label="${escapeHtml(tx("To"))}" />
+      </span>
+    </div>`;
+}
+function wireBillRange(id, r, onChange) {
+  const box = document.getElementById(id);
+  if (!box) return;
+  const pick = box.querySelector(".bill-range-pick");
+  const custom = box.querySelector(".bill-range-custom");
+  pick.addEventListener("change", () => {
+    r.kind = BILL_RANGES.some(([k]) => k === pick.value) ? pick.value : "all";
+    custom.hidden = r.kind !== "custom";
+    if (r.kind === "custom") custom.querySelector('[data-k="from"]').focus();
+    onChange();
+  });
+  custom.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+    r[inp.dataset.k] = inp.value;
+    const other = custom.querySelector(`[data-k="${inp.dataset.k === "from" ? "to" : "from"}"]`);
+    if (inp.dataset.k === "from") other.min = inp.value; else other.max = inp.value;
+    onChange();
+  }));
+}
+
+// ---- Billing → Overview: like Zoho's dashboard. What is owed now (current, and overdue by age),
+// and sales vs receipts month by month for a financial year (April–March), read live from Zoho.
+// The chart is grouped bars (two series, one axis), sales in burgundy and receipts in teal-blue
+// (a pair validated for colour-blind readers), with a legend, a tooltip per month and a table view.
+let billOverview = null;   // { fy: "this"|"last", data, at, table }
+const OVERVIEW_SERIES = [
+  { key: "sales", label: "Sales", color: "#9b3150" },
+  { key: "receipts", label: "Receipts", color: "#1f7fae" },
+];
+// ₹ in short Indian form for the chart's axis: 5K, 2.5L, 1.2Cr
+function inrShort(n) {
+  const v = Math.abs(n);
+  const f = (x, u) => `₹${(Math.round(x * 10) / 10).toString().replace(/\.0$/, "")}${u}`;
+  if (v >= 1e7) return f(n / 1e7, "Cr");
+  if (v >= 1e5) return f(n / 1e5, "L");
+  if (v >= 1e3) return f(n / 1e3, "K");
+  return `₹${Math.round(n)}`;
+}
+const monthShort = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString(currentLang === "te" ? "te-IN" : "en-IN", { month: "short" });
+const monthLong = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString(currentLang === "te" ? "te-IN" : "en-IN", { month: "long", year: "numeric" });
+
+function mountBillingOverview() {
+  const page = document.getElementById("billingViewBody");
+  if (!page) return;
+  billOverview = { fy: billOverview?.fy || "this", from: billOverview?.from || "", to: billOverview?.to || "", data: billOverview?.data || null, at: billOverview?.at || 0, table: billOverview?.table || false };
+  page.innerHTML = `
+    <div class="bill-view" id="billOverviewView">
+      ${billingBookTabs("overview")}
+      <div id="billOverviewBody"><p class="bill-empty">${escapeHtml(tx("Loading from Zoho…"))}</p></div>
+    </div>`;
+  renderBillingOverview();
+  if (!billOverview.data?.ok || Date.now() - billOverview.at > 60000) loadBillingOverview();
+}
+async function loadBillingOverview() {
+  const state = billOverview;
+  if (state.fy === "custom" && !(state.from && state.to && state.from <= state.to)) return;   // waiting for both dates
+  const data = await billingCall("overview", state.fy === "custom" ? { fy: "custom", from: state.from, to: state.to } : { fy: state.fy });
+  if (billOverview !== state) return;
+  state.data = data;
+  state.at = Date.now();
+  if (data?.ok) { setBillingUpdated(); if (state.fy === "this") setHomeBilling(data); }
+  renderBillingOverview();
+}
+function renderBillingOverview() {
+  const box = document.getElementById("billOverviewBody");
+  const st = billOverview;
+  if (!box || !st) return;
+  const d = st.data;
+  if (!d) { box.innerHTML = `<p class="bill-empty">${escapeHtml(tx("Loading from Zoho…"))}</p>`; return; }
+  if (!d.ok) { box.innerHTML = `<div class="bill-problem">${escapeHtml(billingReasonText(d.reason, d.message))}</div>`; return; }
+  const r = d.receivables;
+  const ageing = [
+    ["Current", r.current, false], ["1–15 days", r.d1_15, true], ["16–30 days", r.d16_30, true],
+    ["31–45 days", r.d31_45, true], ["Over 45 days", r.d45, true],
+  ];
+  const fyLabel = (w) => `${tx(w === "last" ? "Last financial year" : "This financial year")}`;
+  box.innerHTML = `
+    <section class="ov-card">
+      <div class="ov-card-head">
+        <h4 class="ov-title">${escapeHtml(tx("Total receivables"))}</h4>
+        ${r.invoices ? `<button type="button" class="ov-link" onclick="showUnpaidInvoices()">${escapeHtml(`${r.invoices} ${r.invoices === 1 ? tx("unpaid invoice") : tx("unpaid invoices")}`)} →</button>` : ""}
+      </div>
+      <div class="ov-hero tabular-nums${r.total > 0 ? " is-due" : ""}">${escapeHtml(inr(r.total))}</div>
+      ${r.total > 0 ? "" : `<p class="ov-muted">${escapeHtml(tx("Nothing outstanding: every invoice is paid."))}</p>`}
+      <div class="ov-ageing">
+        ${ageing.map(([label, v, late], i) => `
+          <div class="ov-age${late && v > 0 ? " is-late" : ""}">
+            ${i === 1 ? `<span class="ov-age-group">${escapeHtml(tx("Overdue"))}</span>` : ""}
+            <span class="ov-age-value tabular-nums">${escapeHtml(inr(v))}</span>
+            <span class="ov-age-label">${escapeHtml(tx(label))}</span>
+          </div>`).join("")}
+      </div>
+    </section>
+
+    <section class="ov-card">
+      <div class="ov-card-head">
+        <h4 class="ov-title">${escapeHtml(tx("Sales and receipts"))}</h4>
+        <div class="ov-period">
+          <select id="ovFy" class="lux-input ov-fy" aria-label="${escapeHtml(tx("Period"))}">
+            ${["this", "last"].map(w => `<option value="${w}"${w === st.fy ? " selected" : ""}>${escapeHtml(fyLabel(w))}${w === st.fy ? ` (${escapeHtml(d.fy.label)})` : ""}</option>`).join("")}
+            <option value="custom"${st.fy === "custom" ? " selected" : ""}>${escapeHtml(tx("From – to"))}</option>
+          </select>
+          <span class="bill-range-custom"${st.fy === "custom" ? "" : " hidden"}>
+            <input type="date" class="lux-input" id="ovFrom" value="${escapeHtml(st.from)}" max="${escapeHtml(st.to || "")}" aria-label="${escapeHtml(tx("From"))}" />
+            <span aria-hidden="true">–</span>
+            <input type="date" class="lux-input" id="ovTo" value="${escapeHtml(st.to)}" min="${escapeHtml(st.from || "")}" aria-label="${escapeHtml(tx("To"))}" />
+          </span>
+        </div>
+      </div>
+      <div class="ov-totals">
+        ${OVERVIEW_SERIES.map(sr => `
+          <div class="ov-total">
+            <span class="ov-total-label"><i class="ov-key" style="background:${sr.color}"></i>${escapeHtml(tx(`Total ${sr.label.toLowerCase()}`))}</span>
+            <span class="ov-total-value tabular-nums">${escapeHtml(inr(d.totals[sr.key]))}</span>
+          </div>`).join("")}
+        <div class="ov-total">
+          <span class="ov-total-label">${escapeHtml(tx("This month"))}</span>
+          <span class="ov-total-sub tabular-nums">${escapeHtml(`${inr(d.this_month.sales)} ${tx("sales")} · ${inr(d.this_month.receipts)} ${tx("received")}`)}</span>
+        </div>
+      </div>
+      <div class="ov-chart-wrap" id="ovChartWrap"${st.table ? " hidden" : ""}>
+        <div class="ov-legend" aria-hidden="true">${OVERVIEW_SERIES.map(sr => `<span><i class="ov-key" style="background:${sr.color}"></i>${escapeHtml(tx(sr.label))}</span>`).join("")}</div>
+        <div class="ov-chart" id="ovChart"></div>
+        <div class="ov-tip" id="ovTip" role="status" hidden></div>
+      </div>
+      <div class="ov-table-wrap" id="ovTable"${st.table ? "" : " hidden"}>
+        <table class="ov-table">
+          <thead><tr><th>${escapeHtml(tx("Month"))}</th>${OVERVIEW_SERIES.map(sr => `<th>${escapeHtml(tx(sr.label))}</th>`).join("")}</tr></thead>
+          <tbody>${d.months.map(m => `<tr><td>${escapeHtml(monthLong(m.month))}</td>${OVERVIEW_SERIES.map(sr => `<td class="tabular-nums">${escapeHtml(inr(m[sr.key]))}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+      </div>
+      <div class="ov-foot">
+        <button type="button" class="ov-link" id="ovToggle">${escapeHtml(tx(st.table ? "Show as chart" : "Show as table"))}</button>
+        <span class="ov-muted">${escapeHtml(tx("Sales: invoice totals, without drafts or void invoices. Receipts: payments received."))}</span>
+      </div>
+      ${d.partial ? `<p class="ov-muted">${escapeHtml(tx("A very busy year: only the latest 2,000 invoices or payments are counted. Zoho has the full figures."))}</p>` : ""}
+      <p class="ov-muted">${escapeHtml(tx("Expenses aren't shown: the app's Zoho connection can't read expenses."))}</p>
+    </section>`;
+  document.getElementById("ovFy").addEventListener("change", (e) => {
+    st.fy = ["last", "custom"].includes(e.target.value) ? e.target.value : "this";
+    if (st.fy === "custom") {
+      // Start from this financial year so the boxes aren't empty; change either date to narrow it
+      if (!st.from || !st.to) { const b = billRangeBounds({ kind: "this_fy" }); st.from = b.from; st.to = isoDay(new Date()) < b.to ? isoDay(new Date()) : b.to; }
+    }
+    st.data = null; st.at = 0;
+    renderBillingOverview();
+    loadBillingOverview();
+  });
+  ["ovFrom", "ovTo"].forEach(id => document.getElementById(id)?.addEventListener("change", (e) => {
+    st[id === "ovFrom" ? "from" : "to"] = e.target.value;
+    if (st.from && st.to && st.from <= st.to) { st.data = null; st.at = 0; renderBillingOverview(); loadBillingOverview(); }
+  }));
+  document.getElementById("ovToggle").addEventListener("click", () => {
+    st.table = !st.table;
+    renderBillingOverview();
+  });
+  if (!st.table) drawOverviewChart(d.months);
+}
+function showUnpaidInvoices() {
+  allInvoices = { ...(allInvoices || {}), filter: "unpaid" };
+  openBillingBook("invoices");
+}
+
+// Grouped bars: per month, sales and receipts side by side (≤ 24px each, 2px gap, 4px rounded tops,
+// square at the baseline), one y-axis in ₹, a recessive grid, and each month's band as the hover /
+// focus target showing both values.
+function drawOverviewChart(months) {
+  const host = document.getElementById("ovChart");
+  const tip = document.getElementById("ovTip");
+  if (!host) return;
+  const W = Math.max(280, host.clientWidth || 600);
+  const H = 230, padL = 52, padR = 8, padT = 10, padB = 28;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const max = Math.max(1, ...months.flatMap(m => OVERVIEW_SERIES.map(s => m[s.key])));
+  // A tidy axis: 1, 2, 2.5 or 5 × a power of ten, four steps or so
+  const rough = max / 4, pow = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map(x => x * pow).find(x => x >= rough);
+  const top = Math.ceil(max / step) * step;
+  const y = (v) => padT + innerH - (v / top) * innerH;
+  const band = innerW / months.length;
+  const barW = Math.max(3, Math.min(24, (band - 10) / 2 - 1));
+  const svgNS = "http://www.w3.org/2000/svg";
+  const bar = (x, v, color) => {
+    if (!(v > 0)) return "";
+    const h = Math.max(1, (v / top) * innerH), yy = padT + innerH - h, rr = Math.min(4, h, barW / 2);
+    return `<path d="M${x},${padT + innerH} V${yy + rr} Q${x},${yy} ${x + rr},${yy} H${x + barW - rr} Q${x + barW},${yy} ${x + barW},${yy + rr} V${padT + innerH} Z" fill="${color}"/>`;
+  };
+  let grid = "";
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    const yy = y(v);
+    grid += `<line x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}" class="ov-grid${v === 0 ? " is-base" : ""}"/>
+             <text x="${padL - 8}" y="${yy + 4}" class="ov-axis" text-anchor="end">${escapeHtml(inrShort(v))}</text>`;
+  }
+  const showEvery = band < 30 ? 2 : 1;
+  const groups = months.map((m, i) => {
+    const x0 = padL + i * band, mid = x0 + band / 2;
+    const xs = [mid - barW - 1, mid + 1];
+    return `<g>${OVERVIEW_SERIES.map((s, k) => bar(xs[k], m[s.key], s.color)).join("")}
+      ${i % showEvery === 0 ? `<text x="${mid}" y="${H - 8}" class="ov-axis" text-anchor="middle">${escapeHtml(monthShort(m.month))}</text>` : ""}
+      <rect x="${x0}" y="${padT}" width="${band}" height="${innerH}" class="ov-hit" data-i="${i}" tabindex="0"
+            aria-label="${escapeHtml(`${monthLong(m.month)}: ${OVERVIEW_SERIES.map(s => `${tx(s.label)} ${inr(m[s.key])}`).join(", ")}`)}"/></g>`;
+  }).join("");
+  host.innerHTML = `<svg xmlns="${svgNS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"
+      aria-label="${escapeHtml(tx("Sales and receipts by month"))}">${grid}${groups}</svg>`;
+  const show = (el) => {
+    const m = months[Number(el.dataset.i)];
+    tip.innerHTML = "";
+    const head = document.createElement("div"); head.className = "ov-tip-head"; head.textContent = monthLong(m.month); tip.appendChild(head);
+    OVERVIEW_SERIES.forEach(s => {
+      const row = document.createElement("div"); row.className = "ov-tip-row";
+      const key = document.createElement("i"); key.className = "ov-tip-key"; key.style.background = s.color;
+      const val = document.createElement("strong"); val.textContent = inr(m[s.key]);
+      const lab = document.createElement("span"); lab.textContent = tx(s.label);
+      row.append(key, val, lab); tip.appendChild(row);
+    });
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), wr = host.getBoundingClientRect();
+    const left = Math.min(Math.max(0, r.left - wr.left + r.width / 2 - tip.offsetWidth / 2), wr.width - tip.offsetWidth);
+    tip.style.left = `${left}px`;
+    el.classList.add("is-on");
+  };
+  const hide = (el) => { tip.hidden = true; el?.classList.remove("is-on"); };
+  host.querySelectorAll(".ov-hit").forEach(el => {
+    el.addEventListener("pointerenter", () => show(el));
+    el.addEventListener("pointerleave", () => hide(el));
+    el.addEventListener("focus", () => show(el));
+    el.addEventListener("blur", () => hide(el));
+  });
+}
+let ovResizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(ovResizeTimer);
+  ovResizeTimer = setTimeout(() => { if (billOverview?.data?.ok && !billOverview.table && document.getElementById("ovChart")) drawOverviewChart(billOverview.data.months); }, 150);
+});
+
 
 // ---- Billing → Invoices: every client's invoices, like Zoho's All Invoices
 let allInvoices = null;    // { data, filter, query }
@@ -3046,7 +3335,7 @@ function invoiceStatusChip(x, today) {
 function mountAllInvoices() {
   const page = document.getElementById("billingViewBody");
   if (!page) return;
-  allInvoices = { data: allInvoices?.data || null, at: allInvoices?.at || 0, filter: allInvoices?.filter || "all", query: "", sort: savedAllInvSort() };
+  allInvoices = { data: allInvoices?.data || null, at: allInvoices?.at || 0, filter: allInvoices?.filter || "all", query: "", sort: savedAllInvSort(), range: allInvoices?.range || blankBillRange() };
   page.innerHTML = `
       <div class="bill-view" id="allInvView">
         ${billingBookTabs("invoices")}
@@ -3057,6 +3346,7 @@ function mountAllInvoices() {
           </div>
           <input type="search" id="allInvSearch" class="lux-input allinv-search" autocomplete="off"
                  placeholder="${escapeHtml(tx("Search client or invoice #"))}" aria-label="${escapeHtml(tx("Search invoices"))}" />
+          ${billRangeHtml("allInvRange", allInvoices.range)}
           <div class="allinv-sort">
             <label for="allInvSort">${escapeHtml(tx("Sort"))}</label>
             <select id="allInvSort" class="lux-input">
@@ -3077,6 +3367,7 @@ function mountAllInvoices() {
     allInvoices.query = e.target.value;
     renderAllInvoices();
   });
+  wireBillRange("allInvRange", allInvoices.range, renderAllInvoices);
   document.getElementById("allInvSort").addEventListener("change", (e) => {
     if (!ALL_INV_SORTS[e.target.value]) return;
     allInvoices.sort = e.target.value;
@@ -3098,7 +3389,7 @@ async function loadAllInvoices() {
   btn?.classList.remove("is-spinning");
   state.data = data;
   state.at = Date.now();
-  if (data?.ok) { setHomeBilling(data); setBillingUpdated(); }
+  if (data?.ok) setBillingUpdated();
   renderAllInvoices();
 }
 
@@ -3124,25 +3415,32 @@ function renderAllInvoices() {
     return;
   }
   const today = d.totals?.today || isoDay(new Date());
-  totals.innerHTML = `
-    <div class="bill-total${d.totals.outstanding > 0 ? " is-due" : ""}">
-      <span class="bill-total-label">${escapeHtml(tx("Outstanding"))}</span>
-      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.outstanding))}</span>
-    </div>
-    <div class="bill-total">
-      <span class="bill-total-label">${escapeHtml(tx("Overdue"))}</span>
-      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.overdue))}</span>
-    </div>`;
   const q = st.query.trim().toLowerCase();
+  const dateBounds = billRangeBounds(st.range);
   const rows = (d.invoices || []).filter(x => {
     if (st.filter === "unpaid" && !isOpenInvoice(x)) return false;
     if (st.filter === "overdue" && x.status !== "overdue") return false;
     if (st.filter === "paid" && x.status !== "paid") return false;
     if (st.filter === "draft" && x.status !== "draft") return false;
+    if (!inBillRange(x.date, dateBounds)) return false;
     return !q || x.customer_name.toLowerCase().includes(q) || x.invoice_number.toLowerCase().includes(q);
   });
   const order = (ALL_INV_SORTS[st.sort] || ALL_INV_SORTS.date_desc).cmp;
   rows.sort(order);
+  // The totals add up what is shown (the filter and search), like the list below them
+  const narrowed = st.filter !== "all" || Boolean(q) || Boolean(dateBounds);
+  const outstanding = round2(rows.filter(isOpenInvoice).reduce((a, x) => a + (Number(x.balance) || 0), 0));
+  const overdue = round2(rows.filter(x => x.status === "overdue").reduce((a, x) => a + (Number(x.balance) || 0), 0));
+  const shownNote = narrowed ? `<span class="bill-total-note">${escapeHtml(`${tx("for the")} ${rows.length} ${rows.length === 1 ? tx("invoice shown") : tx("invoices shown")}`)}</span>` : "";
+  totals.innerHTML = `
+    <div class="bill-total${outstanding > 0 ? " is-due" : ""}">
+      <span class="bill-total-label">${escapeHtml(tx("Outstanding"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(outstanding))}</span>${shownNote}
+    </div>
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Overdue"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(overdue))}</span>${shownNote}
+    </div>`;
   list.innerHTML = rows.length ? rows.map(x => {
     const due = invoiceDueText(x, today);
     const inner = `
@@ -3158,7 +3456,7 @@ function renderAllInvoices() {
       </div>`;
     return `<button type="button" class="bill-row is-link" onclick="openBillingInvoice('${escapeJsSingle(x.app_customer_id || "")}', '${escapeHtml(x.invoice_id)}', openAllInvoices)">${inner}
            <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" ? tx("No invoices match.") : tx("No invoices in Zoho yet."))}</p>`;
+  }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" || dateBounds ? tx("No invoices match.") : tx("No invoices in Zoho yet."))}</p>`;
   if (d.more) list.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Showing the latest 200. Older ones are in Zoho."))}</p>`);
 }
 
@@ -3197,7 +3495,7 @@ const paymentInvoicesOf = (p, invoices) => String(p.invoice_numbers || "").split
 function mountAllPayments() {
   const page = document.getElementById("billingViewBody");
   if (!page) return;
-  allPayments = { data: allPayments?.data || null, at: allPayments?.at || 0, filter: allPayments?.filter || "all", query: "", sort: savedAllPaySort() };
+  allPayments = { data: allPayments?.data || null, at: allPayments?.at || 0, filter: allPayments?.filter || "all", query: "", sort: savedAllPaySort(), range: allPayments?.range || blankBillRange() };
   page.innerHTML = `
       <div class="bill-view" id="allPayView">
         ${billingBookTabs("payments")}
@@ -3206,6 +3504,7 @@ function mountAllPayments() {
           <div class="allinv-filters" id="allPayFilters" role="tablist" aria-label="${escapeHtml(tx("Filter payments"))}"></div>
           <input type="search" id="allPaySearch" class="lux-input allinv-search" autocomplete="off"
                  placeholder="${escapeHtml(tx("Search client, payment #, invoice # or reference"))}" aria-label="${escapeHtml(tx("Search payments"))}" />
+          ${billRangeHtml("allPayRange", allPayments.range)}
           <div class="allinv-sort">
             <label for="allPaySort">${escapeHtml(tx("Sort"))}</label>
             <select id="allPaySort" class="lux-input">
@@ -3228,6 +3527,7 @@ function mountAllPayments() {
     allPayments.query = e.target.value;
     renderAllPayments();
   });
+  wireBillRange("allPayRange", allPayments.range, renderAllPayments);
   document.getElementById("allPaySort").addEventListener("change", (e) => {
     if (!ALL_PAY_SORTS[e.target.value]) return;
     allPayments.sort = e.target.value;
@@ -3277,16 +3577,6 @@ function renderAllPayments() {
     return;
   }
   const pays = d.payments || [];
-  totals.innerHTML = `
-    <div class="bill-total">
-      <span class="bill-total-label">${escapeHtml(tx("Received"))}</span>
-      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.received))}</span>
-      <span class="bill-total-note">${escapeHtml(`${pays.length} ${pays.length === 1 ? tx("payment") : tx("payments")}`)}</span>
-    </div>
-    <div class="bill-total">
-      <span class="bill-total-label">${escapeHtml(tx("Unused credit"))}</span>
-      <span class="bill-total-value tabular-nums">${escapeHtml(inr(d.totals.unused))}</span>
-    </div>`;
   // Filter chips: All, each payment mode in use, then the ones with credit left / drafts (if any)
   const modes = [...new Set(pays.map(p => p.mode).filter(Boolean))].sort((a, b) =>
     (PAYMENT_MODES.indexOf(a) + 1 || 99) - (PAYMENT_MODES.indexOf(b) + 1 || 99) || a.localeCompare(b));
@@ -3298,12 +3588,28 @@ function renderAllPayments() {
       class="${k === st.filter ? "is-on" : ""}" aria-selected="${k === st.filter}">${escapeHtml(label)}</button>`).join("");
 
   const q = st.query.trim().toLowerCase();
+  const dateBounds = billRangeBounds(st.range);
   const rows = pays.filter(p => {
     if (st.filter.startsWith("mode:") && p.mode !== st.filter.slice(5)) return false;
     if (st.filter === "unused" && !(p.unused > 0)) return false;
     if (st.filter === "draft" && p.status !== "draft") return false;
+    if (!inBillRange(p.date, dateBounds)) return false;
     return !q || [p.customer_name, p.payment_number, p.invoice_numbers, p.reference].some(v => String(v || "").toLowerCase().includes(q));
   }).sort((ALL_PAY_SORTS[st.sort] || ALL_PAY_SORTS.date_desc).cmp);
+  // The totals add up what is shown (mode filter, search); drafts aren't money received
+  const counted = rows.filter(p => p.status !== "draft");
+  const received = round2(counted.reduce((a, p) => a + (Number(p.amount) || 0), 0));
+  const unused = round2(counted.reduce((a, p) => a + (Number(p.unused) || 0), 0));
+  totals.innerHTML = `
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Received"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(received))}</span>
+      <span class="bill-total-note">${escapeHtml(`${counted.length} ${counted.length === 1 ? tx("payment") : tx("payments")}${st.filter !== "all" || q || dateBounds ? ` · ${tx("as filtered")}` : ""}`)}</span>
+    </div>
+    <div class="bill-total">
+      <span class="bill-total-label">${escapeHtml(tx("Unused credit"))}</span>
+      <span class="bill-total-value tabular-nums">${escapeHtml(inr(unused))}</span>
+    </div>`;
 
   list.innerHTML = rows.length ? rows.map(p => {
     const inner = `
@@ -3323,7 +3629,7 @@ function renderAllPayments() {
              onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); this.click(); }">${inner}
            <svg class="bill-row-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>`
       : `<div class="bill-row">${inner}</div>`;
-  }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" ? tx("No payments match.") : tx("No payments recorded yet."))}</p>`;
+  }).join("") : `<p class="bill-empty">${escapeHtml(q || st.filter !== "all" || dateBounds ? tx("No payments match.") : tx("No payments recorded yet."))}</p>`;
   if (d.more) list.insertAdjacentHTML("beforeend", `<p class="bill-empty">${escapeHtml(tx("Showing the latest 200. Older ones are in Zoho."))}</p>`);
 }
 
@@ -3979,6 +4285,7 @@ async function sendInvoice(customerId, asDraft = false) {
   if (!data) return fail(tx("Couldn't reach the server. Please try again."));
   if (!data.ok) return fail(invoiceReasonText(data.reason));
   invoiceDraft = null;
+  billingChanged();
   openClientInvoices(customerId);
 }
 
@@ -4656,16 +4963,18 @@ const CAN_BILL_KEY = "fitfolio_can_bill";
 let cloudCanBill = (() => { try { return localStorage.getItem(CAN_BILL_KEY) !== "0"; } catch (_) { return true; } })();
 let cloudBillStatus = cloudCanBill ? "on" : "off";      // 'on' | 'requested' | 'off'
 function setBillingAccess(canBill, status) {
+  const before = `${cloudCanBill}|${cloudBillStatus}`;
   cloudCanBill = Boolean(canBill);
   cloudBillStatus = cloudCanBill ? "on" : (status === "requested" ? "requested" : "off");
   try { localStorage.setItem(CAN_BILL_KEY, cloudCanBill ? "1" : "0"); } catch (_) { /* private mode */ }
-  applyBillingAccess();
+  // Redraw the Billing page only when access really changed (a redraw closes anything open on it)
+  applyBillingAccess(before !== `${cloudCanBill}|${cloudBillStatus}`);
 }
 // Hides what needs billing access: the Home card, a client's Billing button, Zoho status in the menu.
 // The Billing page stays in the menu: there, staff without access can ask for it.
-function applyBillingAccess() {
+function applyBillingAccess(changed = true) {
   document.body.classList.toggle("no-billing", !cloudCanBill);
-  if (currentViewId === "billingView") mountBillingBook();
+  if (changed && currentViewId === "billingView") mountBillingBook();
 }
 async function cloudIsApprovedStaff(displayName = "") {
   try {
@@ -5436,16 +5745,22 @@ async function getAllRecordsForCustomer(customerId) {
 let homeBillingAt = 0;
 let homeBillingBusy = false;
 function setHomeBilling(d) {
+  if (!d?.receivables) return;
   homeBillingAt = Date.now();
+  homeBillingTries = 0;
   const box = document.getElementById("homeBillingFigures");
   if (!box) return;
-  const out = Number(d.totals?.outstanding) || 0;
-  const over = Number(d.totals?.overdue) || 0;
+  const out = Number(d.receivables.total) || 0;
+  const over = Number(d.receivables.overdue) || 0;
+  const m = d.this_month || { sales: 0, receipts: 0 };
   box.innerHTML = `
     <span class="home-billing-value tabular-nums${out > 0 ? " is-due" : ""}">${escapeHtml(inr(out))}</span>
     <span class="home-billing-note">${escapeHtml(out > 0 ? tx("outstanding") : tx("Nothing outstanding"))}${over > 0
-      ? ` · <span class="is-bad">${escapeHtml(inr(over))} ${escapeHtml(tx("overdue"))}</span>` : ""}</span>`;
+      ? ` · <span class="is-bad">${escapeHtml(inr(over))} ${escapeHtml(tx("overdue"))}</span>` : ""}</span>
+    <span class="home-billing-month tabular-nums">${escapeHtml(`${tx("This month")}: ${inr(m.sales)} ${tx("sales")} · ${inr(m.receipts)} ${tx("received")}`)}</span>`;
 }
+let homeBillingTries = 0;
+let homeBillingRetry = null;
 async function refreshHomeBilling() {
   const card = document.getElementById("homeBilling");
   if (!card) return;
@@ -5453,13 +5768,19 @@ async function refreshHomeBilling() {
   if (!activeUser || !cloudCanBill || homeBillingBusy || Date.now() - homeBillingAt < 180000 || !supabaseClient || !navigator.onLine) return;
   homeBillingBusy = true;
   try {
-    const d = await billingCall("all_invoices");
+    const d = await billingCall("overview", { fy: "this" });
     if (d?.ok) {
       setHomeBilling(d);
-      if (allInvoices && !allInvoices.data) allInvoices.data = d;
+      if (billOverview && billOverview.fy === "this" && !billOverview.data) { billOverview.data = d; billOverview.at = Date.now(); }
     } else {
+      // Often just too early (signing in hasn't finished): try again shortly, a few times
       const box = document.getElementById("homeBillingFigures");
-      if (box && !homeBillingAt) box.innerHTML = `<span class="home-billing-note">${escapeHtml(tx("Invoices and payments from Zoho"))}</span>`;
+      if (box && !homeBillingAt) box.innerHTML = `<span class="home-billing-note">${escapeHtml(tx(d?.reason === "offline" ? "Billing needs an internet connection." : "Couldn't load from Zoho just now. Trying again…"))}</span>`;
+      if (homeBillingTries < 4) {
+        homeBillingTries++;
+        clearTimeout(homeBillingRetry);
+        homeBillingRetry = setTimeout(() => { if (currentViewId === "hubView") refreshHomeBilling(); }, 8000 * homeBillingTries);
+      }
     }
   } finally { homeBillingBusy = false; }
 }
@@ -10569,51 +10890,22 @@ if (navigator.storage && navigator.storage.persist) {
   else window.addEventListener("resize", update);
 })();
 
-// Client list without a scrollbar:
-//  - at rest, the edge with more clients beyond it fades out, so it is obvious the list scrolls;
-//  - while scrolling (or hovering), a slim position marker appears on the right showing where
-//    you are in the list, and fades away again shortly after you stop.
-// Re-checked on scroll, resize and every redraw of the list (a redraw also re-adds the marker).
+// Client list without a scrollbar: the edge with more clients beyond it fades out, so it is obvious
+// the list scrolls. (A position marker used to slide down inside the list while scrolling; on iPad
+// that moving marker made the list scroll on past its last client into empty space, so it's gone.)
+// Re-checked on scroll, resize and every redraw of the list.
 (function trackDirectoryScrollFade() {
   const list = document.getElementById("clientDirectory");
   if (!list) return;
-  const INSET = 8;          // keep the marker clear of the list's top/bottom edge
-  const MIN_THUMB = 32;
-  let hideTimer = null;
-
-  const ensureThumb = () => {
-    let thumb = list.querySelector(":scope > .dir-scroll-thumb");
-    if (!thumb) {
-      thumb = document.createElement("div");
-      thumb.className = "dir-scroll-thumb";
-      thumb.setAttribute("aria-hidden", "true");
-      list.appendChild(thumb);
-    }
-    return thumb;
-  };
-
   const update = () => {
-    const thumb = ensureThumb();
+    list.querySelector(":scope > .dir-scroll-thumb")?.remove();
     const { scrollTop, scrollHeight, clientHeight } = list;
     const canScroll = scrollHeight > clientHeight + 2;
     list.classList.toggle("can-scroll", canScroll);
     list.classList.toggle("fade-top", canScroll && scrollTop > 2);
     list.classList.toggle("fade-bottom", canScroll && scrollTop + clientHeight < scrollHeight - 2);
-    if (!canScroll) return;
-    const track = clientHeight - INSET * 2;
-    const size = Math.max(MIN_THUMB, track * (clientHeight / scrollHeight));
-    const progress = scrollTop / (scrollHeight - clientHeight);
-    // The marker sits inside the scrolling box, so offset it by scrollTop to keep it in view.
-    thumb.style.height = `${size}px`;
-    thumb.style.transform = `translateY(${scrollTop + INSET + progress * (track - size)}px)`;
   };
-
-  list.addEventListener("scroll", () => {
-    update();
-    list.classList.add("is-scrolling");
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => list.classList.remove("is-scrolling"), 900);
-  }, { passive: true });
+  list.addEventListener("scroll", update, { passive: true });
   if (typeof ResizeObserver === "function") new ResizeObserver(update).observe(list);
   window.addEventListener("resize", update);
   new MutationObserver(() => requestAnimationFrame(update)).observe(list, { childList: true });

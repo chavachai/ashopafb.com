@@ -2450,20 +2450,20 @@
             </div>
             <div class="tile-link" style="color:var(--burgundy);"><span data-i18n="browseBookLink">Browse Client Profiles</span> <span class="tile-arrow">→</span></div>
           </div>
-        </div>
 
-        <!-- Billing (filled by refreshHomeBilling): the whole card opens Billing; the buttons open a tab -->
-        <div class="home-billing needs-billing" id="homeBilling" hidden role="button" tabindex="0"
-             onclick="openBillingBook()" onkeydown="activateOnKey(event, () => openBillingBook())">
-          <span class="home-billing-icon" aria-hidden="true">₹</span>
-          <div class="home-billing-main">
-            <span class="home-billing-label">Billing</span>
-            <div class="home-billing-figures" id="homeBillingFigures"><span class="home-billing-note">Loading from Zoho…</span></div>
-          </div>
-          <div class="home-billing-actions">
-            <button type="button" class="icon-btn" onclick="event.stopPropagation(); openBillingBook('invoices')">Invoices</button>
-            <button type="button" class="icon-btn" onclick="event.stopPropagation(); openBillingBook('payments')">Payments</button>
-            <span class="home-billing-go" aria-hidden="true">→</span>
+          <!-- Billing (filled by refreshHomeBilling): the whole card opens Billing; the buttons open a tab -->
+          <div class="home-billing needs-billing" id="homeBilling" hidden role="button" tabindex="0"
+               onclick="openBillingBook()" onkeydown="activateOnKey(event, () => openBillingBook())">
+            <span class="home-billing-icon" aria-hidden="true">₹</span>
+            <div class="home-billing-main">
+              <span class="home-billing-label">Billing</span>
+              <div class="home-billing-figures" id="homeBillingFigures"><span class="home-billing-note">Loading from Zoho…</span></div>
+            </div>
+            <div class="home-billing-actions">
+              <button type="button" class="icon-btn" onclick="event.stopPropagation(); openBillingBook('invoices')">Invoices</button>
+              <button type="button" class="icon-btn" onclick="event.stopPropagation(); openBillingBook('payments')">Payments</button>
+              <span class="home-billing-go" aria-hidden="true">→</span>
+            </div>
           </div>
         </div>
 
