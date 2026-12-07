@@ -4926,6 +4926,7 @@ async function confirmDeleteAccount(e) {
     clearFittingDraft();
     localStorage.removeItem(REMEMBERED_DEVICE_KEY);
     sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
+    [LAST_PULL_V2_KEY, LAST_FULL_PULL_KEY, LAST_PULL_USER_KEY].forEach(k => localStorage.removeItem(k));
     await db.transaction("rw", db.customers, db.measurements, db.customMeasurements, db.customerLinks, db.users, async () => {
       await Promise.all([db.customers.clear(), db.measurements.clear(), db.customMeasurements.clear(), db.customerLinks.clear(), db.users.clear()]);
     });
@@ -5099,6 +5100,7 @@ async function getCloudSession() {
 // Registers this account with the boutique (first time) and reports its access.
 // Anyone may create an account, but only staff the owner approved can see client data.
 let cloudIsOwner = false;
+let cloudStaffStatus = "";   // approved / pending / revoked (the download history notes it, see LAST_PULL_USER_KEY)
 // Billing (invoices, payments, Zoho status): the owner, and staff whose request the owner approved
 // (database update 28). Before that update the server sends no can_bill: every approved staff
 // member keeps billing, as before. Remembered for offline starts; the server always has the last word.
@@ -5124,6 +5126,7 @@ async function cloudIsApprovedStaff(displayName = "") {
     const { data, error } = await supabaseClient.rpc("fitfolio_request_access", { p_display_name: displayName || "" });
     if (error) return { ok: false, reason: error.message };
     cloudIsOwner = !!data?.is_owner;
+    cloudStaffStatus = data?.status || "";
     if (data?.status === "approved") {
       setBillingAccess(data.can_bill === undefined ? true : data.can_bill, data.bill_status);
     }
@@ -10335,6 +10338,10 @@ const SYNC_PULL_OVERLAP_MS = 10 * 60 * 1000;
 const SYNC_FULL_PULL_INTERVAL_MS = 15 * 60 * 1000;
 const LAST_PULL_V2_KEY = "fitfolio_last_pull_v2";
 const LAST_FULL_PULL_KEY = "fitfolio_last_full_pull_v2";
+// Whose sign-in the last download was for. Another person on this device (or the same person after
+// the owner approved them; a download before approval comes back empty) gets a full download, not
+// just "changes since", which skipped every older client.
+const LAST_PULL_USER_KEY = "fitfolio_last_pull_user";
 
 let syncRequestedWhileBusy = false;
 let syncRequestedFullPull = false;
@@ -10671,6 +10678,7 @@ async function syncEverything() {
   btn?.classList.add("is-spinning");
   if (btn) btn.dataset.state = "syncing";
   try {
+    syncRequestedFullPull = true;           // everything, not only recent changes
     await syncNow(false);
     if (cloudCanBill && supabaseClient) {
       try { await supabaseClient.rpc("fitfolio_zoho_sync_now"); } catch (_) { /* Zoho status shows any problem */ }
@@ -10777,7 +10785,10 @@ async function syncNow(showAlertWhenDone = false) {
     //    on manual "Sync Now", and every 15 minutes, so nothing can be missed for long.
     const lastPull = localStorage.getItem(LAST_PULL_V2_KEY);
     const lastFull = localStorage.getItem(LAST_FULL_PULL_KEY);
+    const signedInId = (await getCloudSession())?.user?.id || "";
+    const pullUser = signedInId ? `${signedInId}|${cloudStaffStatus || "?"}` : "";
     const wantFull = showAlertWhenDone || syncRequestedFullPull || !lastPull || !lastFull ||
+      localStorage.getItem(LAST_PULL_USER_KEY) !== pullUser ||
       (Date.now() - tsValue(lastFull)) > SYNC_FULL_PULL_INTERVAL_MS;
     syncRequestedFullPull = false;
     const sinceIso = wantFull ? null : new Date(tsValue(lastPull) - SYNC_PULL_OVERLAP_MS).toISOString();
@@ -10810,6 +10821,7 @@ async function syncNow(showAlertWhenDone = false) {
       localStorage.setItem(LAST_PULL_V2_KEY, syncStartedAt);
       localStorage.setItem(LAST_SYNC_STORAGE_KEY, new Date().toISOString());
       if (wantFull) localStorage.setItem(LAST_FULL_PULL_KEY, syncStartedAt);
+      if (pullUser) localStorage.setItem(LAST_PULL_USER_KEY, pullUser);
     }
 
     if (failures.length) {
