@@ -3312,3 +3312,38 @@ input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webki
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { background: rgba(124, 35, 61, 0.25); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 *::-webkit-scrollbar-thumb:hover { background-color: rgba(124, 35, 61, 0.45); }
+/* Header Sync (everything): a round button like the bell, with a state dot */
+.sync-all-btn { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%;
+                border: 1px solid var(--border, rgba(124, 35, 61, 0.14)); background: var(--surface-solid, #fff); color: var(--burgundy, #7c233d);
+                cursor: pointer; box-shadow: var(--shadow-xs, 0 1px 2px rgba(0,0,0,0.06)); transition: background 0.15s ease, transform 0.15s ease; }
+.sync-all-btn:hover { background: rgba(124, 35, 61, 0.06); }
+.sync-all-btn:active { transform: scale(0.96); }
+.sync-all-btn:focus-visible { outline: 3px solid rgba(124, 35, 61, 0.35); outline-offset: 2px; }
+.sync-all-btn.is-spinning svg { animation: syncSpin 0.9s linear infinite; }
+.sync-all-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #2e8b57; box-shadow: 0 0 0 2px var(--surface-solid, #fff); }
+.sync-all-btn[data-state="pending"] .sync-all-dot { background: #d97706; }
+.sync-all-btn[data-state="error"] .sync-all-dot { background: #c0392b; }
+.sync-all-btn[data-state="offline"] .sync-all-dot { background: #9a9a9a; }
+.sync-all-btn[data-state="syncing"] .sync-all-dot { background: #d97706; }
+body.logged-out .sync-all-btn { display: none; }
+#syncNowBtn { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .sync-all-btn.is-spinning svg { animation: none; } }
+/* Profile menu: cloud save status row (was the header pill) */
+.profile-menu-item.profile-sync-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; border-radius: 10px;
+                                      background: transparent; box-shadow: none; font-size: 0.86rem; color: var(--ink, #272729); }
+.profile-sync-row .status-dot { flex: 0 0 auto; }
+.profile-sync-text { flex: 1 1 auto; text-align: left; }
+.profile-sync-hint { font-size: 0.78rem; font-weight: 700; color: var(--burgundy, #7c233d); }
+.profile-sync-row #netText, .profile-sync-row #queueText { position: static !important; width: auto !important; height: auto !important;
+                                                          overflow: visible !important; clip: auto !important; white-space: normal !important; }
+/* New invoice: "Creating invoice…" and the ready note */
+.inv-wait { display: grid; justify-items: center; gap: 12px; padding: 26px 10px; text-align: center; color: var(--muted, #69575c); }
+.inv-wait-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(124, 35, 61, 0.15); border-top-color: var(--burgundy, #7c233d); animation: syncSpin 0.9s linear infinite; }
+.acct-row-help.inv-ready { padding: 10px 12px; border-radius: 12px; background: rgba(46, 139, 87, 0.08); color: #1f6d43; font-weight: 600; }
+.profile-sync-hint { white-space: nowrap; }
+.profile-sync-row #netText[hidden] { display: none !important; }
+/* Home Billing card in a narrow column (two-column Home): amount beside the ₹ badge, buttons under it */
+.home-billing { flex-wrap: wrap; }
+.home-billing-main { flex: 1 1 200px; }
+.home-billing-actions { flex: 0 0 auto; margin-left: auto; }
+.profile-sync-text { white-space: nowrap; }

@@ -2162,6 +2162,7 @@ function billingReasonText(reason, message) {
     over_balance: tx("That's more than is due on the invoice. Refresh if it was paid in Zoho."),
     over_applied: tx("The amounts on invoices add up to more than the amount received."),
     not_draft: tx("This invoice isn't a draft any more (it was sent or changed in Zoho). Refresh to see it."),
+    void: tx("This invoice was voided in Zoho, so it can't be emailed."),
     no_email: tx("Add a valid email for the client first (Edit profile). The invoice is emailed to it."),
     in_progress: tx("This payment is being recorded. Wait a moment, then refresh."),
     too_many: tx("Too many payments in a few minutes. Please wait a little and try again."),
@@ -2336,7 +2337,7 @@ function renderBilling() {
 // ---- One invoice as a card
 // customerId "" = someone in Zoho who isn't a client in the app: the invoice and its PDF can be
 // viewed; changes (payments, drafts) are made in Zoho, where that contact lives.
-async function openBillingInvoice(customerId, invoiceId, backTo = null) {
+async function openBillingInvoice(customerId, invoiceId, backTo = null, opts = {}) {
   const inApp = Boolean(customerId);
   const back = typeof backTo === "function" ? backTo : inApp ? () => openClientInvoices(customerId) : openAllInvoices;
   openEditEntityModal({
@@ -2353,11 +2354,12 @@ async function openBillingInvoice(customerId, invoiceId, backTo = null) {
     return;
   }
   const v = res.invoice;
+  invoiceOnCard = v;
   document.getElementById("editEntityModalTitle").textContent = v.invoice_number;
   document.getElementById("editEntityModalSub").textContent = inApp && billing?.customerId === customerId ? billing.name : (v.customer_name || "");
   const row = (label, value, cls = "") => `<div class="bill-kv${cls}"><span>${escapeHtml(label)}</span><span class="tabular-nums">${escapeHtml(value)}</span></div>`;
   const discountText = (l) => {
-    if (!l.discount_amount && !l.discount) return "";
+    if (!(Number(l.discount_amount) > 0) && !(parseFloat(String(l.discount || "").replace("%", "")) > 0)) return "";
     const d = String(l.discount || "");
     return ` · ${tx("discount")} ${d.endsWith("%") ? d : inr(l.discount_amount || d)}`;
   };
@@ -2411,17 +2413,21 @@ async function openBillingInvoice(customerId, invoiceId, backTo = null) {
     ${v.notes ? `<p class="acct-row-help" style="margin-top:12px;"><b>${escapeHtml(tx("Customer notes"))}:</b> ${escapeHtml(v.notes)}</p>` : ""}
     ${v.terms ? `<p class="acct-row-help"><b>${escapeHtml(tx("Terms and conditions"))}:</b> ${escapeHtml(v.terms)}</p>` : ""}
     ${!inApp ? `<p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("Not a client in this app: to record a payment or change this invoice, open it in Zoho."))}</p>`
-      : v.status === "draft" ? `<p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("This is a draft: it hasn't been sent to the client. Send it now, or delete it if it isn't needed."))}</p>` : ""}
+      : v.status === "draft" ? `<p class="acct-row-help${opts.justCreated ? " inv-ready" : ""}" style="margin-top:12px;">${escapeHtml(opts.justCreated
+          ? tx("Invoice created. Send it by email, or share it on WhatsApp or any app.")
+          : tx("Not sent yet. Send it by email or share it, or delete it if it isn't needed."))}</p>` : ""}
     <div class="field-hint is-error" id="billInvError" role="alert" hidden></div>
     <div class="modal-actions" style="margin-top:16px;">
       <button type="button" class="icon-btn" onclick="dismissEditModal()">${escapeHtml(tx("Back"))}</button>
       ${inApp && v.status === "draft" ? `<button type="button" class="icon-btn bill-danger-btn" id="billDeleteDraftBtn"
                 onclick="deleteDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Delete draft"))}</button>` : ""}
       <button type="button" class="icon-btn" id="billPdfBtn" onclick="openInvoicePdf('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("View PDF"))}</button>
-      ${!inApp ? "" : v.status === "draft" ? `<button type="button" class="btn-couture" id="billSendDraftBtn" style="padding:11px 22px; font-size:0.86rem;"
-                onclick="sendDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Send to client"))}</button>`
-        : open ? `<button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
-                onclick="openRecordPayment('${customerId}', '${escapeHtml(v.invoice_id)}')">${escapeHtml(tx("Record payment"))}</button>` : ""}
+      <button type="button" class="icon-btn" id="billShareBtn" onclick="shareInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}', ${v.status === "draft" && inApp ? "true" : "false"})">${escapeHtml(tx("Share"))}</button>
+      ${!inApp || v.status === "void" ? "" : v.status === "draft" ? `<button type="button" class="btn-couture" id="billSendDraftBtn" style="padding:11px 22px; font-size:0.86rem;"
+                onclick="sendDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Send by email"))}</button>`
+        : `<button type="button" class="icon-btn" id="billSendDraftBtn"
+                onclick="sendDraftInvoice('${customerId}', '${escapeHtml(v.invoice_id)}', '${escapeJsSingle(v.invoice_number)}')">${escapeHtml(tx("Send by email"))}</button>${open ? `<button type="button" class="btn-couture" style="padding:11px 22px; font-size:0.86rem;"
+                onclick="openRecordPayment('${customerId}', '${escapeHtml(v.invoice_id)}')">${escapeHtml(tx("Record payment"))}</button>` : ""}`}
     </div>`;
   setEditModalBack(back);
   billingInvoiceBack = back;
@@ -2435,7 +2441,8 @@ function formatZohoTime(z) {
 }
 const zohoTimeValue = (z) => Date.parse(String(z || "").replace(/([+-]\d{2})(\d{2})$/, "$1:$2")) || 0;
 
-// ---- A draft: send it to the client, or delete it (asked first; sent invoices are never deleted)
+// ---- Email an invoice (a draft, or again after it was shared), or delete a draft (asked first;
+// sent invoices are never deleted)
 let billingInvoiceBack = null;
 async function sendDraftInvoice(customerId, invoiceId, number) {
   const cust = await db.customers.get(customerId);
@@ -2443,9 +2450,9 @@ async function sendDraftInvoice(customerId, invoiceId, number) {
   if (!email) return showDialog({ title: tx("Add the client's email first"), bodyHtml: `<p>${escapeHtml(tx("The invoice is emailed to the client. Add their email in Edit profile, then send it."))}</p>`, badgeType: "warn" });
   const ok = await showDialog({
     title: `${tx("Send")} ${number}?`,
-    bodyHtml: `<p>${escapeHtml(tx("Zoho will email this invoice to"))} <b>${escapeHtml(email)}</b>.</p>`,
+    bodyHtml: `<p>${escapeHtml(tx("Zoho will email this invoice to"))} <b>${escapeHtml(email)}</b>.</p>${invoiceOnCard?.invoice_id === invoiceId && invoiceOnCard.status !== "draft" ? `<p class="acct-row-help">${escapeHtml(tx("It was sent before: this emails the same invoice again."))}</p>` : ""}`,
     badgeType: "info",
-    buttons: [{ label: tx("Cancel"), value: false }, { label: tx("Send to client"), value: true, primary: true }],
+    buttons: [{ label: tx("Cancel"), value: false }, { label: tx("Send by email"), value: true, primary: true }],
   });
   if (!ok) return;
   await draftAction("send_draft", customerId, invoiceId, "billSendDraftBtn", tx("Sending…"),
@@ -2483,6 +2490,94 @@ async function draftAction(action, customerId, invoiceId, btnId, busyText, doneT
   const back = billingInvoiceBack;
   billingInvoiceBack = null;
   if (typeof back === "function") back(); else openClientInvoices(customerId);
+}
+
+// ---- Share an invoice: the PDF and a message, through the device's own share sheet (the same as the
+// measurement link): WhatsApp and every app that can share. A draft is marked sent in Zoho first, so
+// the PDF shared is the sent invoice (nothing is emailed). Where the browser can't share files, the
+// PDF is downloaded and the message copied.
+let invoiceOnCard = null;   // the invoice shown on the card (for the message)
+function invoiceShareText(v, clientName) {
+  const shop = t("brandName");
+  const day = (d) => (d ? formatInvoiceDay(d) : "—");
+  return [
+    `Hello ${clientName || v.customer_name || ""},`.replace(/ ,$/, ","),
+    "",
+    `Here are the details of your invoice from ${shop}.`,
+    "------------------------------",
+    `Invoice Number: ${v.invoice_number}`,
+    `Invoice Date: ${day(v.date)}`,
+    `Due Date: ${day(v.due_date)}`,
+    `Invoice Total: ${inr(v.total)}`,
+    `Amount Due: ${inr(v.balance)}`,
+    "------------------------------",
+    "Scan the qr code in the attached pdf to pay the bill",
+    "",
+    "If you have any questions, feel free to reply to this message.",
+    "",
+    "Best regards,",
+    shop,
+  ].join("\n");
+}
+async function shareInvoice(customerId, invoiceId, number, isDraft) {
+  const btn = document.getElementById("billShareBtn");
+  const err = document.getElementById("billInvError");
+  const fail = (text) => { if (btn) { btn.disabled = false; btn.textContent = tx("Share"); } if (err) { err.textContent = text; err.hidden = false; } };
+  if (err) err.hidden = true;
+  if (btn) { btn.disabled = true; btn.textContent = tx("Preparing…"); }
+  // 1) A draft becomes a sent invoice in Zoho (so the PDF is the sent one)
+  let markedNow = false;
+  if (isDraft && customerId) {
+    const r = await billingCall("mark_sent", { customer_id: customerId, invoice_id: invoiceId });
+    if (!r.ok) return fail(billingReasonText(r.reason, r.message));
+    markedNow = !r.already;
+    billingChanged();
+    if (billing && billing.customerId === customerId) billing.summary = null;
+  }
+  // 2) The PDF, and the invoice's figures for the message
+  const [res, detail] = await Promise.all([
+    billingCall("pdf", { customer_id: customerId, invoice_id: invoiceId }, { raw: true }),
+    invoiceOnCard && invoiceOnCard.invoice_id === invoiceId ? Promise.resolve({ ok: true, invoice: invoiceOnCard })
+      : billingCall("invoice", { customer_id: customerId, invoice_id: invoiceId }),
+  ]);
+  if (!res.ok) return fail(billingReasonText(res.reason, res.message));
+  const v = detail?.ok ? detail.invoice : { invoice_number: number, total: 0, balance: 0 };
+  const cust = customerId ? await db.customers.get(customerId) : null;
+  const clientName = cust ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim() : (v.customer_name || "");
+  const text = invoiceShareText(v, clientName);
+  const name = `${String(number || "invoice").replace(/[^A-Za-z0-9_-]/g, "")}.pdf`;
+  const file = new File([res.blob], name, { type: "application/pdf" });
+  if (btn) { btn.disabled = false; btn.textContent = tx("Share"); }
+  if (markedNow) showAppToast(`${number} ${tx("marked as sent")}`, "info", 3500);
+
+  // 3) The device's share sheet with the PDF and the message
+  const canShareFile = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+  const afterShare = () => { if (markedNow) openBillingInvoice(customerId, invoiceId, billingInvoiceBack); };
+  if (canShareFile) {
+    const share = () => navigator.share({ files: [file], text, title: `${tx("Invoice")} ${number}` });
+    try { await share(); afterShare(); return; } catch (e) {
+      if (e?.name === "AbortError") { afterShare(); return; }
+      if (e?.name !== "NotAllowedError") return fail(tx("Couldn't share. Try Download PDF instead."));
+    }
+    // Preparing took a moment, so the browser wants a fresh tap before opening the share sheet
+    const go = await showDialog({
+      title: `${number} ${tx("is ready to share")}`,
+      bodyHtml: `<p>${escapeHtml(tx("The PDF and the message are ready. Tap Share to choose WhatsApp or any app."))}</p>`,
+      badgeType: "ok",
+      buttons: [{ label: tx("Cancel"), value: false }, { label: tx("Share"), value: true, primary: true }],
+    });
+    if (go) { try { await share(); } catch (e) { if (e?.name !== "AbortError") return fail(tx("Couldn't share. Try Download PDF instead.")); } }
+    afterShare();
+    return;
+  }
+  // No file sharing in this browser: download the PDF and copy the message
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch (_) { /* clipboard blocked */ }
+  showAppToast(copied ? tx("PDF downloaded and message copied: paste it with the PDF in any app.") : tx("PDF downloaded."), "info", 5000);
+  afterShare();
 }
 
 // ---- Zoho's PDF of an invoice, shown in the app
@@ -4077,7 +4172,9 @@ function attachItemSuggest(input) {
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", "itemSuggestList");
   input.setAttribute("aria-expanded", "false");
-  input.addEventListener("focus", () => showItemSuggest(input));
+  // Shown when the box is tapped or typed in (or ↓ is pressed), not just because it got focus:
+  // a new invoice puts the cursor here, and the list opening by itself was in the way.
+  input.addEventListener("click", () => showItemSuggest(input));
   input.addEventListener("input", () => showItemSuggest(input));
   // Closes when the box loses focus, unless the list itself is being scrolled or tapped
   input.addEventListener("blur", () => { setTimeout(() => { if (itemSuggest?.input === input && !itemSuggest.inUse) closeItemSuggest(); }, 0); });
@@ -4230,14 +4327,12 @@ async function reviewInvoice(e, customerId) {
         </div>
         ${d.notes.trim() ? `<p class="acct-row-help" style="margin-top:12px;"><b>${escapeHtml(tx("Customer notes"))}:</b> ${escapeHtml(d.notes.trim())}</p>` : ""}
         ${d.tc.trim() ? `<p class="acct-row-help"><b>${escapeHtml(tx("Terms and conditions"))}:</b> ${escapeHtml(d.tc.trim())}</p>` : ""}
-        <p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("Send invoice: Zoho creates it and emails it to"))} <b>${escapeHtml(email)}</b>. ${escapeHtml(tx("Save as draft: it's saved in Zoho without emailing, so you can send it later from Billing."))}</p>
+        <p class="acct-row-help" style="margin-top:12px;">${escapeHtml(tx("Create invoice saves it in Zoho. Then send it by email or share it on WhatsApp or any app."))}</p>
         <div class="field-hint is-error" id="invSendError" role="alert" hidden></div>
         <div class="modal-actions" style="margin-top:12px;">
           <button type="button" class="icon-btn" onclick="openNewInvoice('${cust.id}')">${escapeHtml(tx("Back to edit"))}</button>
-          <button type="button" class="icon-btn" id="invDraftBtn" onclick="sendInvoice('${cust.id}', true)"
-                  title="${escapeHtml(tx("Saved in Zoho without emailing. Send it later from Billing."))}">${escapeHtml(tx("Save as draft"))}</button>
           <button type="button" class="btn-couture" id="invSendBtn" style="padding:11px 22px; font-size:0.86rem;"
-                  onclick="sendInvoice('${cust.id}')">${escapeHtml(tx("Send invoice"))}</button>
+                  onclick="sendInvoice('${cust.id}', true)">${escapeHtml(tx("Create invoice"))}</button>
         </div>
       </div>`
   });
@@ -4246,7 +4341,7 @@ async function reviewInvoice(e, customerId) {
 
 async function sendInvoice(customerId, asDraft = false) {
   const sendBtn = document.getElementById("invSendBtn");
-  const draftBtn = document.getElementById("invDraftBtn");
+  const draftBtn = document.getElementById("invDraftBtn") || sendBtn;     // one button now: Create invoice
   const btn = asDraft ? draftBtn : sendBtn;
   const err = document.getElementById("invSendError");
   if (!btn || sendBtn.disabled || draftBtn.disabled || !invoiceDraft || invoiceDraft.customerId !== customerId) return;
@@ -4260,7 +4355,7 @@ async function sendInvoice(customerId, asDraft = false) {
   if (!supabaseClient || !navigator.onLine) return fail(tx("Invoices need an internet connection."));
   err.hidden = true;
   sendBtn.disabled = draftBtn.disabled = true;
-  btn.textContent = asDraft ? tx("Saving…") : tx("Sending…");
+  btn.textContent = asDraft ? tx("Creating…") : tx("Sending…");
   const { data, error } = await supabaseClient.rpc("fitfolio_invoice_submit", {
     p_request_id: d.requestId,
     p_customer_id: customerId,
@@ -4286,7 +4381,44 @@ async function sendInvoice(customerId, asDraft = false) {
   if (!data.ok) return fail(invoiceReasonText(data.reason));
   invoiceDraft = null;
   billingChanged();
+  if (asDraft) return waitForNewInvoice(customerId, data.id || d.requestId);
   openClientInvoices(customerId);
+}
+
+// After Create invoice: wait (usually a few seconds) for it to be in Zoho, then open it with its two
+// choices, Send by email or Share. If it takes long or fails, the client's Billing shows where it is
+// (with Try again), as before.
+async function waitForNewInvoice(customerId, requestId) {
+  openEditEntityModal({
+    badgeText: tx("New invoice"), title: tx("Creating invoice…"), subtitle: "",
+    bodyHtml: `<div class="bill-view" id="newInvWait">
+        <div class="inv-wait"><span class="inv-wait-spin" aria-hidden="true"></span>
+          <p>${escapeHtml(tx("Saving it in Zoho. This usually takes a few seconds."))}</p></div>
+      </div>`,
+  });
+  setEditModalBack(() => openClientInvoices(customerId));
+  const box = document.getElementById("newInvWait");
+  const started = Date.now();
+  while (Date.now() - started < 60000) {
+    await new Promise(r => setTimeout(r, 2000));
+    if (document.getElementById("newInvWait") !== box) return;          // closed or moved on
+    const { data } = await supabaseClient.rpc("fitfolio_invoice_list", { p_customer_id: customerId });
+    const inv = (data?.invoices || []).find(x => x.id === requestId);
+    if (!inv) continue;
+    if (inv.status === "failed" || inv.stuck) break;
+    if (inv.in_zoho && inv.invoice_number && inv.status !== "queued") {
+      // Find it in Zoho by its number, and open it
+      const summary = await billingCall("summary", { customer_id: customerId });
+      if (document.getElementById("newInvWait") !== box) return;
+      const z = summary?.ok && (summary.invoices || []).find(x => x.invoice_number === inv.invoice_number);
+      if (z) {
+        if (billing && billing.customerId === customerId) billing.summary = summary;
+        await openBillingInvoice(customerId, z.invoice_id, () => openClientInvoices(customerId), { justCreated: true });
+        return;
+      }
+    }
+  }
+  if (document.getElementById("newInvWait") === box) openClientInvoices(customerId);
 }
 
 // ---------------- Notifications (My profile): daily email + phone notifications ----------------
@@ -10174,10 +10306,12 @@ async function updateQueueStatus() {
   // The status dot carries the state on its own (tablets show only the dot); the words are
   // in the tooltip and for screen readers.
   const pill = qEl.closest(".sync-pill");
-  if (pill) {
-    pill.dataset.state = state;
-    const net = document.getElementById("netText")?.textContent || "";
-    pill.title = `${net} · ${qEl.textContent} — ${t("syncNow")}`;
+  if (pill) pill.dataset.state = state;
+  // The header's Sync button carries the same state in its dot
+  const all = document.getElementById("syncAllBtn");
+  if (all && !all.classList.contains("is-spinning")) {
+    all.dataset.state = state;
+    all.title = `${tx("Sync everything")} · ${qEl.textContent}`;
   }
 }
 
@@ -10513,6 +10647,34 @@ async function pullUsersFromCloud() {
 function requestSync(fullPull = false) {
   if (fullPull) syncRequestedFullPull = true;
   syncRequestedWhileBusy = true;
+}
+
+// Header Sync: everything at once. This app's data to and from the cloud, anything waiting sent to
+// Zoho (clients, invoices; only with billing access), then the screen on view reads fresh data.
+let syncAllBusy = false;
+async function syncEverything() {
+  if (syncAllBusy) return;
+  const btn = document.getElementById("syncAllBtn");
+  if (!navigator.onLine) { showAppToast(tx("You're offline. Changes are saved on this device and sync when you're back online."), "info", 4500); return; }
+  syncAllBusy = true;
+  btn?.classList.add("is-spinning");
+  if (btn) btn.dataset.state = "syncing";
+  try {
+    await syncNow(false);
+    if (cloudCanBill && supabaseClient) {
+      try { await supabaseClient.rpc("fitfolio_zoho_sync_now"); } catch (_) { /* Zoho status shows any problem */ }
+    }
+    billingChanged();
+    if (currentViewId === "billingView") mountBillingBook();
+    else if (currentViewId === "hubView") refreshHubStats();
+    else if (currentViewId === "archiveView") renderArchiveDirectory();
+    if (typeof window.refreshNotifications === "function") window.refreshNotifications();
+    showAppToast(lastSyncError ? tx("Some changes couldn't be saved yet. They'll be tried again.") : tx("Everything is up to date."), "info", 3000);
+  } finally {
+    syncAllBusy = false;
+    btn?.classList.remove("is-spinning");
+    updateQueueStatus();
+  }
 }
 
 async function syncNow(showAlertWhenDone = false) {
