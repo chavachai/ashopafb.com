@@ -382,7 +382,9 @@
       finally { setTimeout(refresh, 600); }
     };
   });
-  setInterval(() => { if (document.visibilityState === "visible") refresh(); }, REFRESH_MS);
+  // Every 30 seconds only while the app is in use (on screen and touched in the last few minutes);
+  // coming back refreshes straight away (app.js resumes everything)
+  setInterval(() => { if (typeof window.appIsActive === "function" ? window.appIsActive() : document.visibilityState === "visible") refresh(); }, REFRESH_MS);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
   window.addEventListener("online", refresh);
   // Sign-in / sign-out and language changes toggle body classes or the lang attribute.

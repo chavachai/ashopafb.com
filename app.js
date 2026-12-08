@@ -28,7 +28,8 @@ const hasValidKey =
 
 const supabaseClient =
   window.supabase && SUPABASE_URL && hasValidKey
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY.trim())
+    // passkey: sign-in with Face ID / fingerprint (Supabase Auth beta, supabase-js 2.105+)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY.trim(), { auth: { experimental: { passkey: true } } })
     : null;
 
 // ================= LOCAL OFFLINE DATABASE (DEXIE / INDEXEDDB) =================
@@ -1385,19 +1386,46 @@ function scheduleBackgroundSync(delayMs = 150) {
   }, delayMs);
 }
 
+// ---- In use, or idle? Timed refreshes run only while someone is using the app: it is on screen and
+// was touched (tap, typing, scrolling) in the last 5 minutes. On coming back after a pause the app
+// syncs once straight away and the timers carry on from there. Changes made on this device that
+// haven't reached the cloud yet are still sent while idle, so nothing is left waiting.
+const IDLE_AFTER_MS = 5 * 60 * 1000;
+let lastActivityAt = Date.now();
+window.appIsActive = () => document.visibilityState === "visible" && Date.now() - lastActivityAt < IDLE_AFTER_MS;
+function resumeAfterIdle() {
+  triggerImmediateSync();
+  if (typeof window.refreshNotifications === "function") window.refreshNotifications();
+  if (currentViewId === "hubView") refreshHomeBilling();                    // only if its figures are old
+  if (currentViewId === "billingView") mountBillingBook();                  // reloads only data older than a minute
+}
+function noteActivity() {
+  const wasIdle = Date.now() - lastActivityAt >= IDLE_AFTER_MS;
+  lastActivityAt = Date.now();
+  if (wasIdle && document.visibilityState === "visible") resumeAfterIdle();
+}
+["pointerdown", "keydown", "wheel", "touchstart", "scroll"].forEach(ev => window.addEventListener(ev, noteActivity, { passive: true, capture: true }));
+async function hasUnsentChanges() {
+  try {
+    const counts = await Promise.all([db.customers, db.measurements, db.customMeasurements, db.customerLinks, db.users]
+      .map(t => t.where("syncStatus").equals("pending").count()));
+    return counts.some(n => n > 0);
+  } catch (_) { return false; }
+}
+
 function startBackgroundSyncLoop() {
   if (backgroundSyncTimer) clearInterval(backgroundSyncTimer);
-  backgroundSyncTimer = setInterval(() => {
-    triggerImmediateSync();
+  backgroundSyncTimer = setInterval(async () => {
+    if (window.appIsActive()) { triggerImmediateSync(); return; }
+    if (await hasUnsentChanges()) triggerImmediateSync();      // idle: only send what's waiting
   }, AUTO_SYNC_INTERVAL_MS);
 
+  // Back on screen (or the window focused again): counts as activity, so everything resumes
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      triggerImmediateSync();
-    }
+    if (document.visibilityState === "visible") { lastActivityAt = Date.now(); resumeAfterIdle(); }
   });
-
   window.addEventListener("focus", () => {
+    lastActivityAt = Date.now();
     triggerImmediateSync();
   });
 }
@@ -1943,6 +1971,7 @@ function openAccountSettingsFromMenu() {
           <div class="acct-row" data-field="email"></div>
           <div class="acct-row" data-field="password"></div>
         </div>
+        <div class="acct-rows" id="acctPasskey" hidden></div>
         <h4 class="acct-section-heading">${escapeHtml(tx("Notifications"))}</h4>
         <div class="acct-rows" id="acctNotify">
           <div class="acct-row"><div class="acct-row-main"><span class="acct-row-value is-empty">${escapeHtml(tx("Loading…"))}</span></div></div>
@@ -1955,6 +1984,7 @@ function openAccountSettingsFromMenu() {
   });
   refreshAccountPhoto();
   ["name", "phone", "email", "password"].forEach(f => renderAccountRow(f));
+  renderPasskeyRow();
   loadNotifySettings();
 }
 
@@ -2071,6 +2101,20 @@ async function loadZohoStatus() {
     ${row(tx("Invoices"), escapeHtml(invPending > 0 ? `${invPending} ${tx("waiting to be sent")}` : invFailing.length ? tx("Some couldn't be sent") : tx("All sent")))}
     ${row(tx("Last sync"), escapeHtml(lastRun ? formatDateTime(data.last_run_at) : tx("Never")),
           tx("Runs every 10 minutes and right after every change."))}
+    ${(() => {
+      // Zoho's daily allowance (database update 31); after the reset time the full allowance is back
+      const q = data.quota;
+      if (!q || q.remaining == null) return "";
+      const limit = Number(q.limit) || 1000;
+      const reset = q.resets_at ? new Date(q.resets_at) : null;
+      const left = reset && reset < new Date() ? limit : Number(q.remaining);
+      const low = left <= 100;
+      return row(tx("Zoho requests left today"),
+        `<span class="tabular-nums${low ? " is-bad" : ""}">${escapeHtml(`${left.toLocaleString("en-IN")} / ${limit.toLocaleString("en-IN")}`)}</span>`,
+        low ? tx("Running low: Billing pauses when they run out. Resets at midnight (India time).")
+            : tx("Zoho's daily allowance for the app. Resets at midnight (India time)."),
+        low ? "" : "acct-row-note-muted");
+    })()}
     ${failing.map(f => row(tx("Client couldn't be sent"), escapeHtml(f.name), f.error || "", "")).join("")}
     ${invFailing.map(f => row(tx("Invoice couldn't be sent"),
           `${escapeHtml(f.name)}${f.invoice_number ? ` · ${escapeHtml(f.invoice_number)}` : ""} · <span class="tabular-nums">${escapeHtml(inr(f.total))}</span>`,
@@ -2100,7 +2144,7 @@ async function loadZohoStatus() {
     again(1500);
   });
 
-  again(busy || Date.now() < zohoSyncBoostUntil ? 3000 : 20000);
+  again(!window.appIsActive?.() ? 60000 : busy || Date.now() < zohoSyncBoostUntil ? 3000 : 20000);
 }
 
 // ---------------- Invoices (client details → Invoice) ----------------
@@ -2149,10 +2193,12 @@ function billingReasonText(reason, message) {
     range_too_long: tx("Pick a period of at most 2 years."),
     offline: tx("Billing needs an internet connection."),
     signed_out: tx("Please sign in again."),
+    session_ended: tx("Your sign-in ended on another device. Please sign in again."),
     not_staff: tx("Only approved staff can see billing."),
     not_configured: tx("Zoho isn't connected yet."),
     zoho_keys: tx("Zoho refused the connection. The owner needs to renew the Zoho keys."),
     zoho_busy: tx("Zoho is busy. Please try again in a minute."),
+    zoho_daily_limit: tx("Zoho's daily limit for the app (1,000 requests a day) is used up. It resets at midnight; figures can be seen in Zoho meanwhile."),
     not_in_zoho: tx("This client isn't in Zoho yet. They're added automatically within a few minutes of being saved."),
     not_found: tx("This invoice isn't in Zoho any more."),
     bad_amount: tx("Enter an amount above ₹0, e.g. 1500."),
@@ -2170,23 +2216,50 @@ function billingReasonText(reason, message) {
   })[reason] || tx("Something went wrong. Please try again.");
 }
 
+// Zoho's requests left today (sent with every billing answer). At 100 or fewer, a warning once a day
+// on this device; the owner also gets a phone/email alert from the database (update 31).
+let zohoLeft = null;
+const ZOHO_LOW_KEY = "fitfolio_zoho_low_warned";
+function noteZohoLeft(value) {
+  if (value === null || value === "" || Number.isNaN(Number(value))) return;
+  zohoLeft = Number(value);
+  if (zohoLeft > 100) return;
+  const today = indiaToday();
+  try { if (localStorage.getItem(ZOHO_LOW_KEY) === today) return; localStorage.setItem(ZOHO_LOW_KEY, today); } catch (_) { /* private mode */ }
+  showAppToast(`${tx("Only")} ${zohoLeft} ${tx("Zoho requests left today. Billing pauses when they run out; it resets at midnight.")}`, "warn", 9000);
+}
 // One call to the zoho-billing function, as the signed-in user. Never throws.
 async function billingCall(action, body = {}, { raw = false } = {}) {
   if (!supabaseClient || !navigator.onLine) return { ok: false, reason: "offline" };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
-  try {
-    const { data } = await supabaseClient.auth.getSession();
-    const jwt = data?.session?.access_token;
-    if (!jwt) return { ok: false, reason: "signed_out" };
+  const send = async (jwt) => {
     const res = await fetch(BILLING_FUNCTION_URL, {
       method: "POST", signal: ctrl.signal,
       headers: { Authorization: `Bearer ${jwt}`, apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ action, ...body }),
     });
+    noteZohoLeft(res.headers.get("x-zoho-left"));
     if (raw && res.ok) return { ok: true, blob: await res.blob() };
     const out = await res.json().catch(() => null);
     return out && typeof out === "object" ? out : { ok: false, reason: "server_error" };
+  };
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    const jwt = data?.session?.access_token;
+    if (!jwt) return { ok: false, reason: "signed_out" };
+    const out = await send(jwt);
+    if (out.reason !== "signed_out") return out;
+    // The server no longer knows this session (e.g. ended from another device). A fresh token may
+    // fix it; if the refresh is refused too, the session is really over.
+    const { data: fresh, error: refreshErr } = await supabaseClient.auth.refreshSession();
+    const jwt2 = fresh?.session?.access_token;
+    if (refreshErr?.name === "AuthRetryableFetchError") return { ok: false, reason: "offline" };
+    if (refreshErr || !jwt2) {
+      setTimeout(signOutEndedSession, 0);   // the server refused the refresh too: really over
+      return { ok: false, reason: "session_ended" };
+    }
+    return await send(jwt2);
   } catch (_) {
     return { ok: false, reason: "offline" };
   } finally {
@@ -2244,7 +2317,7 @@ async function openClientInvoices(customerId, tab = null) {
     billing.tab = b.dataset.tab;
     renderBilling();
   }));
-  document.getElementById("billRefresh").addEventListener("click", () => loadBilling());
+  document.getElementById("billRefresh").addEventListener("click", async () => { await billingFresh(); loadBilling(); });
   renderBilling();
   loadBilling();
 }
@@ -2726,7 +2799,7 @@ async function openRecordPayment(customerId, invoiceId = "") {
     .sort((a, x) => (a.date + a.invoice_number).localeCompare(x.date + x.invoice_number));
   const totalDue = round2(open.reduce((sum, x) => sum + (Number(x.balance) || 0), 0));
   paymentDraft = { customerId, requestId: crypto.randomUUID(), open };
-  const today = isoDay(new Date());
+  const today = indiaToday();
   const rowsHtml = open.map(x => `
     <div class="pay-inv" data-inv="${escapeHtml(x.invoice_id)}">
       <div class="pay-inv-info">
@@ -2848,7 +2921,7 @@ async function savePayment(e) {
   const fail = (text) => { btn.disabled = false; btn.textContent = tx("Record payment"); err.textContent = text; err.hidden = false; };
   const amount = parseInvoiceAmount(document.getElementById("payAmount").value);
   const date = document.getElementById("payDate").value;
-  const today = isoDay(new Date());
+  const today = indiaToday();
   if (amount === null || amount <= 0 || amount > 100000000) return fail(billingReasonText("bad_amount"));
   if (!date || date > today || date < addDays(today, -365)) return fail(billingReasonText("bad_date"));
   const allocations = [];
@@ -2904,7 +2977,7 @@ async function loadClientInvoices(customerId, polls) {
   box.dataset.pending = list.length ? "1" : "";
   box.hidden = !list.length;
   // Something just reached Zoho: show it in the Zoho list
-  if (wasPending && !list.length && polls > 0) { billingChanged(); loadBilling(); return; }
+  if (wasPending && !list.length && polls > 0) { billingChanged(); billingFresh().then(loadBilling); return; }
   box.innerHTML = list.map(inv => {
     const lines = Array.isArray(inv.items) ? inv.items : [];
     const what = lines.map(l => l.name).join(", ");
@@ -3092,6 +3165,7 @@ async function syncBilling(btn) {
     if (allPayments) allPayments.at = 0;
     if (billOverview) billOverview.at = 0;
     homeBillingAt = 0;
+    await billingFresh();
     const t = savedBillingTab();
     await (t === "payments" ? loadAllPayments() : t === "invoices" ? loadAllInvoices() : loadBillingOverview());
   } finally {
@@ -3121,7 +3195,7 @@ const BILL_RANGES = [
 const blankBillRange = () => ({ kind: "all", from: "", to: "" });
 function billRangeBounds(r) {
   if (!r || r.kind === "all") return null;
-  const today = isoDay(new Date());
+  const today = indiaToday();
   const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
   const pad = (n) => String(n).padStart(2, "0");
   const monthEnd = (yy, mm) => isoDay(new Date(yy, mm, 0));
@@ -3289,7 +3363,7 @@ function renderBillingOverview() {
     st.fy = ["last", "custom"].includes(e.target.value) ? e.target.value : "this";
     if (st.fy === "custom") {
       // Start from this financial year so the boxes aren't empty; change either date to narrow it
-      if (!st.from || !st.to) { const b = billRangeBounds({ kind: "this_fy" }); st.from = b.from; st.to = isoDay(new Date()) < b.to ? isoDay(new Date()) : b.to; }
+      if (!st.from || !st.to) { const b = billRangeBounds({ kind: "this_fy" }); st.from = b.from; st.to = indiaToday() < b.to ? indiaToday() : b.to; }
     }
     st.data = null; st.at = 0;
     renderBillingOverview();
@@ -3469,12 +3543,14 @@ function mountAllInvoices() {
     try { localStorage.setItem(ALL_INV_SORT_KEY, e.target.value); } catch (_) { /* private mode: just this time */ }
     renderAllInvoices();
   });
-  document.getElementById("allInvRefresh").addEventListener("click", () => loadAllInvoices());
+  document.getElementById("allInvRefresh").addEventListener("click", async () => { await billingFresh(); loadAllInvoices(); });
   renderAllInvoices();
   // Coming back from an invoice within a minute: no need to ask Zoho again (Refresh always does)
   if (!allInvoices.data?.ok || Date.now() - allInvoices.at > 60000) loadAllInvoices();
 }
 
+// Refresh buttons ask the server to read Zoho again (it reuses the lists for 90 seconds otherwise)
+async function billingFresh() { try { await billingCall("refresh"); } catch (_) { /* best effort */ } }
 async function loadAllInvoices() {
   const state = allInvoices;
   const btn = document.getElementById("allInvRefresh");
@@ -3509,7 +3585,7 @@ function renderAllInvoices() {
     list.innerHTML = `<div class="bill-problem">${escapeHtml(billingReasonText(d.reason, d.message))}</div>`;
     return;
   }
-  const today = d.totals?.today || isoDay(new Date());
+  const today = d.totals?.today || indiaToday();
   const q = st.query.trim().toLowerCase();
   const dateBounds = billRangeBounds(st.range);
   const rows = (d.invoices || []).filter(x => {
@@ -3629,7 +3705,7 @@ function mountAllPayments() {
     try { localStorage.setItem(ALL_PAY_SORT_KEY, e.target.value); } catch (_) { /* private mode: just this time */ }
     renderAllPayments();
   });
-  document.getElementById("allPayRefresh").addEventListener("click", () => loadAllPayments());
+  document.getElementById("allPayRefresh").addEventListener("click", async () => { await billingFresh(); loadAllPayments(); });
   renderAllPayments();
   if (!allPayments.data?.ok || Date.now() - allPayments.at > 60000) loadAllPayments();
 }
@@ -3761,6 +3837,13 @@ const INVOICE_TERMS = [
   { value: "custom", label: "Custom (pick a due date)" },
 ];
 const isoDay = (d) => d.toLocaleDateString("en-CA");                 // yyyy-mm-dd, local day
+// Today in India (yyyy-mm-dd), whatever this device's time zone: Zoho keeps the books in India time,
+// so an invoice made on a device set to another zone (e.g. while travelling) is never dated a day
+// early, which made "Due on Receipt" invoices show as overdue straight away.
+function indiaToday() {
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+  catch (_) { return new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10); }
+}
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return isoDay(d); };
 // A calendar day (yyyy-mm-dd) shown as that same day. new Date("2026-12-06") is midnight UTC, which
 // is still 5 Dec in timezones west of UTC; read it as local midday instead.
@@ -3775,7 +3858,7 @@ const METRE_ITEMS = new Set(["Material"]);
 function newInvoiceDraft(customerId) {
   return {
     customerId, requestId: crypto.randomUUID(),
-    invoiceDate: isoDay(new Date()), terms: "usual", dueDate: "",
+    invoiceDate: indiaToday(), terms: "usual", dueDate: "",
     lines: [blankInvoiceLine()], notes: INVOICE_DEFAULT_NOTE, tc: "",
   };
 }
@@ -3796,7 +3879,7 @@ async function openNewInvoice(customerId) {
   const d = invoiceDraft;
   const name = `${cust.firstName || ""} ${cust.lastName || ""}`.trim();
   const email = (cust.email || "").trim();
-  const today = isoDay(new Date());
+  const today = indiaToday();
   openEditEntityModal({
     badgeText: tx("New invoice"),
     title: name,
@@ -4267,7 +4350,7 @@ function checkedInvoice() {
   const total = round2(subtotal - discount);
   if (total <= 0) return { error: tx("The invoice total must be more than ₹0.") };
 
-  const today = isoDay(new Date());
+  const today = indiaToday();
   if (!d.invoiceDate || d.invoiceDate < addDays(today, -365) || d.invoiceDate > addDays(today, 30)) {
     return { error: tx("Pick an invoice date within the last year (or up to 30 days ahead).") };
   }
@@ -4418,13 +4501,14 @@ async function waitForNewInvoice(customerId, requestId) {
     if (!inv) continue;
     if (inv.status === "failed" || inv.stuck) break;
     if (inv.in_zoho && inv.invoice_number && inv.status !== "queued") {
-      // Find it in Zoho by its number, and open it
-      const summary = await billingCall("summary", { customer_id: customerId });
+      // Find it in Zoho by its number (one small lookup), and open it
+      const found = await billingCall("find_invoice", { customer_id: customerId, invoice_number: inv.invoice_number });
       if (document.getElementById("newInvWait") !== box) return;
-      const z = summary?.ok && (summary.invoices || []).find(x => x.invoice_number === inv.invoice_number);
-      if (z) {
-        if (billing && billing.customerId === customerId) billing.summary = summary;
-        await openBillingInvoice(customerId, z.invoice_id, () => openClientInvoices(customerId), { justCreated: true });
+      if (found?.ok && found.invoice_id) {
+        billingChanged();
+        if (billing && billing.customerId === customerId) billing.summary = null;
+        await billingFresh();          // the lists are read again next time (they don't have it yet)
+        await openBillingInvoice(customerId, found.invoice_id, () => openClientInvoices(customerId), { justCreated: true });
         return;
       }
     }
@@ -4502,12 +4586,11 @@ function renderNotifyRows() {
   const box = document.getElementById("acctNotify");
   if (!box || !notifyState) return;
   const st = notifyState;
-  // Phone notifications: everyone's own choice (unless the owner blocked them). Daily email: the owner's.
+  // Daily email and phone notifications: everyone's own choice (unless the owner blocked them).
   const statusText = (s) => s === "on" ? tx("On") : s === "blocked" ? tx("Turned off by the owner")
     : s === "requested" ? tx("Waiting for the owner's approval") : tx("Off");
   const askBtns = (kind, s) => {
     if (s === "blocked") return "";
-    if (kind === "email" && !st.is_owner) return "";
     return s === "on" || (s === "requested" && !st.is_owner)
       ? `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', false)">${escapeHtml(tx("Turn off"))}</button>`
       : `<button type="button" class="icon-btn acct-row-btn" onclick="requestNotify('${kind}', true)">${escapeHtml(tx("Turn on"))}</button>`;
@@ -4521,10 +4604,9 @@ function renderNotifyRows() {
       : `<button type="button" class="btn-couture acct-row-btn" onclick="togglePushThisDevice(true)">${escapeHtml(tx("Turn on for this device"))}</button>`;
   }
   box.innerHTML = `
-    ${st.is_owner ? `<div class="acct-row">
+    <div class="acct-row">
       <div class="acct-row-main">
-        <span class="acct-row-label">${escapeHtml(tx("Daily email summary"))}</span>`
-    : `<div class="acct-row" hidden><div class="acct-row-main"><span class="acct-row-label">${escapeHtml(tx("Daily email summary"))}</span>`}
+        <span class="acct-row-label">${escapeHtml(tx("Daily email summary"))}</span>
         <span class="acct-row-value${st.email_status === "on" ? "" : " is-empty"}">${escapeHtml(statusText(st.email_status))}</span>
         <span class="acct-row-note acct-row-note-muted">${escapeHtml(tx("One email at 8 pm with the day's activity, only when there's something to report."))}</span>
       </div>
@@ -4925,6 +5007,7 @@ async function confirmDeleteAccount(e) {
   try {
     clearFittingDraft();
     localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+    localStorage.removeItem(PASSKEY_DEVICE_KEY);
     sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
     [LAST_PULL_V2_KEY, LAST_FULL_PULL_KEY, LAST_PULL_USER_KEY].forEach(k => localStorage.removeItem(k));
     await db.transaction("rw", db.customers, db.measurements, db.customMeasurements, db.customerLinks, db.users, async () => {
@@ -5194,7 +5277,9 @@ async function upsertLocalUserAfterCloudAuth(email, password, displayNameHint = 
   // Signed in with a new email (changed from My profile): same person, same account id
   if (!existing && authUser?.id) existing = await db.users.get(authUser.id);
   const emailChanged = Boolean(existing && existing.email !== email);
-  const hashed = await hashPassword(password);
+  // No password with Face ID / fingerprint sign-in: keep this device's copy of the password (for
+  // offline unlock) as it was.
+  const hashed = password ? await hashPassword(password) : null;
   const now = new Date().toISOString();
   const record = {
     ...(existing || {}),
@@ -5202,14 +5287,165 @@ async function upsertLocalUserAfterCloudAuth(email, password, displayNameHint = 
     email,
     displayName: existing?.displayName || displayNameHint || email.split("@")[0],
     avatarUrl: existing?.avatarUrl || "",
-    passwordHash: hashed.hashHex,
-    passwordSalt: hashed.saltHex,
+    passwordHash: hashed ? hashed.hashHex : (existing?.passwordHash || ""),
+    passwordSalt: hashed ? hashed.saltHex : (existing?.passwordSalt || ""),
     deletedAt: null,
     updatedAt: existing && !existing.deletedAt && !emailChanged ? existing.updatedAt : now,
     syncStatus: existing && !existing.deletedAt && !emailChanged ? existing.syncStatus : "pending"
   };
   await db.users.put(record);
   return record;
+}
+
+// ---------------- Face ID / fingerprint sign-in (passkeys, Supabase Auth) ----------------
+// Turned on per device in My profile: the phone or computer makes a passkey that only its own
+// screen lock (Face ID, Touch ID, Windows Hello, fingerprint) can use, and Supabase checks it at
+// each sign-in, so it is a real sign-in, not just a lock over a stored password. Needs the
+// internet; offline, the password still unlocks the device's copy as before.
+// Needs Supabase → Authentication → Passkeys switched on, with the site's address.
+const PASSKEY_DEVICE_KEY = "fitfolio_passkey_device_v1";   // { userId, passkeyId } of the passkey made here
+
+function deviceUnlockName() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "Face ID / Touch ID";
+  if (/Android/.test(ua)) return tx("Fingerprint or face unlock");
+  if (/Macintosh|Mac OS X/.test(ua)) return "Touch ID";
+  if (/Windows/.test(ua)) return "Windows Hello";
+  return tx("This device's screen lock");
+}
+
+let deviceUnlockReady = null;   // checked once: browser, secure address, a built-in Face ID / fingerprint
+function deviceUnlockSupported() {
+  if (!deviceUnlockReady) {
+    deviceUnlockReady = (async () => {
+      if (!supabaseClient || typeof supabaseClient.auth.signInWithPasskey !== "function" ||
+          typeof supabaseClient.auth.registerPasskey !== "function" ||
+          !window.isSecureContext || !window.PublicKeyCredential) return false;
+      try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (_) { return false; }
+    })();
+  }
+  return deviceUnlockReady;
+}
+
+function passkeyOnThisDevice() {
+  try { return JSON.parse(localStorage.getItem(PASSKEY_DEVICE_KEY) || "null"); } catch (_) { return null; }
+}
+
+// "" = the person cancelled (nothing to show)
+function passkeyErrorText(error, fallback) {
+  const code = error?.code || "";
+  const text = `${error?.name || ""} ${error?.message || ""}`;
+  if (code === "ERROR_CEREMONY_ABORTED" || /NotAllowedError|AbortError|cancel|abort/i.test(text)) return "";
+  return ({
+    passkey_disabled: tx("Face ID and fingerprint sign-in isn't switched on for the boutique yet."),
+    too_many_passkeys: tx("Your account has the most devices allowed. Turn this off on a device you no longer use."),
+    webauthn_credential_not_found: tx("This device's sign-in was removed. Sign in with your password, then turn it on again in My profile."),
+    webauthn_challenge_expired: tx("That took too long. Please try again."),
+    email_not_confirmed: tx("Confirm your email first (open the link we sent), then try again."),
+    user_banned: tx("This account can't sign in."),
+  })[code] || fallback;
+}
+
+// The sign-in screen's button: only on a device where it was turned on
+async function refreshPasskeySignInButton() {
+  const btn = document.getElementById("passkeySignInBtn");
+  if (!btn) return;
+  const show = Boolean(passkeyOnThisDevice()) && await deviceUnlockSupported();
+  btn.textContent = tx("Sign in with {name}").replace("{name}", deviceUnlockName());
+  btn.hidden = !show;
+}
+
+async function signInWithDeviceUnlock(btn) {
+  if (btn?.disabled) return;
+  if (!navigator.onLine || !supabaseClient) {
+    await showAuthError(`<p>${escapeHtml(tx("Signing in this way needs the internet. Use your password to unlock offline."))}</p>`);
+    return;
+  }
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>${escapeHtml(label)}`; }
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPasskey();
+    if (error || !data?.session) {
+      if (error?.code === "webauthn_credential_not_found") { localStorage.removeItem(PASSKEY_DEVICE_KEY); refreshPasskeySignInButton(); }
+      const why = passkeyErrorText(error, tx("Couldn't sign in this way. Please use your password."));
+      if (why) await showAuthError(`<p>${escapeHtml(why)}</p>`);
+      return;
+    }
+    const email = normalizeIdentifier(data.user?.email || data.session.user?.email || "");
+    const staff = await cloudIsApprovedStaff();
+    if (!email || !staff.ok) {
+      await supabaseClient.auth.signOut({ scope: "local" }).catch(() => {});
+      await showDialog({
+        title: "Waiting for approval",
+        bodyHtml: "<p>The boutique owner needs to approve this account before you can see client records. Ask them to open <strong>Staff Access</strong> in their profile menu, then sign in again.</p>",
+        badgeType: "warn"
+      });
+      return;
+    }
+    const userRecord = await upsertLocalUserAfterCloudAuth(email, null);
+    await completeSignIn(userRecord, Boolean(document.getElementById("rememberDeviceCheck")?.checked));
+  } catch (err) {
+    const why = passkeyErrorText(err, tx("Couldn't sign in this way. Please use your password."));
+    if (why) await showAuthError(`<p>${escapeHtml(why)}</p>`);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+  }
+}
+
+// My profile: turn it on or off for this device
+async function renderPasskeyRow() {
+  const box = document.getElementById("acctPasskey");
+  if (!box || !activeUser) return;
+  if (!(await deviceUnlockSupported())) { box.hidden = true; return; }
+  const mine = passkeyOnThisDevice();
+  const on = Boolean(mine && mine.userId === activeUser.id);
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="acct-row">
+      <div class="acct-row-main">
+        <span class="acct-row-label">${escapeHtml(deviceUnlockName())}</span>
+        <span class="acct-row-value${on ? "" : " is-empty"}">${escapeHtml(on ? tx("On for this device") : tx("Off"))}</span>
+        <span class="acct-row-note acct-row-note-muted">${escapeHtml(tx("Sign in on this device without typing your password."))}</span>
+        <span class="field-hint is-error" id="acctPasskeyError" hidden></span>
+      </div>
+      <div class="acct-row-btns"><button type="button" class="icon-btn acct-row-btn" onclick="setDeviceUnlock(${on ? "false" : "true"}, this)">${escapeHtml(on ? tx("Turn off") : tx("Turn on"))}</button></div>
+    </div>`;
+}
+
+async function setDeviceUnlock(on, btn) {
+  const errEl = document.getElementById("acctPasskeyError");
+  const fail = (text) => { if (text && errEl) { errEl.textContent = text; errEl.hidden = false; } };
+  if (errEl) errEl.hidden = true;
+  if (!activeUser) return;
+  if (!navigator.onLine || !supabaseClient) return fail(tx("This needs the internet."));
+  if (btn) btn.disabled = true;
+  try {
+    if (on) {
+      const { data, error } = await supabaseClient.auth.registerPasskey();
+      if (error && error.code !== "webauthn_credential_exists") {
+        return fail(passkeyErrorText(error, tx("Couldn't turn this on. Please try again.")));
+      }
+      // Already on the account (e.g. synced from another Apple device): it works here as it is
+      localStorage.setItem(PASSKEY_DEVICE_KEY, JSON.stringify({ userId: activeUser.id, passkeyId: data?.id || null }));
+      showAppToast(tx("Done. Next time, choose “Sign in with {name}”.").replace("{name}", deviceUnlockName()), "info", 6000);
+    } else {
+      const mine = passkeyOnThisDevice();
+      if (mine?.passkeyId) {
+        const { error } = await supabaseClient.auth.passkey.delete({ passkeyId: mine.passkeyId });
+        // Already removed is fine; anything else: keep it on, so the screen tells the truth
+        if (error && !/not.?found/i.test(`${error.code || ""} ${error.message || ""}`)) {
+          return fail(error.message || tx("Couldn't change this. Please try again."));
+        }
+      }
+      localStorage.removeItem(PASSKEY_DEVICE_KEY);
+    }
+  } catch (err) {
+    return fail(passkeyErrorText(err, on ? tx("Couldn't turn this on. Please try again.") : tx("Couldn't change this. Please try again.")));
+  } finally {
+    if (btn) btn.disabled = false;
+    refreshPasskeySignInButton();
+  }
+  renderPasskeyRow();
 }
 
 async function showAuthError(html) {
@@ -5514,7 +5750,6 @@ async function openStaffAccess() {
   const notifyRow = (p, kind, label, hint) => {
     const n = notify.get(p.user_id);
     if (!n) return "";
-    if (kind === "email" && !p.is_owner) return "";       // the daily email is the owner's report
     const status = kind === "email" ? n.email_status : n.push_status;
     if (p.is_owner) {
       const st = stateOf(status);
@@ -5522,13 +5757,14 @@ async function openStaffAccess() {
         ? btn("Turn off", `setNotifyFor('${uidOf(p)}','${kind}','off')`)
         : btn("Turn on", `setNotifyFor('${uidOf(p)}','${kind}','on')`));
     }
-    // Staff phone notifications: their own choice; the owner can block (and allow again)
+    // Staff daily email / phone notifications: their own choice; the owner can block (and allow again)
     if (status === "blocked") {
       return permRow(label, "Turned off by you. They can't turn it back on.", { text: "Blocked", tone: "off" },
-        btn("Allow", `setNotifyFor('${uidOf(p)}','push','allow')`));
+        btn("Allow", `setNotifyFor('${uidOf(p)}','${kind}','allow')`));
     }
-    return permRow(label, "Their own choice, on their own phone", stateOf(status === "requested" ? "on" : status),
-      btn(status === "on" ? "Turn off" : "Block", `setNotifyFor('${uidOf(p)}','push','block')`));
+    return permRow(label, kind === "email" ? "Their own choice" : "Their own choice, on their own phone",
+      stateOf(status === "requested" ? "on" : status),
+      btn(status === "on" ? "Turn off" : "Block", `setNotifyFor('${uidOf(p)}','${kind}','block')`));
   };
   const person = (p, extra = "") => `
     <div class="staff-person">
@@ -5658,7 +5894,9 @@ async function tryRestoreSignedInSession() {
   if (session && navigator.onLine) {
     cloudIsApprovedStaff().then(async (res) => {
       if (res && res.status && res.status !== "approved") {
+        appSigningOut = true;
         await supabaseClient.auth.signOut().catch(() => {});
+        appSigningOut = false;
         localStorage.removeItem(REMEMBERED_DEVICE_KEY);
         lockPortal();
       }
@@ -5699,6 +5937,10 @@ function setupCloudAuthListeners() {
       });
     } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
       triggerImmediateSync();
+    } else if (event === "SIGNED_OUT") {
+      // supabase-js only drops a session the server refused (not for a lost connection), so this
+      // is safe offline. When the app signs out itself, activeUser is already cleared.
+      signOutEndedSession();
     }
   });
 }
@@ -5726,23 +5968,36 @@ async function completeSignIn(userRecord, rememberDevice, plainPassword = "") {
   releaseOtherUsersPush(); // someone else's phone notifications stop on this phone (shared phones)
 }
 
+// The cloud ended this sign-in (signed out from another device, password changed, or removed in
+// Supabase): sign this device out too, instead of looking signed in while billing is refused.
+// Unsent changes stay on this device and upload at the next sign-in.
+let appSigningOut = false;   // true while the app itself is signing out (not the cloud)
+function signOutEndedSession() {
+  if (!activeUser || appSigningOut) return;
+  lockPortal();
+  showAppToast(tx("You were signed out because your sign-in ended on another device. Please sign in again."), "warn", 9000);
+}
+
 function lockPortal() {
   const wasSignedIn = !!activeUser;
   sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
   if (wasSignedIn) localStorage.setItem(SIGNED_OUT_KEY, new Date().toISOString());
   activeUser = null;
-  // Signing out also ends the cloud session. Any unsent changes stay safely on this
+  // Signing out also ends the cloud session on this device only ("local"): the default ("global")
+  // ended the same account's sessions on every other phone, computer and site address too, which
+  // left them looking signed in but refused by billing. Any unsent changes stay safely on this
   // device and upload at the next sign-in.
   if (wasSignedIn && supabaseClient) {
     // Phone notifications keep coming after signing out (they belong to the phone). They stop on
     // "Turn off for this device", when the owner turns them off, or when someone else signs in here.
-    Promise.resolve(syncNow(false)).finally(() => supabaseClient.auth.signOut().catch(() => {}));
+    Promise.resolve(syncNow(false)).finally(() => supabaseClient.auth.signOut({ scope: "local" }).catch(() => {}));
   }
   renderHeaderProfile();
   const pwInput = document.getElementById("loginPassword");
   if (pwInput) pwInput.value = "";
   setAuthMode("signin");
   applyRememberedAutofillOnLoad();
+  refreshPasskeySignInButton();
   switchView("loginView", { replaceHistory: true });
 }
 
@@ -5907,11 +6162,13 @@ function setHomeBilling(d) {
 }
 let homeBillingTries = 0;
 let homeBillingRetry = null;
+let homeBillingFailedAt = 0;
 async function refreshHomeBilling() {
   const card = document.getElementById("homeBilling");
   if (!card) return;
   card.hidden = !activeUser;
-  if (!activeUser || !cloudCanBill || homeBillingBusy || Date.now() - homeBillingAt < 180000 || !supabaseClient || !navigator.onLine) return;
+  if (!activeUser || !cloudCanBill || homeBillingBusy || Date.now() - homeBillingAt < 15 * 60000 || !supabaseClient || !navigator.onLine) return;
+  if (Date.now() - homeBillingFailedAt < 10 * 60000) return;     // Zoho refused a moment ago: don't keep asking
   homeBillingBusy = true;
   try {
     const d = await billingCall("overview", { fy: "this" });
@@ -5922,7 +6179,11 @@ async function refreshHomeBilling() {
       // Often just too early (signing in hasn't finished): try again shortly, a few times
       const box = document.getElementById("homeBillingFigures");
       if (box && !homeBillingAt) box.innerHTML = `<span class="home-billing-note">${escapeHtml(tx(d?.reason === "offline" ? "Billing needs an internet connection." : "Couldn't load from Zoho just now. Trying again…"))}</span>`;
-      if (homeBillingTries < 4) {
+      if (d?.reason === "zoho_daily_limit" || d?.reason === "zoho_busy") {
+        homeBillingFailedAt = Date.now();
+        const box2 = document.getElementById("homeBillingFigures");
+        if (box2 && !homeBillingAt) box2.innerHTML = `<span class="home-billing-note">${escapeHtml(billingReasonText(d.reason))}</span>`;
+      } else if (homeBillingTries < 4) {
         homeBillingTries++;
         clearTimeout(homeBillingRetry);
         homeBillingRetry = setTimeout(() => { if (currentViewId === "hubView") refreshHomeBilling(); }, 8000 * homeBillingTries);
@@ -10682,6 +10943,7 @@ async function syncEverything() {
     await syncNow(false);
     if (cloudCanBill && supabaseClient) {
       try { await supabaseClient.rpc("fitfolio_zoho_sync_now"); } catch (_) { /* Zoho status shows any problem */ }
+      await billingFresh();
     }
     billingChanged();
     if (currentViewId === "billingView") mountBillingBook();
@@ -11051,6 +11313,7 @@ if (navigator.storage && navigator.storage.persist) {
     window.history.replaceState({ viewId: "loginView" }, "", "#loginView");
   }
   await switchView("loginView", { fromPopstate: true });
+  refreshPasskeySignInButton();
   await tryRestoreSignedInSession();
   if (activeUser && resumeView === "archiveView") {
     await openArchive(resumeCustomerId);

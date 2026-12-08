@@ -362,7 +362,7 @@
     };
     const render = () => {
       const sel = parse(valueDesc.get.call(input));
-      const today = iso(new Date());
+      const today = typeof window.indiaToday === "function" ? window.indiaToday() : iso(new Date());   // India's date (billing)
       const first = new Date(view.getFullYear(), view.getMonth(), 1);
       const start = new Date(first); start.setDate(1 - first.getDay());          // weeks start on Sunday
       const days = [];
@@ -412,7 +412,8 @@
       if (open) {
         const sel = parse(valueDesc.get.call(input));
         const { min, max } = bounds();
-        focusDay = sel || (max && new Date() > max ? max : min && new Date() < min ? min : new Date(`${iso(new Date())}T12:00:00`));
+        const todayD = new Date(`${typeof window.indiaToday === "function" ? window.indiaToday() : iso(new Date())}T12:00:00`);
+        focusDay = sel || (max && todayD > max ? max : min && todayD < min ? min : todayD);
         view = new Date(focusDay.getFullYear(), focusDay.getMonth(), 1);
         render(); place();
         openPicker = close;
@@ -442,7 +443,7 @@
       const day = e.target.closest(".cdate-day");
       if (day && !day.disabled) { choose(day.dataset.d); return; }
       const act = e.target.closest(".cdate-link");
-      if (act && !act.disabled) choose(act.dataset.act === "today" ? iso(new Date()) : "");
+      if (act && !act.disabled) choose(act.dataset.act === "today" ? (typeof window.indiaToday === "function" ? window.indiaToday() : iso(new Date())) : "");
     });
     panel.addEventListener("keydown", (e) => {
       const map = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
