@@ -5336,6 +5336,12 @@ function passkeyErrorText(error, fallback) {
   const code = error?.code || "";
   const text = `${error?.name || ""} ${error?.message || ""}`;
   if (code === "ERROR_CEREMONY_ABORTED" || /NotAllowedError|AbortError|cancel|abort/i.test(text)) return "";
+  console.warn("[FitFolio] passkey", error);
+  // The browser refuses a passkey for an address other than the one set in Supabase → Passkeys
+  if (/SecurityError|ERROR_INVALID_RP_ID|ERROR_INVALID_DOMAIN|relying party|rp ?id|invalid domain/i.test(`${code} ${text}`)) {
+    return tx("Face ID and fingerprint sign-in isn't set up for this web address ({host}). Open FitFolio from the boutique's main address to use it.")
+      .replace("{host}", window.location.hostname);
+  }
   return ({
     passkey_disabled: tx("Face ID and fingerprint sign-in isn't switched on for the boutique yet."),
     too_many_passkeys: tx("Your account has the most devices allowed. Turn this off on a device you no longer use."),

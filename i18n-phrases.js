@@ -349,6 +349,7 @@
     "Couldn't sign in this way. Please use your password.": "ఈ విధంగా సైన్ ఇన్ కాలేదు. దయచేసి మీ పాస్‌వర్డ్ వాడండి.",
     "Signing in this way needs the internet. Use your password to unlock offline.": "ఈ విధంగా సైన్ ఇన్ చేయడానికి ఇంటర్నెట్ కావాలి. ఆఫ్‌లైన్‌లో పాస్‌వర్డ్‌తో అన్‌లాక్ చేయండి.",
     "This needs the internet.": "దీనికి ఇంటర్నెట్ కావాలి.",
+    "Face ID and fingerprint sign-in isn't set up for this web address ({host}). Open FitFolio from the boutique's main address to use it.": "Face ID, వేలిముద్ర సైన్ ఇన్ ఈ వెబ్ చిరునామాకు ({host}) సెటప్ చేయలేదు. దీన్ని వాడటానికి బుటీక్ ప్రధాన చిరునామా నుండి FitFolio తెరవండి.",
     "Couldn't turn this on. Please try again.": "దీన్ని ఆన్ చేయలేకపోయాం. దయచేసి మళ్ళీ ప్రయత్నించండి.",
     "Who can sign in, and what each person can see. You can change billing for anyone at any time.": "ఎవరు సైన్ ఇన్ చేయగలరు, ఒక్కొక్కరు ఏమి చూడగలరు. ఎవరికైనా ఎప్పుడైనా బిల్లింగ్ మార్చవచ్చు.",
     "This needs database update 29-access-model.sql.": "దీనికి database update 29-access-model.sql కావాలి.",
